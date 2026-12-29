@@ -1,0 +1,38 @@
+{
+  "name": "vendesi-causa-decesso",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev:server": "tsx watch server/main.ts",
+    "dev:client": "vite client",
+    "build": "vite build client && node tools/build-server.mjs && node tools/licenses.mjs --notices dist/client/licenze.txt",
+    "start": "node dist/server/main.js",
+    "typecheck": "tsc -p tsconfig.sim.json && tsc -p tsconfig.server.json && tsc -p tsconfig.client.json",
+    "test": "vitest run",
+    "licenses": "node tools/licenses.mjs",
+    "format": "prettier --write ."
+  },
+  "dependencies": {
+    "@fontsource/caveat-brush": "^5.3.1",
+    "@fontsource/oswald": "^5.3.1",
+    "selfsigned": "^5.5.0",
+    "three": "^0.188.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/three": "^0.188.0",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

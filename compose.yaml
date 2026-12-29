@@ -1,0 +1,17 @@
+services:
+  bazar:
+    build: .
+    image: vendesi-causa-decesso
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    environment:
+      # La imposta "make lan": il container non può scoprirla da solo.
+      LAN_IP: ${LAN_IP:-}
+    ports:
+      - '${BIND:-127.0.0.1}:${HTTP_PORT:-8080}:8080'
+      - '${BIND:-127.0.0.1}:${HTTPS_PORT:-8443}:8443'
+    volumes:
+      - ./dati:/dati
