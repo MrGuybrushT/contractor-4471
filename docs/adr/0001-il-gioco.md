@@ -32,7 +32,7 @@ Il tono è commedia nera. Il protagonista è muto, senza nome e di sesso non dic
 
 ## Primo capitolo
 
-1. **La consegna.** Si parte sul fuoristrada aziendale con una cassa di scorie sul tetto e un indirizzo sul telefono. Un'auto si incolla dietro, aggancia la cassa con un arpione, sorpassa e sparisce: riesce sempre, comunque si guidi, anche da fermi (`tools/prova-prologo.ts`). Sulla portiera si legge 0903 e nessuno lo commenta. La cassa apre un buco che resta nella strada per tutta la partita.
+1. **La consegna.** Si parte sul fuoristrada aziendale con una cassa di scorie sul tetto e un indirizzo sul telefono. Un'auto si incolla dietro, aggancia la cassa con un arpione, sorpassa e sparisce: riesce sempre, comunque si guidi, anche da fermi (`tools/prova-prologo.ts`). Sulla portiera si legge 0903 e nessuno lo commenta. La cassa apre un buco che resta nella strada per tutta la partita. Lo scoppio spegne il motore: si riparte con lo stesso gioco di tempo del rottame, ma mai prima che gli Sbrega siano fuori vista. Chi non ci riesce riparte da solo dopo 18 secondi. Intanto arriva il licenziamento.
 2. **Il licenziamento.** Mezzavita sbaglia matricola e poi si corregge. Attilio telefona subito: ha un'auto da indicare e due pezzi da vendere.
 3. **Il rottame.** Servono batteria e carburatore. Attilio li ha entrambi, da pagare o da rubare; Ines vende il carburatore. All'inizio i soldi bastano per un pezzo solo.
 4. **Il botto.** Quando il rottame parte e si allontana, Mezzavita fa esplodere il fuoristrada e manda la fattura: $500.000.
@@ -46,6 +46,7 @@ I numeri stanno in `src/sim/trade.ts` e `src/sim/parts.ts`.
 | Tema | Regola |
 | --- | --- |
 | Debito | $500.000: veicolo 4.000, buco 96.000, scorie 150.000, danno d'immagine 249.999, messaggio 1. È fatto per non essere estinto con il lavoro. Non blocca nulla |
+| Prelievo | $100, $500, $1.000, $5.000 e $10.000, secondo il quartiere. Un tasto preleva solo quello che manca per la guardia, e se il conto non basta dice quanto manca |
 | Contanti | Non lasciano traccia. Dal secondo inseguimento col rottame, chi viene preso ne perde un terzo, un sesto con le grate |
 | Conto | Unico in tutti i quartieri e al sicuro. Mezzavita trattiene il 10% su paghe accreditate e versamenti |
 | Onesto o no | Garage e attività si pagano solo dal conto. Guardia, ricettatori e officina solo in contanti |
@@ -158,6 +159,22 @@ Restare in un quartiere costa, ma non lascia mai a piedi. Le cifre stanno in `sr
 | Fuoristrada | Nel primo quartiere la benzina è di Mezzavita. Quello rubato consuma come le altre auto |
 
 Una partita salvata prima di questa regola riparte con il pieno.
+
+## Fuoristrada recuperato e traino (prova)
+
+Prototipo isolato, chiesto da ADR-0005: se guidare con il peso dietro annoia, si abbandona.
+
+| Regola | Valore |
+| --- | --- |
+| Recupero | Nel primo quartiere, dopo l'acquisto del garage. Tre pezzi da Bielle, $850 in tutto (motore $450, ruote $250, impianto $150), da montare dove il fuoristrada è esploso |
+| Aspetto | Hardtop segato alla linea di cintura, rollbar, lamiera cotta, gancio. Si alterna al rottame nel garage |
+| Aggancio | Un tasto, da quasi fermi e di coda, entro circa tre metri da una carcassa. Lo stesso tasto sgancia, anche in corsa |
+| Guida | La carcassa è un rimorchio vero: pesa, spinge in frenata, si piega in retromarcia, urta. Velocità massima circa 110 km/h contro 158 |
+| Compenso | Bielle paga la distanza in linea d'aria dal punto di aggancio: $50 più $0,80 al metro, moltiplicati per il quartiere. Il 60% se la carcassa non ha pezzi |
+
+- Il traino non si salva: al caricamento la carcassa è sganciata dov'era.
+- Il fuoristrada recuperato resta nel quartiere in cui è: non passa i varchi.
+- `tools/prova-traino.ts` traina ogni carcassa con pezzi fino all'officina, in tutti e cinque i quartieri.
 
 ### Cruscotto e messaggi
 

@@ -139,6 +139,11 @@ export function pay(w: World, from: 'cash' | 'account', most: number): number {
   j[from] -= v + fee; j.debt -= v; if (!j.debt) send(w, 'Mezzavita Banca', 'Debito estinto. Ci mancherà. Ti alleghiamo un preventivo per il prossimo.', 5); w.notices.push({ kind: 'soldi', text: j.debt ? `Pagati ${money(v)}. Ne restano ${money(j.debt)}.` : 'Debito estinto. Il silenzio è assordante.' }); return v;
 }
 export function deposit(w: World): void { const j = w.job; if (!j.cash) return; const v = net(j.cash); j.account += v; j.cash = 0; w.notices.push({ kind: 'soldi', text: `Versati. Sul conto arrivano ${money(v)}, puliti.` }); }
+/** Taglio del prelievo: cresce con i prezzi del quartiere, o per il varco ci vorrebbe un anno di sportello. */
+const NOTES = [100, 500, 1_000, 5_000, 10_000] as const;
+export const note = (j: Job): number => NOTES[Math.min(j.city, NOTES.length - 1)]!;
+/** Quanto manca in tasca per pagare la guardia. Zero se il varco è già aperto o i contanti bastano. */
+export const short = (j: Job): number => (j.open ? 0 : Math.max(0, toll(j) - j.cash));
 export function withdraw(w: World, most: number): void { const j = w.job, n = Math.min(most, j.account); if (n <= 0) return; j.account -= n; j.cash += n; w.notices.push({ kind: 'soldi', text: `Prelevati ${money(n)}.` }); }
 
 /** Botta presa col pacco a bordo. Un pacco conteso vale sempre intero: basta non farselo portare via. Gli ammortizzatori buoni ne assorbono una parte. */

@@ -2,6 +2,7 @@ import { contact, resolve, round, toLocal, type Body } from './body';
 import { createCar, OFFROADER, SEDAN, stepCar, type Assist, type Car, type Controls } from './car';
 import { createCity, createGround, NX, NZ, PITCH_X, PITCH_Z, type City, type PropKind } from './city';
 import { clamp } from './math';
+import { joint, trail, unhook } from './tow';
 import type { Local } from './save';
 import { sink } from './prologue';
 import { createRaid, raidDrive, type Raid } from './raid';
@@ -80,6 +81,8 @@ function collide(w: World, car: Car): void {
 
 export function stepWorld(w: World, c: Controls, assist: Assist, dt = STEP): void {
   const { car, chaser, ground } = w;
+  // motore spento: si sterza e si rallenta, e basta
+  if (w.job.crank?.stall !== undefined) c = { steer: c.steer, gas: 0, brake: car.speed > 1 && car.body.vx * Math.cos(car.body.yaw) - car.body.vz * Math.sin(car.body.yaw) > 1 ? 0.45 : 0, handbrake: car.speed < 4 };
   w.time += dt; throttle(w, c.gas, dt);
   stepCar(car, c, assist, ground, dt);
   if (car.landed) { w.events.push({ kind: 'land', speed: car.landed, x: car.body.x, y: car.y, z: car.body.z }); car.landed = 0; }
@@ -98,11 +101,14 @@ export function stepWorld(w: World, c: Controls, assist: Assist, dt = STEP): voi
     if (k) { const v = resolve(car.body, mark.body, k, 0.15, 0.2, 0.6); if (v > 0.5) { if (v > 0.8) { car.hit = Math.max(car.hit, v); w.events.push({ kind: 'crash', speed: v, x: k.px, y: car.y + 0.6, z: k.pz }); const [along] = toLocal(car.body, k.px, k.pz); jolt(w, v * 0.6, along); } touched(w, v); } }
   }
   // relitti e barriere: pesano, ma si spostano
+  joint(w, dt);
   for (const o of w.loose) {
     const moving = o.vx || o.vz || o.r;
     if (!moving) continue;
-    const v = Math.hypot(o.vx, o.vz), f = Math.max(0, 1 - (7.2 * dt) / Math.max(v, 1e-4));
-    o.vx *= f; o.vz *= f; o.r *= Math.max(0, 1 - (5 * dt) / Math.max(Math.abs(o.r), 1e-4));
+    if (o === w.job.tow?.body) trail(w.job.tow, dt); else {
+      const v = Math.hypot(o.vx, o.vz), f = Math.max(0, 1 - (7.2 * dt) / Math.max(v, 1e-4));
+      o.vx *= f; o.vz *= f; o.r *= Math.max(0, 1 - (5 * dt) / Math.max(Math.abs(o.r), 1e-4));
+    }
     o.x += o.vx * dt; o.z += o.vz * dt; o.yaw += o.r * dt;
     for (const s of w.near(o.x, o.z)) { const k = contact(o, s); if (k) resolve(o, s, k, 0.1, 0.3); }
     for (const s of w.loose) if (s !== o && Math.abs(s.x - o.x) < 5 && Math.abs(s.z - o.z) < 5) { const k = contact(o, s); if (k) resolve(o, s, k, 0.1, 0.3); }
@@ -178,6 +184,7 @@ const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return
 
 /** Rimette l'auto in mezzo alla strada più vicina, dritta. */
 export function rescue(w: World): void {
+  unhook(w);
   if (w.city.roads) {
     const b = w.car.body, n = w.city.roads(b.x, b.z, 1e9)!, c = Math.cos(n.yaw), s = -Math.sin(n.yaw), k = Math.cos(b.yaw) * c - Math.sin(b.yaw) * s >= 0 ? 1 : -1;
     Object.assign(b, { x: n.x, z: n.z, yaw: k > 0 ? n.yaw : n.yaw + Math.PI, vx: 0, vz: 0, r: 0 }); Object.assign(w.car, { y: 0.3, vy: 0, pitch: 0, roll: 0, vp: 0, vr: 0, steer: 0 });

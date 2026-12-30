@@ -1,7 +1,7 @@
 import type { Action, Device } from '../input/input';
 import type { Settings } from '../settings';
 
-export type Deed = 'nuova' | 'torna' | 'esporta' | 'importa';
+export type Deed = 'nuova' | 'torna' | 'esporta' | 'importa' | 'traino';
 type Row = { key: keyof Settings; label: string; note: string; values?: [unknown, string][]; range?: [number, number, number, (v: number) => string] };
 const pc = (v: number) => `${Math.round(v * 100)}%`, yes: [unknown, string][] = [[false, 'No'], [true, 'Sì']];
 const ROWS: Row[] = [
@@ -18,6 +18,8 @@ const ROWS: Row[] = [
   { key: 'quality', label: 'Dettaglio', note: 'Alto disegna a 1440p. Ultra è 4K ricostruito.', values: [['basso', 'Basso'], ['medio', 'Medio'], ['alto', 'Alto'], ['ultra', 'Ultra']] },
 ];
 const DEEDS: { deed: Deed; label: string; note: string; sure?: boolean }[] = [
+  // TEMPORANEO: vedi sim/tryout.ts
+  { deed: 'traino', label: 'Prova: fuoristrada e traino', note: 'Solo per le prove. Ti mette subito alla guida del fuoristrada col gancio, qui. Vale sulla partita in corso: prima salvala su file.', sure: true },
   { deed: 'nuova', label: 'Nuova partita', note: 'Cancella quella in corso e si riparte con le scorie sul tetto.', sure: true },
   { deed: 'torna', label: 'Torna al garage', note: 'Riprende dall’ultima dormita nel garage. Quello che è successo dopo non è successo.', sure: true },
   { deed: 'esporta', label: 'Salva su file', note: 'La partita si salva da sola nel browser. Questa è la copia per chi non si fida.' },

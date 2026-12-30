@@ -4,6 +4,7 @@ import { aim } from './missions';
 import type { Job } from './job';
 import { EXTRA_LIST, EXTRAS, GEAR_LIST, PARTS } from './parts';
 import { money, toll } from './trade';
+import { muling } from './tow';
 import type { World } from './world';
 
 /** Il telefono aziendale che Mezzavita ha dimenticato di disattivare. Qui i contenuti, in `ui/phone.ts` lo schermo. */
@@ -48,6 +49,7 @@ export function goal(j: Job): string {
 /** Diagnosi dell'auto che si guida. Riporta solo quello che il gioco simula davvero. */
 export function diagnosis(w: World): [string, string][] {
   const { car, job: j } = w, load = j.contract?.stage === 'consegna' ? j.contract.cargo : j.prologue ? 'una cassa di scorie, legata da altri' : 'polvere';
+  if (muling(w)) return [['Motore', 'da trattore. Non corre, insiste'], ['Proprietario', 'tu, per $4.000'], ['Tetto', 'segato. Aria condizionata inclusa'], ['Gancio', j.tow ? 'una carcassa, poco convinta' : 'libero'], ['Serbatoio', `${Math.round(j.fuel.hero * 100)}%`]];
   if (car === w.hero && j.city) return [['Motore', 'lo stesso di prima, ma di un altro'], ['Proprietario', 'Mezzavita. Non lo sa, o finge'], ['Stato civile', 'ufficialmente esploso'], ['Carico', load], ['Antifurto', 'conta sotto i 30 all’ora']];
   if (car === w.hero) return [['Motore', 'in ottima forma. Non è suo'], ['Proprietario', 'Mezzavita, che non dimentica'], ['Rumori', 'un ticchettio. Non è la cassa'], ['Carico', load], ['Urti', `${j.bumps.hero}. Garanzia: 0`]];
   const on = EXTRA_LIST.filter((e) => j.extras[e]).map((e) => EXTRAS[e].what.replace(/ cattivo| ai finestrini| da macchina per espresso/, '').toLowerCase());

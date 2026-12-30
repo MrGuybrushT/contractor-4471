@@ -7,21 +7,26 @@ import type { Assets } from './assets';
 import type { Mats } from './materials';
 import { dirty, kindOf } from './cityView';
 import { LOGO, signTexture } from './signs';
+import { saw } from './cut';
 
 const { PI, sin, cos, sqrt } = Math, V = (x, y, z) => new THREE.Vector3(x, y, z);
 /** Posizione degli occhi di chi guida, in coordinate dell'auto. */
 export const EYE = V(-0.36, 1.62, -0.4);
+/** Linea di cintura, montante del parabrezza e quanto pende all'indietro: da lì in su l'hardtop si sega. */
+const BELT = 1.3, FRAME = 0.62, LEAN = 0.55;
 /** Dove sta il telefono sul cruscotto delle due auto. */
 export const HOLDER = { hero: { x: 0.4, y: 1.425, z: 0.02, yaw: -Math.PI / 2 - 0.42 }, heap: { x: 0.5, y: 1.0, z: -0.02, yaw: -Math.PI / 2 - 0.5 } };
 export const SEAT = V(-0.1, 1.11, -0.36);
 
 /** Il fuoristrada: modello di Daniel Zhabotinsky, con muso, lamiere, portapacchi e scorta aggiunti qui. */
 export function createCarView(A: Assets, M: Mats) {
-  const g = new THREE.Group(), wheels = [], lampU = T.uniform(0), glowU = T.uniform(0.25), shineU = T.uniform(0), cabU = T.uniform(0.42), brakeU = T.uniform(0), flat = M.flat;
+  const g = new THREE.Group(), wheels = [], lampU = T.uniform(0), glowU = T.uniform(0.25), shineU = T.uniform(0), wornU = T.uniform(0), cabU = T.uniform(0.42), brakeU = T.uniform(0), flat = M.flat;
   const parts = []; A.hero.updateMatrixWorld(true); A.hero.traverse((o) => { if (!o.isMesh) return; const q = o.geometry.clone().applyMatrix4(o.matrixWorld); q.computeBoundingBox(); parts.push({ n: o.name || o.parent.name, g: q, m: o.material }); });
   const mats = {}; for (const p of parts) { const k = kindOf(p.m); mats[k] ||= dirty(M, p.m, k, k === 'body' ? T.vec3(0.085, 0.2, 0.225) : k === 'inside' ? T.vec3(2.1, 1.75, 1.35) : null, 0.34, lampU, brakeU, shineU); }
   const hoodM = dirty(M, parts.find((p) => kindOf(p.m) === 'body').m, 'body', T.vec3(0.36, 0.1, 0.045), 0.48, lampU, brakeU, shineU), PG = T.positionGeometry;
   mats.body.colorNode = T.mix(mats.body.colorNode, mats.body.colorNode.mul(T.vec3(3.6, 1.9, 1.35)), T.smoothstep(1.7, 1.74, PG.y));
+  // dopo il botto: lamiera cotta, e basta azienda
+  mats.body.colorNode = T.mix(mats.body.colorNode, mats.body.colorNode.mul(T.vec3(0.95, 0.42, 0.3)).add(T.vec3(0.045, 0.034, 0.026)), wornU);
   { const t = parts.find((p) => kindOf(p.m) === 'inside').m.map, l = T.luminance(T.texture(t, T.uv()).rgb); mats.inside.emissiveNode = T.vec3(1, 0.72, 0.38).mul(T.smoothstep(0.32, 0.75, l)).mul(T.smoothstep(0.3, 0.34, PG.x)).mul(T.smoothstep(1.42, 1.38, PG.y)).mul(glowU).add(mats.inside.colorNode.mul(T.vec3(1, 0.86, 0.68)).mul(T.normalWorldGeometry.y.mul(0.4).add(0.6)).mul(cabU)); }
   const cen = (q) => q.boundingBox.getCenter(V(0, 0, 0)), solid = (m) => { m.castShadow = m.receiveShadow = true; return m; };
   let steering = null; const panes = [];
@@ -58,11 +63,20 @@ export function createCarView(A: Assets, M: Mats) {
     // la ruggine legge la posizione originale: i pezzi con ruota o lamiera propria restano nel loro riferimento, ormai in metri d'auto
     for (const l of by.values()) { if (l.length < 2) continue; const q = mergeGeometries(l.map((o) => (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld))), m = new THREE.Mesh(q, l[0].material); m.castShadow = l[0].castShadow; m.receiveShadow = true; for (const o of l) o.removeFromParent(); g.add(m); } }
   g.rotation.order = 'YZX';
+  // l'hardtop si può togliere: ogni pezzo fermo è segato alla linea di cintura, dietro il parabrezza
+  const lid = new THREE.Group(), kit = new THREE.Group(); kit.visible = false;
+  for (const o of g.children.filter((o) => o.isMesh && !o.isInstancedMesh && o !== steering && !panes.includes(o))) { const { base, lid: top } = saw(o.geometry, BELT, FRAME, LEAN, 1.9); if (!top) continue; o.geometry = base; const m = new THREE.Mesh(top, o.material); m.castShadow = o.castShadow; m.receiveShadow = true; lid.add(m); }
+  { const pipe = (l, r = 0.032) => { const c = new THREE.CatmullRomCurve3(l.map(([x, y, z]) => V(x, y, z)), false, 'catmullrom', 0.12); kit.add(solid(new THREE.Mesh(new THREE.TubeGeometry(c, 28, r, 8), iron))); }, block = (sx, sy, sz, x, y, z) => { const m = solid(new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), iron)); m.position.set(x, y, z); kit.add(m); };
+    pipe([[-0.72, 1.0, -0.62], [-0.72, 1.72, -0.6], [-0.72, 1.8, -0.5], [-0.72, 1.8, 0.5], [-0.72, 1.72, 0.6], [-0.72, 1.0, 0.62]]); for (const s of [-1, 1]) pipe([[-0.72, 1.7, 0.58 * s], [-1.2, 1.45, 0.6 * s], [-1.75, 1.08, 0.62 * s]], 0.024);
+    block(0.12, 0.1, 1.1, -2.1, 0.55, 0); block(0.3, 0.07, 0.09, -2.24, 0.55, 0); const h = solid(new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.02, 8, 16, PI * 1.5), iron)); h.position.set(-2.42, 0.6, 0); kit.add(h); }
+  g.add(lid, kit);
 
   let isNight = false;
   g.add(cargo);
   return {
     group: g, cargo, head, windows: panes.map((o) => new THREE.Box3().setFromObject(o).getCenter(V(0, 0, 0))),
+    /** Vero per il fuoristrada tornato dai morti: niente tetto, rollbar e gancio. */
+    revived(v: boolean) { if (kit.visible === v) return; kit.visible = v; lid.visible = !v; wornU.value = v ? 1 : 0; for (const o of panes) o.visible = !v; },
     /** Quanto resta addosso l'acqua dell'autolavaggio, da 0 a 1. */
     shine(v: number) { shineU.value = v; },
     /** Fari e luce rossa passano all'auto che si guida: aggiungerne altri costerebbe a ogni pixel. */
@@ -77,7 +91,7 @@ export function createCarView(A: Assets, M: Mats) {
       brakeU.value = braking ? 5 : 0; if (driving) this.tail(braking);
     },
     /** Finestrini anteriori: 0 chiusi, 1 abbassati. */
-    panes(v: number) { for (const o of panes) { o.position.y = -0.47 * v; o.visible = v < 0.98; } },
+    panes(v: number) { for (const o of panes) { o.position.y = -0.47 * v; o.visible = v < 0.98 && lid.visible; } },
     tail(braking: boolean) { tail.intensity = isNight ? (braking ? 6 : 1.1) : 0;
     },
   };

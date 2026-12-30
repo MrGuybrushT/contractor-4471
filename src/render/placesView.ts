@@ -1,6 +1,7 @@
 // @ts-nocheck: vedi materials.ts
 import * as THREE from 'three/webgpu';
 import * as T from 'three/tsl';
+import { ruin } from '../sim/tow';
 import type { World } from '../sim/world';
 import type { Mats } from './materials';
 import { THUD, type Serve } from '../sim/shop';
@@ -152,8 +153,8 @@ export function createPlacesView(scene: THREE.Scene, w: World, M: Mats, A: Asset
       den2.live(w, dt); tub.turn(dt, j.wash, !!found(j));
       up = near(up, j.open ? 1 : 0, dt * 0.45); gate.position.y = 3.95 * ease(up); gate.visible = up < 0.99;
       rags.forEach((r, i) => { const h = j.hulks[i]; r.visible = !j.stripped.includes(i); r.position.set(h.x, w.ground(h.x, h.z), h.z); r.rotation.y = h.yaw; }); guard.rotation.y = Math.atan2(cam.x - hut.position.x, cam.z - hut.position.z) * 0.6; doctor.rotation.y = Math.max(-0.6, Math.min(0.6, (cam.z - garage.z - 4.2) * 0.2));
-      const b = w.hero.body, t = j.blast; husk.visible = j.boom && !j.city; if (husk.visible) { const f = t >= 0 && t < 1.1 ? t / 1.1 : 1; husk.position.set(b.x, w.ground(b.x, b.z) + 14 * f * (1 - f), b.z); husk.rotation.set(0.9 * Math.sin(f * Math.PI), b.yaw, -0.7 * Math.sin(f * Math.PI)); }
-      embers.value = j.boom ? (t >= 0 ? 0.5 + 5 * Math.max(0, 1 - t / 6) : 0.35) : 0; const k = t >= 0 && t < 1.5 ? t / 1.5 : 1; heat.value = 1.3 * (1 - k); ball.visible = k < 1; ball.position.set(b.x, 1.2 + k * 4.5, b.z); ball.scale.setScalar(1.2 + 5.5 * Math.sqrt(k));
+      const b = w.hero.body, t = j.blast; husk.visible = ruin(w); if (husk.visible) { const f = t >= 0 && t < 1.1 ? t / 1.1 : 1; husk.position.set(b.x, w.ground(b.x, b.z) + 14 * f * (1 - f), b.z); husk.rotation.set(0.9 * Math.sin(f * Math.PI), b.yaw, -0.7 * Math.sin(f * Math.PI)); }
+      embers.value = husk.visible ? (t >= 0 ? 0.5 + 5 * Math.max(0, 1 - t / 6) : 0.35) : 0; const k = t >= 0 && t < 1.5 ? t / 1.5 : 1; heat.value = 1.3 * (1 - k); ball.visible = k < 1; ball.position.set(b.x, 1.2 + k * 4.5, b.z); ball.scale.setScalar(1.2 + 5.5 * Math.sqrt(k));
     },
     night(n: boolean) { den2.night(n); ooze.value = n ? 1.6 : 0.7; bulbs.emissiveIntensity = n ? 9 : 2; lamp.emissiveIntensity = n ? 20 : 3; den.emissiveIntensity = n ? 0.12 : 0.05; },
     /** Dove guardare durante il servizio: la merce appesa, se c'è, o lo sportello. */

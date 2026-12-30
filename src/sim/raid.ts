@@ -71,12 +71,14 @@ export function stepRaid(w: World, dt: number, flight: number, goal: { x: number
   if (r.phase === 'gancio') { if (r.t >= SHOT) { go(r, 'teso'); w.notices.push({ kind: 'gancio', text: '' }); } return null; }
   if (r.phase === 'teso') {
     if (local({ ...me, yaw: r.axis }, b.x, b.z)[0] < -2) r.axis = course(w); const [l] = local({ ...me, yaw: r.axis }, b.x, b.z); if (l < -5 && r.since < 0.1) r.side = lane(w); if (l < 7.5 && r.t < 6 && left > 30) return null; const p = landing(w, flight); if (!p) return null;
-    go(r, 'fuga'); w.notices.push({ kind: 'strappo', text: '' }); let best = -1e9;
+    go(r, 'fuga'); r.since = 0; w.notices.push({ kind: 'strappo', text: '' }); let best = -1e9;
     for (const [x, z] of w.city.plan!.nodes) { const e = Math.hypot(x - b.x, z - b.z), [f] = local(b, x, z); if (e < 45) continue; const s = (f / e) * 40 + Math.min(70, Math.hypot(x - me.x, z - me.z)) - e * 0.2; if (s > best) { best = s; r.away = { x, z }; } }
     return p;
   }
   // spariti: quando nessuno li vede più, escono di scena
-  if ((d > 45 && !sees(w, b.x, b.z, me.x, me.z)) || r.t > 30) { Object.assign(b, { x: AWAY, z: AWAY, vx: 0, vz: 0, r: 0 }); w.mark.speed = 0; go(r, 'finita'); }
+  // un palo di mezzo non basta: devono restare nascosti per un po'. Il limite di tempo vale solo se sono ormai un puntino
+  r.since = d > 45 && !sees(w, b.x, b.z, me.x, me.z) ? r.since + dt : 0;
+  if (r.since > 0.5 || (r.t > 30 && d > 130) || r.t > 50) { Object.assign(b, { x: AWAY, z: AWAY, vx: 0, vz: 0, r: 0 }); w.mark.speed = 0; go(r, 'finita'); }
   return null;
 }
 

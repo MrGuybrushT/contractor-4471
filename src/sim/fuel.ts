@@ -22,7 +22,7 @@ const DRY = 11_000;
 export const which = (w: World): keyof Tank => (w.car === w.hero ? 'hero' : 'heap');
 export const level = (w: World): number => w.job.fuel[which(w)];
 /** Nel primo quartiere il fuoristrada è aziendale, e la benzina la mette Mezzavita. È l'unica cosa. */
-const paid = (w: World): boolean => w.car === w.heap ? w.job.runs : w.job.city > 0;
+const paid = (w: World): boolean => w.car === w.heap ? w.job.runs : w.job.city > 0 || w.job.mule.fatto;
 const tankful = (j: Job): number => FULL * rate(j) * PUMP[circle(j)];
 /** Quanto manca al pieno, al prezzo che Ines fa a gente così: la reputazione arriva fino alla pompa. */
 export const fillPrice = (j: Job, fuel: number): number => Math.ceil(tankful(j) * (1 - fuel));

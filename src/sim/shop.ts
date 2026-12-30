@@ -13,7 +13,7 @@ export interface Shop {
 export type Step = 'parla' | 'cassetto' | 'paranco' | 'fatto' | 'lavoro';
 export interface Serve { shop: Shop; step: Step; t: number; off: boolean; price: number; dealt: boolean; /** Da che parte sta la coda dell'auto lungo la corsia: +1 o -1. */ rear: number;
   /** Quanto dell'accostamento automatico è già fatto, da 0 a 1. */
-  slide: number; /** Reparto dell'officina aperto. */ page: 'menu' | 'meccanica' | 'carrozzeria'; /** Ha già montato qualcosa in questa visita. */ worked: boolean }
+  slide: number; /** Reparto dell'officina aperto. */ page: 'menu' | 'meccanica' | 'carrozzeria' | 'mulo'; /** Ha già montato qualcosa in questa visita. */ worked: boolean }
 
 export const SLIDE = 0.7, DRAWER = 1.8, HOIST = 2.6, THUD = 2.3, BYE = 0.9, FITTING = 2.4;
 

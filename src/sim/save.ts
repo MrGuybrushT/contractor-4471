@@ -13,11 +13,12 @@ import type { Job } from './job';
 import { createWorld, type World } from './world';
 import { contact } from './body';
 
+import { PART_LIST, ruin } from './tow';
 /** Versione del formato. Si alza solo quando i salvataggi vecchi non hanno più senso: vengono rifiutati con un messaggio, mai cancellati. */
 export const FORMAT = 2;
 type Place = [x: number, z: number, yaw: number];
 /** Parte del lavoro che sopravvive alla chiusura. Il resto (fuga, avviamento, servizio al banco) non si salva a metà. */
-const KEPT = ['cash', 'have', 'mounted', 'runs', 'escapes', 'caught', 'best', 'mail', 'post', 'bumps', 'account', 'debt', 'rep', 'offers', 'contract', 'round', 'done', 'city', 'boom', 'grades', 'extras', 'dents', 'heists', 'stripped', 'fuel', 'dry', 'told', 'open', 'prologue', 'driven', 'hole', 'home', 'stash', 'wash', 'till', 'spare', 'finds', 'books', 'ride', 'deals', 'latest', 'den', 'shelf'] as const satisfies readonly (keyof Job)[];
+const KEPT = ['cash', 'have', 'mounted', 'runs', 'escapes', 'caught', 'best', 'mail', 'post', 'bumps', 'account', 'debt', 'rep', 'offers', 'contract', 'round', 'done', 'city', 'boom', 'grades', 'extras', 'dents', 'heists', 'stripped', 'fuel', 'dry', 'told', 'open', 'prologue', 'driven', 'hole', 'home', 'stash', 'wash', 'till', 'spare', 'finds', 'books', 'ride', 'deals', 'latest', 'den', 'shelf', 'mule'] as const satisfies readonly (keyof Job)[];
 /** Un quartiere con tutto quello che ci si è lasciato. */
 export interface Local {
   gioco: 'contractor-4471'; format: number; seed: number; time: number; driving: 'hero' | 'heap';
@@ -66,7 +67,7 @@ export function parse(text: string, alone = true): Save | string {
   const n = model.job.stops.length, order = (o: unknown): boolean => { const q = o as Record<string, unknown> | null; return !!q && [q.from, q.to].every((i) => num(i) && Number.isInteger(i) && i >= 0 && i < n) && num(q.pay) && num(q.limit) && typeof q.cargo === 'string' && typeof q.house === 'boolean' && (q.kind === undefined || (KINDS as readonly unknown[]).includes(q.kind)); };
   const bidder = (b: unknown): boolean => { const q = b as Record<string, unknown> | null; return !!q && num(q.pay) && num(q.to) && Number.isInteger(q.to) && (q.to as number) >= 0 && (q.to as number) < n; };
   const q = s.job as Save['job']; if (num(q.rep)) q.rep = Math.max(0, Math.min(100, q.rep)); const within = (v: unknown, hi: number) => num(v) && v >= 0 && v <= hi;
-  if (!same(q, blank.job) || !GEAR_LIST.every((g) => within(q.grades[g], TOP_GRADE) && Number.isInteger(q.grades[g])) || !EXTRA_LIST.every((e) => typeof q.extras[e] === 'boolean') || !GEAR_LIST.every((g) => q.shelf[g].every((n) => within(n, TOP_GRADE) && Number.isInteger(n))) || !q.shelf.extras.every((e) => EXTRA_LIST.includes(e)) || !(within(q.den.arredo, DECOR.length) && Number.isInteger(q.den.arredo)) || !within(q.dents, 100) || !['no', 'casa', 'fuori'].includes(q.ride) || !within(q.stash, 1e12) || !within(q.till, 1e9) || !within(q.spare, 1e6) || !within(q.finds, 1e9) || !within(q.cash, 1e12) || !within(q.account, 1e12) || !within(q.city, 1e4) || !q.stripped.every((i) => within(i, 99)) || !q.told.every((t) => typeof t === 'string')) return 'Il salvataggio è rovinato.';
+  if (!same(q, blank.job) || !GEAR_LIST.every((g) => within(q.grades[g], TOP_GRADE) && Number.isInteger(q.grades[g])) || !EXTRA_LIST.every((e) => typeof q.extras[e] === 'boolean') || !GEAR_LIST.every((g) => q.shelf[g].every((n) => within(n, TOP_GRADE) && Number.isInteger(n))) || !q.shelf.extras.every((e) => EXTRA_LIST.includes(e)) || !(within(q.den.arredo, DECOR.length) && Number.isInteger(q.den.arredo)) || !within(q.dents, 100) || !PART_LIST.every((p) => within(q.mule[p], 2) && Number.isInteger(q.mule[p])) || !['no', 'casa', 'fuori'].includes(q.ride) || !within(q.stash, 1e12) || !within(q.till, 1e9) || !within(q.spare, 1e6) || !within(q.finds, 1e9) || !within(q.cash, 1e12) || !within(q.account, 1e12) || !within(q.city, 1e4) || !q.stripped.every((i) => within(i, 99)) || !q.told.every((t) => typeof t === 'string')) return 'Il salvataggio è rovinato.';
   const c = (s.job as Save['job']).contract as unknown as Record<string, unknown> | null, l = (s.job as Save['job']).offers as unknown; if (!Array.isArray(l) || !l.every(order) || (c !== null && (!order(c) || !num(c.left) || !num(c.hits) || !['ritiro', 'consegna', 'caccia'].includes(c.stage as string) || (c.stage === 'caccia' && !c.kind) || (c.care !== undefined && !within(c.care, 100)) || (c.bid !== undefined && !bidder(c.bid))))) return 'Il salvataggio è rovinato.';
   if (!places || !same(s.job, blank.job) || !mail((s.job as Save['job']).mail) || !mail((s.job as Save['job']).post) || !rows(s.loose, 4, junk(model).length) || !rows(s.lamps, 2, model.city.lamps.length) || !rows(s.props, 5, model.props.length) || (s.driving !== 'hero' && s.driving !== 'heap')) return 'Il salvataggio è rovinato.';
   if (q.hole !== null && !(num(q.hole?.x) && num(q.hole.z))) return 'Il salvataggio è rovinato.';
@@ -100,12 +101,12 @@ export function restore(w: World, s: Save | null): void {
   w.loose.length = 0; w.loose.push(...junk(w), ...[w.hero, w.heap, w.chaser].filter((c) => c !== w.car).map((c) => c.body));
   for (const c of [w.hero, w.heap, w.chaser]) { const free = c === w.car, m = c.spec.mass, b = c.body; b.top = free ? 1.8 : 1.4; b.invMass = 1 / m; b.invInertia = free ? 1 / (m * 1.75) : 3 / (m * (b.hl * b.hl + b.hw * b.hw)); }
   setGate(w, false); setHome(w, false); w.elsewhere = structuredClone(s?.elsewhere ?? {}); if (!s) { refit(w); return; }
-  Object.assign(w.job, structuredClone(s.job));
+  w.job.tow = null; Object.assign(w.job, structuredClone(s.job));
   for (const [i, x, z, yaw] of s.loose) Object.assign(junk(w)[i]!, { x, z, yaw }); for (const [i, dir] of s.lamps) Object.assign(w.city.lamps[i]!, { fall: 1.5, spin: 0, dir }); for (const [i, x, y, z, q] of s.props) Object.assign(w.props[i]!, { x, y, z, q: [...q], awake: true });
-  setGate(w, s.job.open); setHome(w, s.job.home); if (w.job.boom && !w.job.city) w.hero.body.top = 1.3;
+  setGate(w, s.job.open); setHome(w, s.job.home); if (ruin(w)) w.hero.body.top = 1.3;
   // oltre il primo quartiere il fuoristrada non c'è: resta fuori dal mondo, e fuori dai conti
   // a meno che non lo si sia rubato di nuovo
-  if (w.job.city && w.car !== w.hero) stow(w, w.hero); if (w.job.city && w.car === w.hero && w.job.ride === 'fuori') stow(w, w.heap);
+  if ((w.job.city || w.job.mule.fatto) && w.car !== w.hero) stow(w, w.hero); if (w.car === w.hero && w.job.ride === 'fuori') stow(w, w.heap);
   for (const c of [w.hero, w.heap]) if (s) free(w, c);
   refit(w);
 }

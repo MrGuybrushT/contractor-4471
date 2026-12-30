@@ -16,6 +16,9 @@ import { crossing } from './sim/exit';
 import { boss, FENCES } from './sim/fence';
 import { createSedanView } from './render/sedanView';
 import { createHookView } from './render/hookView';
+import { createTowView } from './render/towView';
+import { ruin } from './sim/tow';
+import { tryTow } from './sim/tryout'; // TEMPORANEO
 import { createPlacesView } from './render/placesView';
 import { Hud } from './ui/hud';
 import { Phone } from './ui/phone';
@@ -51,6 +54,7 @@ async function main(): Promise<void> {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const menu = new Menu(settings, start, (k) => { saveSettings(settings); if (k === 'quality') quality(); if (k === 'night') mood(); if (k === 'volume') sound.volume(settings.volume); if (k === 'hints') hud.hints = settings.hints; }, (d) => {
+    if (d === 'traino') { tryTow(world); reloaded(); menu.status = 'Sei sul fuoristrada. Retromarcia vicino a una carcassa, e agganci.'; menu.show(true, 'Continua'); } // TEMPORANEO: vedi sim/tryout.ts
     if (d === 'esporta') menu.answer(saves.export());
     if (d === 'nuova') { saves.fresh(); reloaded(); menu.status = saves.status; menu.show(true, 'Guida'); }
     if (d === 'torna') { const why = saves.back(); if (why) menu.answer(why); else if (!saves.leaving) { reloaded(); menu.status = 'Di nuovo in garage.'; menu.show(true, 'Continua'); } }
@@ -65,6 +69,7 @@ async function main(): Promise<void> {
   // nel primo quartiere la prima comparsa è l'auto dei fratelli Sbrega: la stessa che si ritroverà nel terzo
   const thugs = FENCES[2]!, first = world.job.city === 0, mark = first ? createSedanView(assets, mats, thugs.paint, 1.7, true, false, thugs.badge, true) : createSedanView(assets, mats, [0.09, 0.11, 0.1], 2.6), hook = first ? createHookView(scene, mats, mark.group) : null; if (first) mark.tune(1);
   const tail = createSedanView(assets, mats, [0.035, 0.033, 0.036], 3.9);
+  const towing = createTowView(scene, mats);
   handset.mount(hero.group, HOLDER.hero); gauges.mount(heap.group, { x: 0.52, y: 0.965, z: -0.36, yaw: -Math.PI / 2, tilt: -0.12 });
   scene.add(hero.group, heap.group, chaser.group, mark.group, tail.group);
 
@@ -118,13 +123,13 @@ async function main(): Promise<void> {
     const polled = performance.now(); let steps = 0;
     if (playing) {
       acc += dt; let n = 0;
-      while (acc >= STEP && n++ < 14) { prev = cars.map(snap); const was = world.car, free = !hud.talk && !world.job.crank && !world.job.serve; if (!hud.talk) stepCrank(world, input.controls.gas, STEP); stepWorld(world, free ? input.controls : { ...IDLE, brake: world.car.speed > 0.5 ? 0.6 : 0, handbrake: true }, { counter: settings.counter }); if (world.car !== was) swapped(); acc -= STEP; }
+      while (acc >= STEP && n++ < 14) { prev = cars.map(snap); const was = world.car, free = !hud.talk && (!world.job.crank || world.job.crank.stall !== undefined) && !world.job.serve; if (!hud.talk) stepCrank(world, input.controls.gas, STEP); stepWorld(world, free ? input.controls : { ...IDLE, brake: world.car.speed > 0.5 ? 0.6 : 0, handbrake: true }, { counter: settings.counter }); if (world.car !== was) swapped(); acc -= STEP; }
       steps = n; if (n >= 14) acc = 0;
       const { car } = world, b = car.body;
       for (const n of world.notices) { if (n.text) say(n.text, 4200); sound.cue(n.kind); if (['seminato', 'pezzo', 'acceso', 'soldi', 'tonfo', 'boom', 'crollo', 'argano', 'scoppio'].includes(n.kind)) saves.store(); if (n.kind === 'messaggio' || n.kind === 'squillo') banner.ring(); if (n.kind === 'salvato') saves.keep(); if (n.kind === 'fuga') phone.home(); if (n.kind === 'colpo' || n.kind === 'acceso' || n.kind === 'tonfo') { input.rumble(0.5, 160); camera.kick(0.3); } if (n.kind === 'boom') { const h = world.hero.body; camera.kick(1); input.rumble(1, 900); for (let i = 0; i < 26; i++) fx.smoke(h.x, 0.6 + i * 0.12, h.z, 1.6); } if (n.kind === 'scoppio') { camera.kick(0.9); input.rumble(1, 600); fx.burst(b.x, 1.2, b.z, 14); for (let i = 0; i < 16; i++) fx.smoke(b.x, 1 + i * 0.1, b.z, 1); } if (n.kind === 'sparo') camera.kick(0.15); if (n.kind === 'gancio') { camera.kick(0.75); input.rumble(1, 260); fx.burst(b.x - Math.cos(b.yaw) * 0.35, 2.3, b.z + Math.sin(b.yaw) * 0.35, 5); } if (n.kind === 'strappo') { camera.kick(0.6); input.rumble(0.8, 420); } if (n.kind === 'crollo') { const h = world.job.hole!; camera.kick(0.35); input.rumble(0.7, 300); for (let i = 0; i < 9; i++) fx.smoke(h.x, 0.3, h.z, 0.5); } if (n.kind === 'acceso') fx.burst(b.x - Math.cos(b.yaw) * 2, 0.4, b.z + Math.sin(b.yaw) * 2, 9); } world.notices.length = 0;
       for (const e of world.events) { const far = Math.hypot(e.x - b.x, e.z - b.z); if (far > 9) { if (far < 60) sound.impact({ ...e, speed: e.speed * (1 - far / 60) * 0.5 }); continue; } sound.impact(e); if (e.kind === 'crash') { camera.kick(Math.min(1, e.speed / 12)); input.rumble(e.speed / 12, 180); fx.burst(e.x, e.y, e.z, e.speed); } else if (e.kind === 'land') { camera.kick(Math.min(0.8, e.speed / 9)); input.rumble(e.speed / 10, 140); } else input.rumble(e.speed / 30, 60); }
       const door = crossing(world); if (door !== null && !saves.leaving) { playing = false; sound.pause(true); $('hud').hidden = true; menu.show(true, 'Si cambia aria…'); saves.cross(door); return; }
-      if (world.job.boom && !world.job.city) { const h = world.hero.body, d = Math.hypot(h.x - b.x, h.z - b.z), t = world.job.blast; if (d < 70 && Math.random() < dt * (t >= 0 ? 9 : 2.2)) fx.smoke(h.x, 1.1, h.z, t >= 0 ? 0.9 : 0.25); }
+      if (ruin(world)) { const h = world.hero.body, d = Math.hypot(h.x - b.x, h.z - b.z), t = world.job.blast; if (d < 70 && Math.random() < dt * (t >= 0 ? 9 : 2.2)) fx.smoke(h.x, 1.1, h.z, t >= 0 ? 0.9 : 0.25); }
       saves.tick(dt); world.events.length = 0; car.hit = 0; sound.update(world.job.crank ? { ...car, rpm: world.job.crank.rev, load: world.job.crank.rev / 4000 } : world.job.serve?.off ? { ...car, rpm: 0, load: 0 } : car, camera.first, 0.5); { const raid = !['attesa', 'finita'].includes(world.raid.phase), o = raid ? world.mark : world.chaser; sound.extras(!raid && world.job.phase === 'calma' ? 0 : o.rpm, o.load, Math.hypot(o.body.x - b.x, o.body.z - b.z), world.job.crank !== null); }
       // piantata col gas aperto: suggerisce come uscirne
       slow = input.controls.gas > 0.5 && car.speed < 0.5 && !world.job.crank && !world.job.serve && !hud.talk ? slow + dt : 0; if (slow > 2.5) { say(input.device === 'pad' ? 'Incastrato? Tasto Vista e torni in strada.' : 'Incastrato? R e torni in strada.'); slow = 0; }
@@ -136,7 +141,7 @@ async function main(): Promise<void> {
     window_ = damp(window_, serve ? 1 : 0, 4, playing ? dt : 0); mine.panes(window_);
     camera.update(world, pose, input.look, settings.recentre, settings.shake, playing ? dt : 0.016);
     const braking = !hud.talk && !world.job.crank && !world.job.serve && (input.controls.brake > 0 || input.controls.handbrake);
-    hero.group.visible = !world.job.boom || world.job.city > 0; hero.update(world.hero, poses[0]!, braking && car === world.hero, car === world.hero); heap.update(world.heap, poses[1]!, braking && car === world.heap, world.job.runs || (world.job.crank?.rev ?? 0) > 700, lifted); if (car === world.heap) hero.tail(braking); chaser.update(world.chaser, poses[2]!, false, world.job.phase !== 'calma'); { const on = world.job.contract?.stage === 'caccia' && world.job.contract.hits < 3; mark.update(world.mark, poses[3]!, world.mark.load < 0, on || world.job.contract?.kind === 'estinto' || !['attesa', 'finita'].includes(world.raid.phase)); hook?.update(world, hero.cargo.children[0]!); tail.update(world.tail, poses[4]!, false, world.job.contract?.kind === 'estinto'); } hung = places.update(camera.cam.position, now / 1000, serve?.shop === world.job.shop ? serve : null); hud.page = phone.current; if (playing) { gauges.update(world, camera.first && car === world.heap, dt); hud.update(input.device); phone.update(input.device); handset.update(phone.frame, camera.first, dt); } city.loose(camera.cam.position); fx.update(camera.cam, playing ? dt : 0);
+    hero.group.visible = !ruin(world); hero.revived(world.job.mule.fatto && world.job.contract?.kind !== 'ordine'); towing.update(world, poses[0]!); hero.update(world.hero, poses[0]!, braking && car === world.hero, car === world.hero); heap.update(world.heap, poses[1]!, braking && car === world.heap, world.job.runs || (world.job.crank?.rev ?? 0) > 700, lifted); if (car === world.heap) hero.tail(braking); chaser.update(world.chaser, poses[2]!, false, world.job.phase !== 'calma'); { const on = world.job.contract?.stage === 'caccia' && world.job.contract.hits < 3; mark.update(world.mark, poses[3]!, world.mark.load < 0, on || world.job.contract?.kind === 'estinto' || !['attesa', 'finita'].includes(world.raid.phase)); hook?.update(world, hero.cargo.children[0]!); tail.update(world.tail, poses[4]!, false, world.job.contract?.kind === 'estinto'); } hung = places.update(camera.cam.position, now / 1000, serve?.shop === world.job.shop ? serve : null); hud.page = phone.current; if (playing) { gauges.update(world, camera.first && car === world.heap, dt); hud.update(input.device); phone.update(input.device); handset.update(phone.frame, camera.first, dt); } city.loose(camera.cam.position); fx.update(camera.cam, playing ? dt : 0);
     const rebuilt = city.update(camera.cam.position); focus.set(Math.cos(pose.yaw), 0, -Math.sin(pose.yaw)).multiplyScalar(14).add(look.set(pose.x, pose.y, pose.z)); air.follow(focus);
     const ready4 = performance.now(), timer = box.on && gpuTime ? new THREE.GPUTimer(renderer) : null; timer?.begin(); pipe!.render(); frames++; const done = performance.now(), spent = done - begun, gpu = timer?.end();
     if (box.on && playing) {

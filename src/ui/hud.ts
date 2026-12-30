@@ -6,12 +6,13 @@ import { closeShop, openShop, parked } from '../sim/shop';
 import { meter } from '../sim/missions';
 import { business, NAMES as TRADES } from '../sim/business';
 import { boss } from '../sim/fence';
+import { hook, unhook } from '../sim/tow';
 import { lesson } from '../sim/story';
 import type { World } from '../sim/world';
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
 const set = (el: HTMLElement, t: string): void => { if (el.textContent !== t) el.textContent = t; };
-const NAMES = { ines: 'suona a Ines', attilio: 'parla con ', rottame: 'guarda il rottame', auto: 'guarda il fuoristrada', banca: 'usa lo sportello', sosta: 'ritira o consegna', officina: 'chiama la Dottoressa Bielle', carcassa: 'guarda la carcassa', guardia: 'parla con la guardia', casa: 'guarda il garage', lavaggio: 'guarda ', debitore: 'parla col debitore', preda: 'guarda il fuoristrada', tubo: 'tira fuori il tubo' } as const;
+const NAMES = { ines: 'suona a Ines', attilio: 'parla con ', rottame: 'guarda il rottame', auto: 'guarda il fuoristrada', banca: 'usa lo sportello', sosta: 'ritira o consegna', officina: 'chiama la Dottoressa Bielle', carcassa: 'guarda la carcassa', guardia: 'parla con la guardia', casa: 'guarda il garage', lavaggio: 'guarda ', debitore: 'parla col debitore', preda: 'guarda il fuoristrada', tubo: 'tira fuori il tubo', resti: 'guarda i resti', gancio: 'aggancia la carcassa', ricovero: 'consegna la carcassa' } as const;
 
 /** Tutto ciò che si legge guidando: soldi, direzioni, dialoghi, fuga e avviamento. */
 export class Hud {
@@ -27,9 +28,9 @@ export class Hud {
       this.draw(); return true;
     }
     // mentre si avvia il rottame restano solo visuale e pausa: il carro attrezzi può aspettare
-    if (this.w.job.crank) { if (a === 'back' || a === 'interact') { leaveCrank(this.w); this.swapped(); return true; } return !['view', 'menu', 'phone', 'left', 'right'].includes(a); }
+    if (this.w.job.crank) { if (a === 'back' || a === 'interact') { if (this.w.job.crank.stall === undefined) { leaveCrank(this.w); this.swapped(); } return true; } return !['view', 'menu', 'phone', 'left', 'right'].includes(a); }
     if (this.w.job.serve) return !['menu', 'phone', 'left', 'right'].includes(a);
-    const s = a === 'interact' ? nearby(this.w) : null; if (!s) return false; this.w.job.desk = '';
+    const s = a === 'interact' ? nearby(this.w) : null; if (s === 'gancio') { hook(this.w); return true; } if (a === 'interact' && this.w.job.tow && s !== 'ricovero') { unhook(this.w); return true; } if (!s) return false; this.w.job.desk = '';
     if (s === 'ines') openShop(this.w, this.w.job.shop, PRICE); if (s === 'banca') openShop(this.w, this.w.job.bank, 0); if (s === 'officina') openShop(this.w, this.w.job.garage, 0);
     this.talk = talk(this.w, s); this.at = Math.max(0, this.talk.choices.findIndex((c) => !c.no)); this.draw(); void device; return true;
   }
@@ -51,8 +52,8 @@ export class Hud {
     set($('soldi'), money(j.cash)); set($('roba'), [j.have.batteria && 'batteria', j.have.carburatore && 'carburatore', j.loot && `${j.loot.name}, non tuo`, j.contract?.stage === 'consegna' && `${j.contract.cargo}${j.contract.limit ? `, ${j.contract.left > 0 ? `${Math.ceil(j.contract.left)} s` : 'in ritardo'}` : ''}`].filter(Boolean).join(' · '));
     const run = j.phase === 'fuga', m = run ? null : meter(this.w); $('caccia').hidden = !run && !m; if (m) { $('caccia').classList.toggle('male', m.bad); set($('caccia').children[0] as HTMLElement, m.text); ($('barra').firstElementChild as HTMLElement).style.transform = `scaleX(${Math.max(0, Math.min(1, m.value)).toFixed(3)})`; }
     if (run && j.door.siege >= 0) { $('caccia').classList.remove('male'); set($('caccia').children[0] as HTMLElement, 'Bussa'); ($('barra').firstElementChild as HTMLElement).style.transform = `scaleX(${Math.min(1, j.door.siege / SIEGE).toFixed(3)})`; } else if (run) { const p = j.pinned > 0.3 ? j.pinned / PINNED_AFTER : j.lost / LOST_AFTER; $('caccia').classList.toggle('male', j.pinned > 0.3); set($('caccia').children[0] as HTMLElement, j.pinned > 0.3 ? 'Ti sta bloccando' : j.lost > 0.2 ? 'Non ti vede' : 'Ti vede'); ($('barra').firstElementChild as HTMLElement).style.transform = `scaleX(${Math.min(1, p).toFixed(3)})`; }
-    const c = j.crank; $('avvia').hidden = !c; if (c) { $('avvia').classList.toggle('ora', c.window > 0); set($('tosse'), c.window > 0 ? 'GAS!' : 'gira…'); [...$('colpi').children].forEach((e, i) => e.classList.toggle('si', i < c.hits)); set($('come'), `Quando tossisce, un colpo di ${device === 'pad' ? 'RT' : 'W'}. ${key} per smettere.`); }
-    const s = this.talk ? null : nearby(this.w); set($('invito'), s ? `${key}: ${NAMES[s]}${s === 'attilio' ? boss(j).name : s === 'lavaggio' ? TRADES[business(j)!].the : ''}` : !this.talk && !j.serve && !j.crank && j.phase !== 'fuga' && car.speed < 6 && [j.shop, j.bank].some((p) => parked(this.w, p) === 'vicino') ? 'Accosta tra le guide gialle, di fianco allo sportello' : !s && !this.talk && !j.serve && !j.crank && j.phase !== 'fuga' && car.speed < 6 && parked(this.w, j.garage) === 'vicino' ? 'Entra fino in fondo, tra le guide gialle' : !s && !this.talk && target(j) && Math.hypot(target(j)!.x - car.body.x, target(j)!.z - car.body.z) < 14 ? 'Fermati accanto alla cassetta' : '');
+    const c = j.crank; $('avvia').hidden = !c; if (c) { $('avvia').classList.toggle('ora', c.window > 0); set($('tosse'), c.window > 0 ? 'GAS!' : 'gira…'); [...$('colpi').children].forEach((e, i) => e.classList.toggle('si', i < c.hits)); set($('come'), `Quando tossisce, un colpo di ${device === 'pad' ? 'RT' : 'W'}.${c.stall === undefined ? ` ${key} per smettere.` : ''}`); }
+    const s = this.talk ? null : nearby(this.w); set($('invito'), j.tow && s !== 'ricovero' && !this.talk ? (car.speed < 6 ? `${key}: sgancia` : '') : s ? `${key}: ${NAMES[s]}${s === 'attilio' ? boss(j).name : s === 'lavaggio' ? TRADES[business(j)!].the : ''}` : !this.talk && !j.serve && !j.crank && j.phase !== 'fuga' && car.speed < 6 && [j.shop, j.bank].some((p) => parked(this.w, p) === 'vicino') ? 'Accosta tra le guide gialle, di fianco allo sportello' : !s && !this.talk && !j.serve && !j.crank && j.phase !== 'fuga' && car.speed < 6 && parked(this.w, j.garage) === 'vicino' ? 'Entra fino in fondo, tra le guide gialle' : !s && !this.talk && target(j) && Math.hypot(target(j)!.x - car.body.x, target(j)!.z - car.body.z) < 14 ? 'Fermati accanto alla cassetta' : '');
     const pad = device === 'pad'; set($('lezione'), this.hints && !this.talk && !j.serve ? lesson(this.w, pad ? { gas: 'RT', act: 'X', page: 'Croce ▸', pick: 'Croce ▾' } : { gas: 'W', act: 'E', page: 'Q', pick: 'Z' }, this.page) : '');
   }
 }

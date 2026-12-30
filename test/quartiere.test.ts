@@ -31,7 +31,7 @@ describe('prologo', () => {
     for (const { w, near } of [run(5), run(12), run(28), run(16, { x: 100, z: 15 }), run(16, { x: 20, z: 200 })]) {
       const h = w.job.hole!; expect(w.job.prologue).toBe(false); expect(near).toBeGreaterThan(15); expect(h).not.toBeNull();
       expect(w.city.roads!(h.x, h.z)!.d).toBeLessThan(4); expect(w.near(h.x, h.z).every((o) => Math.hypot(o.x - h.x, o.z - h.z) >= 3)).toBe(true);
-      expect(canSave(w)).toBe(false); wait(w, 1); expect(sink(w.job, h.x, h.z)).toBeGreaterThan(0.2); expect(sink(w.job, h.x + HOLE, h.z)).toBeCloseTo(0, 6); expect(canSave(w)).toBe(true);
+      expect(canSave(w)).toBe(false); wait(w, 1); expect(sink(w.job, h.x, h.z)).toBeGreaterThan(0.2); expect(sink(w.job, h.x + HOLE, h.z)).toBeCloseTo(0, 6); expect(canSave(w)).toBe(false); wait(w, 55); expect(w.job.crank).toBeNull(); expect(canSave(w)).toBe(true);
     }
   });
   it('la via di consegna non è sulla mappa di nessun quartiere', () => { for (const c of CITIES) { const { streets } = createWorld(c).city; for (const n of [...streets.ew, ...streets.ns]) expect(NOWHERE.street.toLowerCase()).not.toContain(n.toLowerCase()); } const { size } = createWorld(7).city; expect(NOWHERE.x).toBeLessThan(size.x); expect(NOWHERE.z).toBeLessThan(size.z); });
