@@ -2,12 +2,12 @@ import { clamp } from '../sim/math';
 import type { Controls } from '../sim/car';
 import type { Settings } from '../settings';
 
-export type Action = 'view' | 'interact' | 'back' | 'menu' | 'rescue' | 'accept' | 'up' | 'down' | 'left' | 'right' | 'phone' | 'pick';
+export type Action = 'view' | 'interact' | 'back' | 'menu' | 'rescue' | 'accept' | 'up' | 'down' | 'left' | 'right' | 'phone' | 'pick' | 'lights';
 export type Device = 'tastiera' | 'pad';
 
-const KEYS: Record<string, Action[]> = { KeyV: ['view'], KeyE: ['interact'], Escape: ['menu', 'back'], KeyR: ['rescue'], KeyQ: ['phone'], KeyZ: ['pick'], Enter: ['accept'], ArrowUp: ['up'], ArrowDown: ['down'], ArrowLeft: ['left'], ArrowRight: ['right'] };
-/** Disposizione standard dei controller: 0 A, 1 B, 2 X, 3 Y, 6 LT, 7 RT, 8 Vista, 9 Menu, 12-15 croce. */
-const PAD: Record<number, Action[]> = { 0: ['accept'], 1: ['back'], 2: ['interact'], 3: ['view'], 8: ['rescue'], 9: ['menu'], 12: ['up'], 13: ['down'], 14: ['left'], 15: ['right'] };
+const KEYS: Record<string, Action[]> = { KeyV: ['view'], KeyE: ['interact'], Escape: ['menu', 'back'], KeyR: ['rescue'], KeyQ: ['phone'], KeyZ: ['pick'], KeyL: ['lights'], Enter: ['accept'], ArrowUp: ['up'], ArrowDown: ['down'], ArrowLeft: ['left'], ArrowRight: ['right'] };
+/** Disposizione standard dei controller: 0 A, 1 B, 2 X, 3 Y, 5 RB, 6 LT, 7 RT, 8 Vista, 9 Menu, 12-15 croce. */
+const PAD: Record<number, Action[]> = { 0: ['accept'], 1: ['back'], 2: ['interact'], 3: ['view'], 5: ['lights'], 8: ['rescue'], 9: ['menu'], 12: ['up'], 13: ['down'], 14: ['left'], 15: ['right'] };
 
 /** Zona morta con ripartenza da zero, poi curva: precisa al centro, piena in fondo. */
 export function shape(v: number, dead: number, curve: number): number {

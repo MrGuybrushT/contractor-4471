@@ -1,3 +1,4 @@
+import { glare } from './clock';
 import { SHOT } from './raid';
 import { round, contact } from './body';
 import { CIVIL, OFFROADER, SEDAN, type Car, type CarSpec, type Controls } from './car';
@@ -76,7 +77,7 @@ function burden(w: World): void { const s = LADEN[haul(w)]!, b = w.hero.body; if
 /** La scorta: chi perde di vista smette, uno alla volta. Fermarsi con loro addosso costa tutto. */
 function stepGuards(w: World, c: Claw, dt: number): void {
   const a = w.car.body, k = w.job.contract!; c.alert += dt; let close_ = false;
-  w.guards.forEach((g, i) => { const q = c.guards[i]!, d = far(a, g.body); if (q.out) { if (d > 45 && !sees(w, a.x, a.z, g.body.x, g.body.z)) stow(w, g); return; } const seen = d < 75 && sees(w, a.x, a.z, g.body.x, g.body.z); q.hidden = seen || d < 14 ? Math.max(0, q.hidden - dt * 1.5) : q.hidden + dt; if (d < 5.5) close_ = true; if (q.hidden > SHAKEN || c.alert > 100) { q.out = true; if (c.guards.some((o) => !o.out)) say(w, 'avviso', 'Una scorta ti ha perso. L’altra no.'); } });
+  w.guards.forEach((g, i) => { const q = c.guards[i]!, d = far(a, g.body); if (q.out) { if (d > 45 && !sees(w, a.x, a.z, g.body.x, g.body.z)) stow(w, g); return; } const seen = d < 75 * glare(w) && sees(w, a.x, a.z, g.body.x, g.body.z); q.hidden = seen || d < 14 ? Math.max(0, q.hidden - dt * 1.5) : q.hidden + dt; if (d < 5.5) close_ = true; if (q.hidden > SHAKEN || c.alert > 100) { q.out = true; if (c.guards.some((o) => !o.out)) say(w, 'avviso', 'Una scorta ti ha perso. L’altra no.'); } });
   c.pinned = close_ && w.car.speed < 2.5 ? c.pinned + dt : Math.max(0, c.pinned - dt * 2);
   if (c.pinned > PIN) { const n = k.hits; w.job.contract = null; done(w, c); refresh(w); say(w, 'preso', n ? `Si riprendono ${n > 1 ? `le ${n} casseforti` : 'la cassaforte'}. Ti lasciano la ricevuta.` : 'Preso, e a mani vuote. Hanno riso, con discrezione.'); return; }
   if (!c.guards.every((q) => q.out)) return; const n = k.hits; done(w, c, 6);
@@ -137,7 +138,7 @@ export function stepClaw(w: World, dt: number): void {
     if (m === 'sabota') { const v = j.contract!.pay; j.cash += v; close(w, -1); say(w, 'soldi', `Gli Sbrega pagano il buco: +${money(v)}.`); } else repute(w, -1); return;
   }
   // a bordo: chi lo portava lo rivuole
-  const d = far(a, b), seen = d < 70 && sees(w, a.x, a.z, b.x, b.z); c.hidden = seen || d < 14 ? Math.max(0, c.hidden - dt * 1.5) : c.hidden + dt; c.pinned = d < 5.5 && w.car.speed < 2.5 ? c.pinned + dt : Math.max(0, c.pinned - dt * 2);
+  const d = far(a, b), seen = d < 70 * glare(w) && sees(w, a.x, a.z, b.x, b.z); c.hidden = seen || d < 14 ? Math.max(0, c.hidden - dt * 1.5) : c.hidden + dt; c.pinned = d < 5.5 && w.car.speed < 2.5 ? c.pinned + dt : Math.max(0, c.pinned - dt * 2);
   if (c.hidden > CLEAR || c.t > 60) { const v = 170 * rate(j); j.cash += v; repute(w, -1); say(w, 'seminato', `Seminato in ${c.t.toFixed(0)} secondi. Il pacco vale ${money(v)}, e il suo licenziamento niente.`); done(w, c); }
   else if (c.pinned > PIN) { say(w, 'preso', 'Si è ripreso il pacco. Tra colleghi ci si intende.'); done(w, c); }
 }

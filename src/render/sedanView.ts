@@ -80,7 +80,7 @@ export function createSedanView(A: Assets, M: Mats, rgb: [number, number, number
     // chi ti sorpassa si vede soprattutto da dietro
     if (bold) { const q = new THREE.PlaneGeometry(0.78, 0.32, 8, 4), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getX(i), y = 0.6 + p.getY(i); rc.set(new THREE.Vector3(-4, y, z), new THREE.Vector3(1, 0, 0)); p.setXYZ(i, (rc.intersectObject(shell)[0]?.point.x ?? -2.1) - 0.012, y, z); } q.computeVertexNormals(); const o = new THREE.Mesh(q, m); o.receiveShadow = true; g.add(o); } }
   const windows = panes.map((o) => new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()));
-  g.rotation.order = 'YZX'; let isNight = false;
+  g.rotation.order = 'YZX'; let dusk = 0;
   return {
     group: g, windows,
     /** Quanto resta addosso l'acqua dell'autolavaggio, da 0 a 1. */
@@ -90,11 +90,11 @@ export function createSedanView(A: Assets, M: Mats, rgb: [number, number, number
     wear(w: World, t: number) { const { grades: q, extras: x } = w.job, set = { rollbar: x.rollbar, grate: x.grate, davanti: x.davanti, dietro: x.dietro, turbo: x.turbo, v6: q.motore === 2, v8: q.motore === 3, bara: w.car === w.heap && w.job.contract?.kind === 'estinto' && w.job.contract.stage === 'consegna' }; if (set.bara) set.v6 = false; for (const [k, on] of Object.entries(set)) for (const o of kit[k] ?? []) if (!nets.includes(o)) o.visible = on; kit.shown = x.grate; kit.blue.emissiveIntensity = w.job.phase === 'fuga' ? (Math.sin(t * 14) > 0 ? 14 : 0.5) : 0.4; },
     /** Mostra le migliorie fino al livello dato. */
     tune(n: number) { extra.forEach((l, i) => { for (const o of l) o.visible = i < n; }); },
-    night(n: boolean) { isNight = n; lampU.value = n ? 3 : 0.1; },
+    night(n: number) { dusk = n; lampU.value = 0.1 + 2.9 * n; },
     update(car, p, braking: boolean, alive: boolean, raised = 0) {
       g.position.set(p.x, p.y + raised, p.z); g.rotation.set(p.roll, p.yaw, p.pitch);
       wheels.forEach((w, i) => { w.position.y = w.userData.y + car.susp[i] * 0.8; w.rotation.y = i < 2 ? -car.steer : 0; w.children[0].rotation.z = -(i < 2 ? car.spin : car.rearSpin); });
-      spot.emissiveIntensity = alive ? (isNight ? 9 : 2.5) : 0; stop.emissiveIntensity = alive ? (braking ? 5 : isNight ? 0.8 : 0) : 0;
+      spot.emissiveIntensity = alive ? 2.5 + 6.5 * dusk : 0; stop.emissiveIntensity = alive ? (braking ? 5 : 0.8 * dusk) : 0;
     },
   };
 }

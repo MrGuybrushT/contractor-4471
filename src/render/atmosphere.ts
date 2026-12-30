@@ -15,7 +15,10 @@ function tone(sky: THREE.DataTexture, { sky: k }: Look): void {
 export function createAtmosphere(scene: THREE.Scene, renderer, sky: THREE.DataTexture, lamps: [number, number, number, number, number, number][], size: { x: number; z: number }, L: Look) {
   const [AZ, EL] = L.aim ?? [-0.2, 0.36]; tone(sky, L);
   sky.mapping = THREE.EquirectangularReflectionMapping; scene.background = sky; scene.environment = sky; scene.backgroundRotation.y = scene.environmentRotation.y = 0.6196 - AZ;
-  if (L.clean) { const y = T.normalize(T.positionWorld.sub(T.cameraPosition)).y; scene.backgroundNode = T.mix(T.vec3(0.42, 0.74, 1), T.vec3(0.04, 0.28, 0.85), T.smoothstep(0, 0.42, y)).mul(1.15); }
+  // il sole dipinto nel cielo di notte diventerebbe un faro: un tetto alla luminosità, che scende col buio, lo riduce a una luna. `blush` è il rosso del tramonto
+  const disc = T.uniform(1e4), blush = T.uniform(0), night = new THREE.Color(), warm = T.vec3(1.5, 0.72, 0.5);
+  if (!L.clean) { const c = T.min(T.texture(sky, T.equirectUV(T.backgroundRotation.mul(T.normalWorldGeometry))).rgb, disc); scene.backgroundNode = c.mul(T.mix(T.vec3(1), warm, blush)); }
+  if (L.clean) { const y = T.normalize(T.positionWorld.sub(T.cameraPosition)).y; scene.backgroundNode = T.mix(T.vec3(0.42, 0.74, 1), T.vec3(0.04, 0.28, 0.85), T.smoothstep(0, 0.42, y)).mul(1.15).mul(T.mix(T.vec3(1), T.vec3(2.5, 0.8, 0.4), blush)); }
   const dir = new THREE.Vector3(cos(AZ) * cos(EL), sin(EL), sin(AZ) * cos(EL)), sun = new THREE.DirectionalLight(0xffcf96, 5.2);
   sun.castShadow = true; Object.assign(sun.shadow, { bias: -0.0004, normalBias: 0.03, radius: 2.5 }); sun.shadow.camera.layers.enable(1); /* il 2 ha solo le sagome per le ombre: nessun'altra vista lo disegna */ sun.shadow.camera.layers.enable(2);
   Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 32, bottom: -32, near: 5, far: 220 }); scene.add(sun, sun.target);
@@ -37,9 +40,13 @@ export function createAtmosphere(scene: THREE.Scene, renderer, sky: THREE.DataTe
   const lamp = new VolumeLight(); scene.add(lamp);
 
   return {
-    night(n: boolean, emissive: [THREE.MeshStandardNodeMaterial, number][]) {
-      scene.backgroundIntensity = n ? 0.012 : L.sky.back; scene.environmentIntensity = n ? 0.075 : L.sky.env; scene.backgroundBlurriness = n ? 0.06 : 0; sun.color.set(n ? 0x9ab08a : L.sun[0]); sun.intensity = n ? 0.22 : L.sun[1];
-      fogC.value.set(n ? 0x0b0c0a : L.fog[0]); fogS.value.set(n ? 0x12130f : L.fog[1]); fogD.value = n ? 0.016 : L.fog[2]; lamp.intensity = n ? 1 : 0; for (const [m, i] of emissive) m.emissiveIntensity = n ? i : 0; renderer.toneMappingExposure = n ? 1.15 : L.exposure;
+    /** Da 0, pieno giorno, a 1, notte fonda. Cambiano solo numeri: nessuno shader si ricompila, nemmeno al tramonto. */
+    night(n: number, emissive: [THREE.MeshStandardNodeMaterial, number][]) {
+      const mix = (a, b) => a + (b - a) * n, fall = (a, b) => a * (b / a) ** n, tint = (u, a, b) => u.set(a).lerp(night.set(b), n), k = Math.min(1, n * 2), low = Math.max(0, n * 2 - 1);
+      scene.backgroundIntensity = L.sky.back * (0.012 / L.sky.back) ** (L.clean ? n * n : n); scene.environmentIntensity = fall(L.sky.env, 0.075); disc.value = 1e4 * 0.0006 ** n; blush.value = 4 * n * (1 - n);
+      // prima arrossisce, poi si spegne, e quello che resta è la luna
+      sun.color.set(L.sun[0]).lerp(night.set(0xff6a30), k).lerp(night.set(0x9ab08a), low); sun.intensity = L.sun[1] * (0.22 / L.sun[1]) ** (n * n);
+      tint(fogC.value, L.fog[0], 0x0b0c0a); tint(fogS.value, L.fog[1], 0x12130f); if (L.clean) for (const f of [fogC.value, fogS.value]) f.lerp(night.set(0x8a4a34), 0.75 * blush.value); fogD.value = mix(L.fog[2], 0.016); lamp.intensity = low; for (const [m, i] of emissive) m.emissiveIntensity = i * low; renderer.toneMappingExposure = mix(L.exposure, 1.15);
     },
     shadowSize(px: number) { if (sun.shadow.mapSize.x === px) return; sun.shadow.mapSize.set(px, px); sun.shadow.map?.dispose(); sun.shadow.map = null; },
     /** Le ombre seguono `f` a scatti di un texel, altrimenti i bordi friggono. */

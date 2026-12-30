@@ -22,7 +22,7 @@ export function createEffects(scene: THREE.Scene, world: World) {
   let due = 0;
   return {
     count: () => puffs.reduce((n, o) => n + (o.life > 0 ? 1 : 0), 0),
-    night(n: boolean) { light = n ? 0.12 : 1.5; },
+    night(n: number) { light = 1.5 * 0.08 ** n; },
     update(cam: THREE.Camera, dt: number) {
       const { car } = world, b = car.body, c = Math.cos(b.yaw), k = Math.sin(b.yaw), L = car.spec.wheelbase / 2, W = car.spec.track / 2; due += dt;
       for (let i = 0; i < 4; i++) {

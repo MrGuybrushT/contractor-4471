@@ -18,7 +18,6 @@ import { createSedanView } from './render/sedanView';
 import { createHookView } from './render/hookView';
 import { createTowView } from './render/towView';
 import { charred, ruin } from './sim/tow';
-import { MARK, tryClaw, YARD } from './sim/tryout'; // TEMPORANEO
 import { HUNT } from './sim/claw';
 import { createClawView } from './render/clawView';
 import { createWardView } from './render/wardView';
@@ -32,6 +31,7 @@ import { pending, Saves, seedIn } from './ui/saves';
 import { Recorder } from './ui/recorder';
 import { version } from '../package.json';
 import { stepCrank, level } from './sim/job';
+import { dark } from './sim/clock';
 import { IDLE, type Car } from './sim/car';
 import { lookOf } from './render/look';
 import { createAtmosphere } from './render/atmosphere';
@@ -49,7 +49,7 @@ async function main(): Promise<void> {
   const settings = loadSettings(), sound = new Sound(), stored = pending(), world = createWorld(seedIn(stored)), scene = new THREE.Scene(), camera = createCamera();
   let playing = false, ready = false;
   const hud = new Hud(world, () => swapped()), input = new Input(canvas, () => playing, () => hud.talk !== null);
-  const saves = new Saves(world, stored), resumed = saves.load(); if (!resumed) begin(world); if (world.job.told.includes(MARK) && world.job.city === YARD) tryClaw(world); // TEMPORANEO: la prova del capitolo 3
+  const saves = new Saves(world, stored), resumed = saves.load(); if (!resumed) begin(world);
   const banner = new Banner(world, document.getElementById('messaggio')!), cluster = new Cluster(world, document.getElementById('cruscotto') as HTMLCanvasElement);
   const phone = new Phone(world, document.getElementById('telefono') as HTMLCanvasElement);
   const forceWebGL = settings.engine === 'webgl' || query.has('gl') || !(navigator as { gpu?: unknown }).gpu;
@@ -58,9 +58,7 @@ async function main(): Promise<void> {
   const webgpu = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend === true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 
-  const menu = new Menu(settings, start, (k) => { saveSettings(settings); if (k === 'quality') quality(); if (k === 'night') mood(); if (k === 'volume') sound.volume(settings.volume); if (k === 'hints') hud.hints = settings.hints; }, (d) => {
-    // TEMPORANEO: vedi sim/tryout.ts
-    if (d === 'prova') { tryClaw(world); if (world.job.city !== YARD) { world.job.told.push(MARK); Object.assign(world.heap.body, { x: world.hero.body.x, z: world.hero.body.z }); world.car = world.heap; world.job.ride = 'casa'; saves.cross(YARD); return; } reloaded(); menu.status = 'Accetta «Il blindato» dal telefono, pagina Lavori. È la D. Sotto i 17 metri: E, o X sul pad.'; menu.show(true, 'Continua'); }
+  const menu = new Menu(settings, start, (k) => { saveSettings(settings); if (k === 'quality') quality(); if (k === 'volume') sound.volume(settings.volume); if (k === 'hints') hud.hints = settings.hints; }, (d) => {
     if (d === 'esporta') menu.answer(saves.export());
     if (d === 'nuova') { saves.fresh(); reloaded(); menu.status = saves.status; menu.show(true, 'Guida'); }
     if (d === 'torna') { const why = saves.back(); if (why) menu.answer(why); else if (!saves.leaving) { reloaded(); menu.status = 'Di nuovo in garage.'; menu.show(true, 'Continua'); } }
@@ -89,7 +87,13 @@ async function main(): Promise<void> {
   }
   // l'altezza scelta vale per un 16:9: una finestra più larga abbassa le righe invece di aggiungere pixel
   function resize(h: number): void { const a = Math.max(0.5, innerWidth / Math.max(1, innerHeight)), k = Math.min(h, innerHeight * devicePixelRatio, h * Math.sqrt(16 / 9 / a)); renderer.setSize(Math.round(k * a), Math.round(k), false); camera.cam.aspect = a; camera.cam.updateProjectionMatrix(); }
-  function mood(): void { air.night(settings.night, city.night.emissive); hero.night(settings.night); heap.night(settings.night); chaser.night(settings.night); mark.night(settings.night); claw?.night(settings.night); ward.show.night(settings.night); tail.night(settings.night); places.night(settings.night); handset.night(settings.night); gauges.night(settings.night); fx.night(settings.night); flare.night(settings.night); dirty = 3; }
+  // il buio cambia poco alla volta: si riscrivono i numeri solo quando si vedrebbe la differenza
+  let dusk = -1, beam = -1;
+  function mood(dt = 0): void {
+    const n = dark(world.job), want = world.job.lights ? Math.min(1, n * 3) : 0, v = !dt || beam < 0 ? want : Math.abs(want - beam) < 0.01 ? want : damp(beam, want, 14, dt);
+    if (Math.abs(n - dusk) > 0.003 || (n !== dusk && (n === 0 || n === 1)) || !dt) { dusk = n; air.night(n, city.night.emissive); for (const o of [hero, heap, chaser, mark, claw, ward.show, tail, places, handset, gauges, fx, flare]) o?.night(n); dirty = Math.max(dirty, 3); }
+    beam = v; hero.beams(v, inside(world)); if (world.car === world.heap) heap.night(dusk * (n > 0 ? v / Math.min(1, n * 3) : 1));
+  }
   addEventListener('resize', () => { resize(height); dirty = 3; });
 
   // ---------- stato interpolato tra due passi fissi
@@ -124,7 +128,7 @@ async function main(): Promise<void> {
       if (!playing) { if (a === 'menu' || a === 'back') { if (go.textContent === 'Riprendi') start(); } else menu.act(a); continue; }
       if (!hud.talk && !world.job.serve && !world.job.crank && phone.act(a)) continue;
       if (hud.act(a, input.device)) continue;
-      if (a === 'menu') pause(); else if (a === 'phone') phone.turn(1); else if (input.device === 'pad' && (a === 'left' || a === 'right')) phone.turn(a === 'left' ? -1 : 1); else if (a === 'view') camera.toggle(); else if (a === 'rescue') { rescue(world); prev = cars.map(snap); camera.snap(); say('Carro attrezzi immaginario: gratis, per ora.'); }
+      if (a === 'menu') pause(); else if (a === 'phone') phone.turn(1); else if (input.device === 'pad' && (a === 'left' || a === 'right')) phone.turn(a === 'left' ? -1 : 1); else if (a === 'view') camera.toggle(); else if (a === 'lights') { const j = world.job; if (dusk < 0.3) say('Fari di giorno? Qui non ti fa la multa nessuno, ma neanche ti vede.'); else { j.lights = !j.lights; say(j.lights ? 'Fari accesi.' : 'Fari spenti. Ti vedono meno. Anche tu.'); } } else if (a === 'rescue') { rescue(world); prev = cars.map(snap); camera.snap(); say('Carro attrezzi immaginario: gratis, per ora.'); }
     }
     menu.help(input.device); $('pad').textContent = input.padName ? 'Controller collegato.' : 'Hai un controller? Collegalo e premi un tasto: il browser lo vede solo così.';
     const polled = performance.now(); let steps = 0;
@@ -133,7 +137,7 @@ async function main(): Promise<void> {
       while (acc >= STEP && n++ < 14) { prev = cars.map(snap); const was = world.car, free = !hud.talk && (!world.job.crank || world.job.crank.stall !== undefined) && !world.job.serve; if (!hud.talk) stepCrank(world, input.controls.gas, STEP); stepWorld(world, free ? input.controls : { ...IDLE, brake: world.car.speed > 0.5 ? 0.6 : 0, handbrake: true }, { counter: settings.counter }); if (world.car !== was) swapped(); acc -= STEP; }
       steps = n; if (n >= 14) acc = 0;
       const { car } = world, b = car.body;
-      for (const n of world.notices) { if (n.text) say(n.text, 4200); sound.cue(n.kind); if (['seminato', 'pezzo', 'acceso', 'soldi', 'tonfo', 'boom', 'crollo', 'argano', 'scoppio'].includes(n.kind)) saves.store(); if (n.kind === 'messaggio' || n.kind === 'squillo') banner.ring(); if (n.kind === 'salvato') saves.keep(); if (n.kind === 'fuga') phone.home(); if (n.kind === 'colpo' || n.kind === 'acceso' || n.kind === 'tonfo') { input.rumble(0.5, 160); camera.kick(0.3); } if (n.kind === 'boom') { const h = world.hero.body; camera.kick(1); input.rumble(1, 900); for (let i = 0; i < 26; i++) fx.smoke(h.x, 0.6 + i * 0.12, h.z, 1.6); } if (n.kind === 'scoppio') { camera.kick(0.9); input.rumble(1, 600); fx.burst(b.x, 1.2, b.z, 14); for (let i = 0; i < 16; i++) fx.smoke(b.x, 1 + i * 0.1, b.z, 1); } if (n.kind === 'sparo') camera.kick(0.15); if (n.kind === 'gancio') { camera.kick(0.75); input.rumble(1, 260); fx.burst(b.x - Math.cos(b.yaw) * 0.35, 2.3, b.z + Math.sin(b.yaw) * 0.35, 5); } if (n.kind === 'strappo') { camera.kick(0.6); input.rumble(0.8, 420); } if (n.kind === 'crollo') { const h = world.job.hole!; camera.kick(0.35); input.rumble(0.7, 300); for (let i = 0; i < 9; i++) fx.smoke(h.x, 0.3, h.z, 0.5); } if (n.kind === 'acceso') fx.burst(b.x - Math.cos(b.yaw) * 2, 0.4, b.z + Math.sin(b.yaw) * 2, 9); } world.notices.length = 0;
+      for (const n of world.notices) { if (n.text) say(n.text, 4200); sound.cue(n.kind); if (['seminato', 'pezzo', 'acceso', 'soldi', 'tonfo', 'boom', 'crollo', 'argano', 'scoppio'].includes(n.kind)) saves.store(); if (n.kind === 'messaggio' || n.kind === 'squillo') banner.ring(); if (n.kind === 'salvato') saves.keep(); if (n.kind === 'sonno') { const b = $('buio'); b.classList.add('ora'); mood(); setTimeout(() => b.classList.remove('ora'), 700); } if (n.kind === 'fuga') phone.home(); if (n.kind === 'colpo' || n.kind === 'acceso' || n.kind === 'tonfo') { input.rumble(0.5, 160); camera.kick(0.3); } if (n.kind === 'boom') { const h = world.hero.body; camera.kick(1); input.rumble(1, 900); for (let i = 0; i < 26; i++) fx.smoke(h.x, 0.6 + i * 0.12, h.z, 1.6); } if (n.kind === 'scoppio') { camera.kick(0.9); input.rumble(1, 600); fx.burst(b.x, 1.2, b.z, 14); for (let i = 0; i < 16; i++) fx.smoke(b.x, 1 + i * 0.1, b.z, 1); } if (n.kind === 'sparo') camera.kick(0.15); if (n.kind === 'gancio') { camera.kick(0.75); input.rumble(1, 260); fx.burst(b.x - Math.cos(b.yaw) * 0.35, 2.3, b.z + Math.sin(b.yaw) * 0.35, 5); } if (n.kind === 'strappo') { camera.kick(0.6); input.rumble(0.8, 420); } if (n.kind === 'crollo') { const h = world.job.hole!; camera.kick(0.35); input.rumble(0.7, 300); for (let i = 0; i < 9; i++) fx.smoke(h.x, 0.3, h.z, 0.5); } if (n.kind === 'acceso') fx.burst(b.x - Math.cos(b.yaw) * 2, 0.4, b.z + Math.sin(b.yaw) * 2, 9); } world.notices.length = 0;
       for (const e of world.events) { const far = Math.hypot(e.x - b.x, e.z - b.z); if (far > 9) { if (far < 60) sound.impact({ ...e, speed: e.speed * (1 - far / 60) * 0.5 }); continue; } sound.impact(e); if (e.kind === 'crash') { camera.kick(Math.min(1, e.speed / 12)); input.rumble(e.speed / 12, 180); fx.burst(e.x, e.y, e.z, e.speed); } else if (e.kind === 'land') { camera.kick(Math.min(0.8, e.speed / 9)); input.rumble(e.speed / 10, 140); } else input.rumble(e.speed / 30, 60); }
       const door = crossing(world); if (door !== null && !saves.leaving) { playing = false; sound.pause(true); $('hud').hidden = true; menu.show(true, 'Si cambia aria…'); saves.cross(door); return; }
       if (ruin(world)) { const h = world.hero.body, d = Math.hypot(h.x - b.x, h.z - b.z), t = world.job.blast; if (d < 70 && Math.random() < dt * (t >= 0 ? 9 : 2.2)) fx.smoke(h.x, 1.1, h.z, t >= 0 ? 0.9 : 0.25); }
@@ -144,7 +148,7 @@ async function main(): Promise<void> {
     } else if (dirty <= 0) return;
     else dirty--;
     const stepped = performance.now(), t = playing ? acc / STEP : 1, { car } = world, poses = cars.map((c, i) => between(c, prev[i]!, t)); pose = poses[cars.indexOf(car)]!;
-    if (world.job.phase === 'calma') chaser.tune(level(world.job)); places.live(playing ? dt : 0, camera.cam.position, hero.cargo); heap.wear(world, now / 1000); /* a tre metri dal muro di casa gli abbaglianti accecano */ hero.head.intensity = settings.night ? (inside(world) ? 60 : 2600) : 0; { const { shine } = world.job, k = (s: number) => Math.min(1, s / 35) ** 1.5 * (settings.night ? 0.9 : 1.1) * (0.92 + 0.08 * Math.sin(now / 420)); hero.shine(k(shine.hero)); heap.shine(k(shine.heap)); } const lifted = world.job.serve?.shop === world.job.garage || places.raised > 0 ? places.raised : 0; if (lifted && car === world.heap) pose = { ...pose, y: pose.y + lifted };
+    if (world.job.phase === 'calma') chaser.tune(level(world.job)); places.live(playing ? dt : 0, camera.cam.position, hero.cargo); heap.wear(world, now / 1000); mood(dt || 0.016); { const { shine } = world.job, k = (s: number) => Math.min(1, s / 35) ** 1.5 * (1.1 - 0.2 * dusk) * (0.92 + 0.08 * Math.sin(now / 420)); hero.shine(k(shine.hero)); heap.shine(k(shine.heap)); } const lifted = world.job.serve?.shop === world.job.garage || places.raised > 0 ? places.raised : 0; if (lifted && car === world.heap) pose = { ...pose, y: pose.y + lifted };
     const serve = world.job.serve, mine = car === world.hero ? hero : heap, spy = serve ? null : watch.spot; if (serve || spy || camera.visiting) camera.visit(spy ?? (serve ? hung ?? (serve.step === 'cassetto' ? { ...serve.shop.hatch, y: 1.12 } : serve.shop.hatch) : null), mine.windows, spy ? -0.55 : 0);
     window_ = damp(window_, serve || spy ? 1 : 0, 4, playing ? dt : 0); mine.panes(window_);
     camera.update(world, pose, input.look, settings.recentre, settings.shake, playing ? dt : 0.016);
@@ -168,7 +172,7 @@ async function main(): Promise<void> {
   addEventListener('keydown', (e) => {
     if (e.code !== 'KeyF' || e.repeat) return;
     if (!box.on) { box.start(performance.now()); $('fps').hidden = false; since = performance.now(); frames = missed = worst = heavy = work = 0; say('Registro. Premi ancora F per salvare gli ultimi 30 secondi.', 4000); return; }
-    $('fps').hidden = true; const n = box.save({ gioco: version, motore: webgpu ? 'WebGPU' : 'WebGL 2', qualita: settings.quality, notte: settings.night, risoluzione: `${renderer.domElement.width}x${renderer.domElement.height}`, finestra: `${innerWidth}x${innerHeight}@${devicePixelRatio}`, tempoGpu: gpuTime, browser: navigator.userAgent });
+    $('fps').hidden = true; const n = box.save({ gioco: version, motore: webgpu ? 'WebGPU' : 'WebGL 2', qualita: settings.quality, notte: dusk > 0.5, risoluzione: `${renderer.domElement.width}x${renderer.domElement.height}`, finestra: `${innerWidth}x${innerHeight}@${devicePixelRatio}`, tempoGpu: gpuTime, browser: navigator.userAgent });
     say(n ? `Salvati ${n} fotogrammi nei Download.` : 'Niente da salvare: guida un po’, prima.', 4000);
   });
 

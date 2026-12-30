@@ -69,6 +69,6 @@ export function createDenView(M: Mats) {
       if (j.door.siege >= 0) good.position.z = -0.012 * Math.max(0, Math.sin(j.door.siege * 19)) * Math.exp(-((j.door.siege % 3) * 3)); else good.position.z = 0;
       pilot.emissiveIntensity = j.door.shut > 0 && j.phase === 'fuga' ? 8 : 1.5;
     },
-    night(n: boolean) { bulb.emissiveIntensity = n ? 1.6 : 2; warm.emissiveIntensity = n ? 3 : 2.4; sets.glow.emissiveIntensity = n ? 2.2 : 1.1; },
+    night(n: number) { bulb.emissiveIntensity = 2 - 0.4 * n; warm.emissiveIntensity = 2.4 + 0.6 * n; sets.glow.emissiveIntensity = 1.1 + 1.1 * n; },
   };
 }

@@ -156,7 +156,7 @@ export function createPlacesView(scene: THREE.Scene, w: World, M: Mats, A: Asset
       const b = w.hero.body, t = j.blast; husk.visible = ruin(w); if (husk.visible) { const f = t >= 0 && t < 1.1 ? t / 1.1 : 1; husk.position.set(b.x, w.ground(b.x, b.z) + 14 * f * (1 - f), b.z); husk.rotation.set(0.9 * Math.sin(f * Math.PI), b.yaw, -0.7 * Math.sin(f * Math.PI)); }
       embers.value = husk.visible ? (t >= 0 ? 0.5 + 5 * Math.max(0, 1 - t / 6) : 0.35) : 0; const k = t >= 0 && t < 1.5 ? t / 1.5 : 1; heat.value = 1.3 * (1 - k); ball.visible = k < 1; ball.position.set(b.x, 1.2 + k * 4.5, b.z); ball.scale.setScalar(1.2 + 5.5 * Math.sqrt(k));
     },
-    night(n: boolean) { den2.night(n); ooze.value = n ? 1.6 : 0.7; bulbs.emissiveIntensity = n ? 9 : 2; lamp.emissiveIntensity = n ? 20 : 3; den.emissiveIntensity = n ? 0.12 : 0.05; },
+    night(n: number) { den2.night(n); ooze.value = 0.7 + 0.9 * n; bulbs.emissiveIntensity = 2 + 7 * n; lamp.emissiveIntensity = 3 + 17 * n; den.emissiveIntensity = 0.05 + 0.07 * n; },
     /** Dove guardare durante il servizio: la merce appesa, se c'è, o lo sportello. */
     update(cam: THREE.Vector3, t: number, s: Serve | null = null) { const at = pose(s), aim = target(w.job) ?? stops[0]; bulb.position.set(aim.x, 2.42, aim.z + 0.04); beacon.emissiveIntensity = target(w.job) ? 6 + 5 * Math.sin(t * 5) : 0; led.emissiveIntensity = s?.step === 'parla' && Math.sin(t * 23) * Math.sin(t * 7.3) > -0.1 ? 9 : 0.5; look.rotation.y = Math.atan2(cam.x - ines.x, -(cam.z - ines.z)) * -0.5; look.position.x = 0.05 + Math.max(-0.35, Math.min(0.35, (cam.x - ines.x) * 0.03)); look.scale.y = t % 4.3 < 0.12 ? 0.1 : 1; return at; },
   };

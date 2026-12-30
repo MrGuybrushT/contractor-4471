@@ -73,7 +73,7 @@ export function createCarView(A: Assets, M: Mats) {
     block(0.12, 0.1, 1.1, -2.1, 0.55, 0); block(0.3, 0.07, 0.09, -2.24, 0.55, 0); const h = solid(new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.02, 8, 16, PI * 1.5), iron)); h.position.set(-2.42, 0.6, 0); kit.add(h); }
   g.add(lid, kit);
 
-  let isNight = false, state = 0;
+  let beam = 0, state = 0;
   g.add(cargo);
   return {
     group: g, cargo, head, windows: panes.map((o) => new THREE.Box3().setFromObject(o).getCenter(V(0, 0, 0))),
@@ -86,7 +86,9 @@ export function createCarView(A: Assets, M: Mats) {
     /** Fari e luce rossa passano all'auto che si guida: aggiungerne altri costerebbe a ogni pixel. */
     lend(to: THREE.Object3D) { to.add(head, head.target, tail); },
     // i fari restano nell'elenco delle luci anche di giorno, a zero e con l'ombra ferma: toglierli farebbe ricompilare gli shader
-    night(n: boolean) { isNight = n; lampU.value = n ? 5 : 0.12; spot.emissiveIntensity = n ? 5 : 0; glowU.value = n ? 1.3 : 0.1; cabU.value = n ? 0.035 : 0.42; head.intensity = n ? 2600 : 0; head.shadow.autoUpdate = n; head.shadow.needsUpdate = true; },
+    night(n: number) { glowU.value = 0.1 + 1.2 * n; cabU.value = 0.42 * (0.035 / 0.42) ** n; },
+    /** Fari di chi guida, da 0 a 1: `near` è vero a tre metri dal muro di casa, dove gli abbaglianti accecano. */
+    beams(v: number, near = false) { beam = v; lampU.value = 0.12 + 4.88 * v; spot.emissiveIntensity = 5 * v; head.intensity = (near ? 60 : 2600) * v; const on = v > 0; if (head.shadow.autoUpdate !== on) { head.shadow.autoUpdate = on; head.shadow.needsUpdate = true; } },
     /** `p` è lo stato già interpolato tra due passi della simulazione. */
     update(car: Car, p: { x: number; y: number; z: number; yaw: number; pitch: number; roll: number }, braking: boolean, driving = true) {
       g.position.set(p.x, p.y, p.z); g.rotation.set(p.roll, p.yaw, p.pitch);
@@ -96,7 +98,7 @@ export function createCarView(A: Assets, M: Mats) {
     },
     /** Finestrini anteriori: 0 chiusi, 1 abbassati. */
     panes(v: number) { for (const o of panes) { o.position.y = -0.47 * v; o.visible = v < 0.98 && lid.visible; } },
-    tail(braking: boolean) { tail.intensity = isNight ? (braking ? 6 : 1.1) : 0;
+    tail(braking: boolean) { tail.intensity = beam * (braking ? 6 : 1.1);
     },
   };
 }

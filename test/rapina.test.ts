@@ -8,7 +8,7 @@ import { dress, set, type Kind } from '../src/sim/missions';
 import { goal } from '../src/sim/phone';
 import { canSave, parse, restore, save } from '../src/sim/save';
 import { accept, money, rate, refresh } from '../src/sim/trade';
-import { tryClaw, tryTow } from '../src/sim/tryout';
+import { tryClaw, tryTow } from '../tools/avvio';
 import { AGAIN } from '../src/sim/ward';
 import { createWorld, stepWorld, type World } from '../src/sim/world';
 

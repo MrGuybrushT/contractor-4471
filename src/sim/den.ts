@@ -9,11 +9,11 @@ export type Work = 'saracinesca' | 'ponte' | 'cassaforte' | 'arredo';
 export interface Den { saracinesca: boolean; ponte: boolean; cassaforte: boolean; /** Da 0, un materasso per terra, a 3, il neon. */ arredo: number }
 /** Pezzi smontati, sullo scaffale di questo garage. */
 export type Shelf = Record<Gear, number[]> & { extras: Extra[] };
-/** Saracinesca durante una fuga. `shut` va da 0, aperta, a 1; `siege` conta i secondi da quando è chiusa, -1 se non lo è. */
-export interface Door { shut: number; siege: number; knocks: number; /** Secondi in cui resta incastrata aperta. */ jam: number; /** Secondi da fermi, lì dentro e senza toccare i pedali: dopo mezzo secondo la serranda scende. */ rest: number }
+/** Saracinesca durante una fuga. `shut` va da 0, aperta, a 1; `siege` vale -1 finché non è chiusa, 0 finché chi insegue non ci è arrivato contro, poi conta i secondi da allora. */
+export interface Door { shut: number; siege: number; /** Secondi passati ad aspettare che arrivi. */ wait: number; knocks: number; /** Secondi in cui resta incastrata aperta. */ jam: number; /** Secondi da fermi, lì dentro e senza toccare i pedali: dopo mezzo secondo la serranda scende. */ rest: number }
 export const createDen = (): Den => ({ saracinesca: false, ponte: false, cassaforte: false, arredo: 0 });
 export const createShelf = (): Shelf => ({ motore: [], gomme: [], ammortizzatori: [], extras: [] });
-export const createDoor = (): Door => ({ shut: 0, siege: -1, knocks: 0, jam: 0, rest: 0 });
+export const createDoor = (): Door => ({ shut: 0, siege: -1, wait: 0, knocks: 0, jam: 0, rest: 0 });
 
 export const DECOR = [
   { what: 'Un divano vero', gain: 'non serve a niente, ma ha i braccioli', price: 300, done: 'Il divano è entrato. Delle scale non chiedere.' },
@@ -67,6 +67,8 @@ export function wrench(j: Job, what: Gear | Extra): string {
 /** Frasi da fuori, una ogni pochi secondi. */
 const KNOCKS = ['Lo so che sei lì. Si vede la luce sotto.', 'Apri. Voglio solo parlare. Con le mani.', 'Va bene. Tanto prima o poi esci a comprare il pane. Ah, già.'];
 export const SHUT = 1.2, SIEGE = 10;
+/** Il centro dell’auto di chi ha il paraurti sulla lamiera è a tanto così. Se in venti secondi non arriva, si è perso. */
+const TOUCH = 3.6, PATIENCE = 20;
 /** Metri di vantaggio che servono perché cominci a scendere. */
 const LEAD = 10;
 /** Dentro il garage, con tutta l'auto oltre la soglia. */
@@ -83,13 +85,13 @@ export function stepDoor(w: World, dt: number, pedal = false): boolean {
   d.rest = j.home && !pedal && w.car.speed < 0.5 && inside(w) ? d.rest + dt : 0; if (!j.home || (!run && !d.shut && d.rest < 0.5)) return false;
   // chi è già sotto non resta fuori: la lamiera gli si appoggia sul cofano e risale
   if (run && j.den.saracinesca && d.siege < 0 && !d.jam && d.shut < 0.7 && inside(w) && gap < (d.shut > 0 ? 5 : LEAD)) { d.jam = 8; say(w, 'colpo', d.shut > 0 ? 'La saracinesca si è appoggiata su un cofano. Non era il tuo.' : 'Troppo vicino: la saracinesca non chiude in faccia agli ospiti.'); }
-  if (run && d.shut >= 1 && d.siege < 0 && j.den.saracinesca && inside(w)) { d.siege = 0; d.knocks = 0; } // era già chiusa: chi arriva trova la porta
+  if (run && d.shut >= 1 && d.siege < 0 && j.den.saracinesca && inside(w)) { d.siege = d.wait = d.knocks = 0; } // era già chiusa: chi arriva trova la porta
   const close = run ? j.den.saracinesca && !d.jam && inside(w) && (d.siege >= 0 || w.car.speed < 9) : d.rest > (d.shut > 0 ? 0 : 0.5);
   d.shut = Math.max(0, Math.min(1, d.shut + (close ? dt : -dt) / SHUT)); home.door.top = d.shut > 0.7 ? 2.9 : -1;
   if (!run) d.siege = -1;
   if (!run && d.shut >= 1 && was < 1) { const first = !j.told.includes('serranda'); if (first) j.told.push('serranda'); say(w, 'tonfo', first ? 'Chiuso. Fuori ci guarda la telecamera, dentro guardi tu. Un pedale, e si riapre.' : ''); }
-  if (run && d.shut >= 1 && was < 1) { d.siege = 0; d.knocks = 0; say(w, 'tonfo', 'Chiuso. Fuori qualcuno ha appena trovato la porta.'); }
-  if (d.siege >= 0) { if (d.shut < 0.7) d.siege = -1; else if (!run || gap < 9 || d.siege > SIEGE - 4) d.siege += dt; else d.siege += dt * 0.4; }
+  if (run && d.shut >= 1 && was < 1) { d.siege = d.wait = d.knocks = 0; say(w, 'tonfo', 'Chiuso. Adesso la porta deve trovarla qualcun altro.'); }
+  if (d.siege >= 0) { if (d.shut < 0.7) d.siege = -1; else if (!d.siege && gap > TOUCH) { d.wait += dt; if (d.wait > PATIENCE) return run; } else if (!run || gap < 9 || d.siege > SIEGE - 4) d.siege += dt; else d.siege += dt * 0.4; }
   if (!run || d.siege < 0) return false;
   if (d.knocks < KNOCKS.length && d.siege > 1.5 + d.knocks * 3) say(w, 'tonfo', KNOCKS[d.knocks++]!);
   return d.siege >= SIEGE;

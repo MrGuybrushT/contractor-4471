@@ -19,7 +19,7 @@ export function createFlareView(scene: THREE.Scene) {
   m.opacityNode = T.smoothstep(1, 0.1, d.add(lump)).mul(T.smoothstep(0, 0.06, up)).mul(T.smoothstep(1, 0.55, up)).mul(thick);
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.layers.set(1); o.renderOrder = 4; o.visible = false; scene.add(o); let ink = 0;
   return {
-    night(n: boolean) { light.value = n ? 0.3 : 1; },
+    night(n: number) { light.value = 1 - 0.7 * n; },
     update(to: Heading | null, me: { x: number; z: number }, dt: number) {
       clock.value = (clock.value + dt * 0.045) % 1; const on = to && !to.moving; if (on) { if (base.value.x !== to.x || base.value.z !== to.z) ink = 0; base.value.set(to.x, 0, to.z); }
       const far = on ? Math.hypot(to.x - me.x, to.z - me.z) : 0, k = Math.max(0, Math.min(1, (far - 16) / 34)); ink += ((on ? k * 0.8 : 0) - ink) * Math.min(1, dt * 3); thick.value = ink; wide.value = Math.max(1, Math.min(2.2, far / 75)); /* da lontano la nebbia se la mangia: si allarga */ o.visible = ink > 0.01;

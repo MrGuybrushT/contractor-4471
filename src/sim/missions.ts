@@ -1,5 +1,6 @@
 import { type Car, type Controls } from './car';
 import { NX, NZ, PITCH_X, PITCH_Z } from './city';
+import { isNight } from './clock';
 import { along } from './plan';
 import { boss } from './fence';
 import type { Job } from './job';
@@ -20,8 +21,12 @@ const WORTH: Record<Kind, number> = { fragile: 2.4, doppio: 1, conteso: 2.6, cre
 export const parcel = (c: Contract): boolean => ordinary(c) || c.kind === 'fragile';
 /** Pacchi che si guidano come gli altri: contano tempo e botte. */
 export const ordinary = (c: Offer): boolean => !c.kind || ['doppio', 'conteso', 'fidato', 'sporco'].includes(c.kind);
+/** Quanto si paga in più di notte: la metà. */
+export const AFTER = 1.5;
 /** Quanto varrebbe lo stesso pacco in una consegna qualunque. */
-export const plain = (c: Offer): number => c.pay / (c.kind ? WORTH[c.kind] : 1);
+export const plain = (c: Offer): number => c.pay / (c.kind ? WORTH[c.kind] : 1) / (c.night ? AFTER : 1);
+/** Roba che qualcun altro considera sua: al ritiro parte un inseguimento, e se ti prendono perdi il pacco. */
+export const disputed = (c: Offer): boolean => c.kind === 'conteso' || (c.kind === 'sporco' && !!c.night);
 
 /** Accelerazione, in m/s², oltre la quale il contenuto se ne accorge. A fondo l'auto ne fa quindici. */
 const CALM = 8.5;
@@ -64,6 +69,11 @@ export function special(w: World): Kind | undefined {
 }
 /** La terza offerta: le stelle scelgono i clienti. Lo stesso non chiama due volte di fila, o si farebbe sempre e solo quello. */
 export function guest(w: World): Kind | undefined { const j = w.job, c = circle(j); if (!j.boom || c === 'mezzo') return undefined; const k = c === 'alto' ? 'fidato' : j.city ? turn(j, ['funebre', 'sporco', ...(j.grip && j.city >= HUNT && w.city.plan ? ['sabota' as const] : [])])! : 'sporco'; return k === j.latest ? undefined : k; }
+/** Di notte i clienti onesti dormono: restano due lavori brutti, per chiunque li voglia. Quello tranquillo di Mezzavita c'è sempre. */
+export function nightly(w: World): [Kind | undefined, Kind | undefined] {
+  const j = w.job; if (!j.boom) return [undefined, undefined]; const hooks: Kind[] = j.grip && j.city >= HUNT && w.city.plan ? ['blindato', 'sabota'] : [], l: Kind[] = j.city ? ['funebre', 'sporco', ...hooks, 'conteso', 'ordine'] : ['sporco', 'conteso'];
+  const a = turn(j, l)!; return [a, l[(l.indexOf(a) + 1) % l.length]!];
+}
 const FRAGILE = [['nitroglicerina, agitata di suo', 'Nitroglicerina'], ['la torta della nonna, tre piani', 'Torta della nonna']] as const;
 export const nitro = (c: Contract | Offer): boolean => c.kind === 'fragile' && c.cargo === FRAGILE[0][0];
 /** Trasforma un'offerta normale in una speciale. */
@@ -72,7 +82,7 @@ export function dress(w: World, o: Offer, kind: Kind | undefined): Offer {
   if (kind === 'fragile') return { ...q, limit: 0, cargo: FRAGILE[(j.round >> 1) % 2]![0] };
   if (kind === 'conteso') return { ...q, limit: 0, cargo: 'una cosa che si muove, ma poco' };
   if (kind === 'estinto') { const a = j.stops[0]!, l = j.stops.map((s, i) => [far(a, s), i] as const).sort((p, r) => r[0] - p[0]), to = l[j.round % 3]![1]; return { ...q, from: 0, to, limit: 0, cargo: 'il caro estinto', pay: Math.round((100 * WORTH.estinto) / 5) * 5 * rate(j) }; }
-  if (kind === 'sporco') return { ...q, cargo: 'niente. Tu non hai visto niente' };
+  if (kind === 'sporco') return { ...q, ...(isNight(j) ? { limit: 0 } : {}), cargo: 'niente. Tu non hai visto niente' };
   if (kind === 'credito' || kind === 'funebre' || kind === 'ordine') return { ...q, limit: 0, to: 0, house: kind === 'credito', cargo: kind === 'credito' ? 'un debito altrui' : kind === 'funebre' ? 'un cliente, quasi' : 'un’auto non tua', pay: Math.round((105 * WORTH[kind]) / 5) * 5 * rate(j) };
   if (HOOKED(kind)) return { ...q, limit: 0, to: 0, cargo: kind === 'sabota' ? 'il carico di un altro, per poco' : 'i soldi di Mezzavita, a strati', pay: (kind === 'sabota' ? 300 : 400) * rate(j) };
   return q;
@@ -88,7 +98,7 @@ export function label(j: Job, o: Offer): [string, string] | null {
     case 'estinto': return [`Caro estinto ${to}`, 'max 45 km/h'];
     case 'ordine': return ['Auto su ordinazione', `per ${boss(j).name}`];
     case 'fidato': return [`Chiede di te ${to}`, `${o.limit} s · sul conto`];
-    case 'sporco': return [`Senza mittente ${to}`, `${o.limit} s · contanti`];
+    case 'sporco': return [`Senza mittente ${to}`, o.night ? 'ti seguiranno' : `${o.limit} s · contanti`];
     case 'sabota': return ['Sabotaggio', `per ${boss(j).name.replace('I fratelli', 'i fratelli')}`];
     case 'blindato': return ['Il blindato', 'a cassaforte, con scorta'];
     default: return null;
@@ -229,7 +239,7 @@ export function aim(w: World | { job: Job }): string | null {
   if (c.stage === 'caccia') return c.kind === 'credito' ? (c.hits >= BLOWS ? 'Fermati accanto al debitore' : `Tampona il debitore, la D: ${c.hits} su ${BLOWS}`) : c.kind === 'funebre' ? 'Spingi la D contro un muro, con garbo' : 'Ruba il fuoristrada, la D';
   if (c.stage !== 'consegna') return null;
   if (c.kind === 'fragile') return `Piano, ${to.to}. Vale ${money(c.pay * share(c))}`; if (c.kind === 'estinto') return `Sotto i 45, ${to.to}`; if (c.kind === 'funebre') return 'Riscuoti alle Pompe Funebri'; if (c.kind === 'ordine') return `Porta l’auto a ${boss(j).name}, intera`;
-  if (c.kind === 'doppio' && c.bid) return `${to.name}: ${late(c) ? 'in ritardo' : `${Math.ceil(c.left)} s`}. Oppure il 2, al doppio`; return c.kind === 'conteso' ? `Consegna ${to.to}` : c.kind === 'sporco' ? `Porta il niente ${to.to}: ${late(c) ? 'in ritardo' : `${Math.ceil(c.left)} s`}` : null;
+  if (c.kind === 'doppio' && c.bid) return `${to.name}: ${late(c) ? 'in ritardo' : `${Math.ceil(c.left)} s`}. Oppure il 2, al doppio`; return c.kind === 'conteso' ? `Consegna ${to.to}` : c.kind === 'sporco' ? `Porta il niente ${to.to}${!c.limit ? '' : `: ${late(c) ? 'in ritardo' : `${Math.ceil(c.left)} s`}`}` : null;
 }
 /** L'unica barra da guardare: nome, quanto ne resta, e se va male. */
 export function meter(w: World): { text: string; value: number; bad: boolean } | null {

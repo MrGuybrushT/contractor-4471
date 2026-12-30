@@ -4,7 +4,7 @@ import { seedOf } from '../src/sim/city';
 import { fire, ripe } from '../src/sim/claw';
 import { crossroad } from '../src/sim/missions';
 import { chaseControls, createNav } from '../src/sim/nav';
-import { tryClaw } from '../src/sim/tryout';
+import { tryClaw } from './avvio';
 import { createWorld, stepWorld } from '../src/sim/world';
 
 const HOW = process.argv[2] ?? 'frena', CITY = Number(process.argv[3] ?? 2), N = Number(process.argv[4] ?? 12), D = 1 / 120, out: Record<string, number> = {}, mean = (l: number[]) => (l.length ? (l.reduce((a, b) => a + b, 0) / l.length).toFixed(1) : '-'), reach: number[] = [], rip: number[] = [], run: number[] = [];

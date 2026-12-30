@@ -50,6 +50,14 @@ describe('saracinesca', () => {
   const chase = (back: number, good: boolean) => { const w = owner(), j = w.job, { home } = w.city; j.den.saracinesca = good; j.cash = 300; j.escapes = 1; const at = { ...w.car.body }; Object.assign(w.car.body, { x: j.places.attilio.x, z: j.places.attilio.z + 5 }); choose(w, 'ruba'); Object.assign(w.car.body, at); Object.assign(w.chaser.body, { x: home.x - back, z: home.z - 7.5, yaw: 0, vx: 15, vz: 0 }); j.clock = 5; return w; };
   it('con un buon vantaggio chi insegue resta fuori a bussare, e poi se ne va', () => { const w = chase(50, true); wait(w, 2); expect(w.job.door.shut).toBe(1); wait(w, 20); expect([w.job.escapes, w.job.caught]).toEqual([2, 0]); expect(w.chaser.body.z).toBeLessThan(w.city.home.z + 0.5); wait(w, 25); expect(w.job.door.shut).toBe(1); expect(nearby(w)).toBe('casa'); expect(hidden(w)).toBe(true);
     for (let i = 0; i < 240; i++) stepWorld(w, { ...IDLE, brake: 1 }, { counter: 0.75 }); expect(w.job.door.shut).toBe(0); expect(w.city.home.door.top).toBe(-1); });
+  it('le frasi da fuori arrivano solo dopo la botta contro la serranda, in ogni quartiere', () => {
+    for (const city of [0, 1, 2, 3, 4]) {
+      const w = owner(city), j = w.job, { home } = w.city; j.den.saracinesca = true; j.cash = 300; const at = { ...w.car.body }; Object.assign(w.car.body, { x: j.places.attilio.x, z: j.places.attilio.z + 5 }); choose(w, 'ruba'); Object.assign(w.car.body, at);
+      Object.assign(w.chaser.body, { x: home.x - 50, z: home.z - 7.5, yaw: 0, vx: 8, vz: 0 }); j.clock = 5; let near = 99, said = 0; w.notices.length = 0;
+      for (let t = 0; t < 40 && j.phase === 'fuga'; t += D) { stepWorld(w, IDLE, help); near = Math.min(near, Math.hypot(w.chaser.body.x - home.x, w.chaser.body.z - home.z)); if (w.notices.some((n) => /Si vede la luce|Con le mani|il pane/.test(n.text))) { said++; expect(near, w.city.name).toBeLessThan(3.6); } w.notices.length = 0; }
+      expect([said, j.caught, j.phase], w.city.name).toEqual([3, 0, 'rientro']);
+    }
+  });
   it('da calmi si chiude alle spalle di chi si ferma, con qualunque serranda, e si riapre con un pedale', () => {
     const w = owner(); expect(w.job.den.saracinesca).toBe(false); wait(w, 0.3); expect(w.job.door.shut).toBe(0); wait(w, 2); expect(w.job.door.shut).toBe(1); expect(hidden(w)).toBe(true); expect(w.job.told).toContain('serranda');
     for (let i = 0; i < 20; i++) stepWorld(w, { ...IDLE, gas: 1 }, { counter: 0.75 }); expect(hidden(w)).toBe(false); expect(w.job.door.shut).toBeLessThan(1);

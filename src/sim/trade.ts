@@ -2,7 +2,8 @@ import { hot } from './claw';
 import { jobless } from './prologue';
 import { createDoor, pave, room } from './den';
 import type { Job } from './job';
-import { begun, bruise, cleared, dress, guest, loaded, ordinary, parcel, plain, share, special, type Kind } from './missions';
+import { isNight } from './clock';
+import { AFTER, begun, bruise, cleared, dress, guest, loaded, nightly, ordinary, parcel, plain, share, special, type Kind } from './missions';
 import { business, jobDone, SPARE, stepBusiness } from './business';
 import { TOUGH } from './parts';
 import { send } from './phone';
@@ -10,7 +11,7 @@ import type { World } from './world';
 
 /** Consegne, debito, conto e reputazione: di che cosa si vive e a chi si deve. */
 export interface Stop { name: string; /** "dal Notaio", "al Notaio": in italiano non si improvvisa. */ from: string; to: string; x: number; z: number; yaw: number; sign: number }
-export interface Offer { from: number; to: number; cargo: string; pay: number; /** Secondi concessi dal ritiro, 0 se non c'è fretta. */ limit: number; /** Lavoro di Mezzavita: paga poco, ma non chiede referenze. */ house: boolean; /** Lavoro speciale, vedi `missions.ts`. */ kind?: Kind }
+export interface Offer { from: number; to: number; cargo: string; pay: number; /** Secondi concessi dal ritiro, 0 se non c'è fretta. */ limit: number; /** Lavoro di Mezzavita: paga poco, ma non chiede referenze. */ house: boolean; /** Lavoro speciale, vedi `missions.ts`. */ kind?: Kind; /** Preso di notte: paga la metà in più. */ night?: boolean }
 export interface Contract extends Offer { stage: 'ritiro' | 'consegna' | 'caccia'; left: number; hits: number; /** Quanto è rimasto intero, credibile o dignitoso, da 0 a 100. */ care?: number; /** Chi ha offerto il doppio. */ bid?: { to: number; pay: number } }
 export interface Trade {
   account: number; debt: number; /** Da 0 a 100. */ rep: number; offers: Offer[]; contract: Contract | null;
@@ -94,11 +95,11 @@ export const late = (c: Contract): boolean => c.limit > 0 && c.left <= 0;
 const dice = (n: number): number => { const s = Math.sin(n * 91.73 + 4.1) * 43758.5453; return s - Math.floor(s); };
 /** Tre lavori sul telefono, mai due uguali: uno tranquillo di Mezzavita, che non manca a nessuno, uno storto o speciale, uno che dipende dalle stelle. */
 export function refresh(w: World): void {
-  const j = w.job, n = j.stops.length; j.offers = []; j.round++; const odd = special(w), met = guest(w);
+  const j = w.job, n = j.stops.length; j.offers = []; j.round++; const night = isNight(j), [odd, met] = night ? nightly(w) : [special(w), guest(w)];
   [undefined, odd, met].forEach((kind, k) => {
     const house = !k, s = j.round * 7 + k * 31; let from = Math.floor(dice(s) * n); while (j.offers.some((o) => o.from === from)) from = (from + 1) % n;
     const to = (from + 1 + Math.floor(dice(s + 1) * (n - 1))) % n, a = j.stops[from]!, b = j.stops[to]!, far = Math.abs(a.x - b.x) + Math.abs(a.z - b.z), base = (45 + far * 0.4) * (house ? 0.6 : 1);
-    j.offers.push(dress(w, { from, to, house, cargo: house ? 'scorie, ma etichettate bene' : CARGO[from]![Math.floor(dice(s + 2) * 3)]!, pay: Math.round(base / 5) * 5 * rate(j), limit: Math.round(22 + far / 6.5) }, kind));
+    const o = dress(w, { from, to, house, cargo: house ? 'scorie, ma etichettate bene' : CARGO[from]![Math.floor(dice(s + 2) * 3)]!, pay: Math.round(base / 5) * 5 * rate(j), limit: Math.round(22 + far / 6.5) }, kind); j.offers.push(night && kind ? { ...o, night, pay: Math.round((o.pay * AFTER) / 5) * 5 } : o);
   });
 }
 

@@ -1,7 +1,7 @@
 import type { Action, Device } from '../input/input';
 import type { Settings } from '../settings';
 
-export type Deed = 'nuova' | 'torna' | 'esporta' | 'importa' | 'prova';
+export type Deed = 'nuova' | 'torna' | 'esporta' | 'importa';
 type Row = { key: keyof Settings; label: string; note: string; values?: [unknown, string][]; range?: [number, number, number, (v: number) => string] };
 const pc = (v: number) => `${Math.round(v * 100)}%`, yes: [unknown, string][] = [[false, 'No'], [true, 'Sì']];
 const ROWS: Row[] = [
@@ -14,20 +14,17 @@ const ROWS: Row[] = [
   { key: 'shake', label: 'Scossoni', note: 'Tremore della camera negli urti.', range: [0, 1.5, 0.1, pc] },
   { key: 'hints', label: 'Suggerimenti', note: 'Una riga alla volta, solo finché serve. A No, te la cavi.', values: yes },
   { key: 'volume', label: 'Volume', note: '', range: [0, 1, 0.05, pc] },
-  { key: 'night', label: 'Notte', note: '', values: yes },
   { key: 'quality', label: 'Dettaglio', note: 'Alto disegna a 1440p. Ultra è 4K ricostruito.', values: [['basso', 'Basso'], ['medio', 'Medio'], ['alto', 'Alto'], ['ultra', 'Ultra']] },
 ];
 const DEEDS: { deed: Deed; label: string; note: string; sure?: boolean }[] = [
-  // TEMPORANEO: vedi sim/tryout.ts
-  { deed: 'prova', label: 'Prova: rapina al blindato', note: 'Solo per le prove. Ti porta nel terzo quartiere sul fuoristrada, col gancio montato e la rapina fra i lavori. Vale sulla partita in corso: prima salvala su file.', sure: true },
   { deed: 'nuova', label: 'Nuova partita', note: 'Cancella quella in corso e si riparte con le scorie sul tetto.', sure: true },
   { deed: 'torna', label: 'Torna al garage', note: 'Riprende dall’ultima dormita nel garage. Quello che è successo dopo non è successo.', sure: true },
   { deed: 'esporta', label: 'Salva su file', note: 'La partita si salva da sola nel browser. Questa è la copia per chi non si fida.' },
   { deed: 'importa', label: 'Carica da file', note: 'Sostituisce la partita in corso. Serve mouse o tastiera.', sure: true },
 ];
 const HELP: Record<Device, [string, string][]> = {
-  pad: [['RT', 'gas'], ['LT', 'freno e retro'], ['A', 'freno a mano'], ['Levetta destra', 'visuale'], ['X', 'parla, monta, conferma'], ['Croce ◂ ▸', 'schermate del telefono'], ['Croce ▴ ▾', 'scegli sul telefono: meta, lavori, pagamenti'], ['Y', 'prima o terza persona'], ['Vista', 'rimettiti in strada'], ['Menu', 'pausa e regolazioni']],
-  tastiera: [['W', 'gas'], ['S', 'freno e retro'], ['A D', 'sterzo'], ['Spazio', 'freno a mano'], ['Mouse', 'visuale'], ['E', 'parla, monta, conferma'], ['Q', 'schermate del telefono'], ['Z', 'scegli sul telefono: meta, lavori, pagamenti'], ['V', 'prima o terza persona'], ['R', 'rimettiti in strada'], ['Esc', 'pausa e regolazioni']],
+  pad: [['RT', 'gas'], ['LT', 'freno e retro'], ['A', 'freno a mano'], ['Levetta destra', 'visuale'], ['X', 'parla, monta, conferma'], ['Croce ◂ ▸', 'schermate del telefono'], ['Croce ▴ ▾', 'scegli sul telefono: meta, lavori, pagamenti'], ['Y', 'prima o terza persona'], ['RB', 'fari: spenti, di notte, ti vedono meno'], ['Vista', 'rimettiti in strada'], ['Menu', 'pausa e regolazioni']],
+  tastiera: [['W', 'gas'], ['S', 'freno e retro'], ['A D', 'sterzo'], ['Spazio', 'freno a mano'], ['Mouse', 'visuale'], ['E', 'parla, monta, conferma'], ['Q', 'schermate del telefono'], ['Z', 'scegli sul telefono: meta, lavori, pagamenti'], ['V', 'prima o terza persona'], ['L', 'fari: spenti, di notte, ti vedono meno'], ['R', 'rimettiti in strada'], ['Esc', 'pausa e regolazioni']],
 };
 
 /** Menu di pausa: si usa tutto con croce direzionale, tastiera o mouse. */

@@ -5,7 +5,7 @@ import { fire, haul, ripe } from '../src/sim/claw';
 import { crossroad } from '../src/sim/missions';
 import { chaseControls, createNav } from '../src/sim/nav';
 import { accept } from '../src/sim/trade';
-import { tryClaw } from '../src/sim/tryout';
+import { tryClaw } from './avvio';
 import { createWorld, stepWorld } from '../src/sim/world';
 
 const WANT = Number(process.argv[2] ?? 2), N = Number(process.argv[3] ?? 6), CITY = Number(process.argv[4] ?? 2), FROM = Number(process.argv[5] ?? 0), D = 1 / 120, out: Record<string, number> = {}, hookT: number[] = [], shake: number[] = [], cash: number[] = [], mean = (l: number[]) => (l.length ? (l.reduce((a, b) => a + b, 0) / l.length).toFixed(0) : '-');

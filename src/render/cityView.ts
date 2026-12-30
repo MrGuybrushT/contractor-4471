@@ -192,6 +192,8 @@ export function createCityView(scene: THREE.Scene, world: World, A: Assets, M: M
   const bulbM = new THREE.MeshStandardNodeMaterial({ color: 0xffe2b0, roughness: 0.2, emissive: 0xffa94d, emissiveIntensity: 0 }), bulbG = new THREE.SphereGeometry(0.042, 8, 6); night.emissive.push([bulbM, 14]); for (const p of bulbs) clutter.add(bulbG, bulbM, at(p.x, p.y - 0.06, p.z), p.x, p.z);
   const lit = new THREE.MeshStandardNodeMaterial({ color: 0xfff0d8, emissive: 0xffb469, emissiveIntensity: 0 }); night.emissive.push([lit, 26]);
   for (const l of city.lamps) if (l.lit) night.lamps.push([l.x, 4.9, l.z, 0xffb066, 95, 24]);
+  // la lampadina del garage: di notte, a serranda chiusa, è l'unica luce
+  night.lamps.push([city.home.x - 0.4, 2.7, city.home.z + 1.9, 0xffa860, 11, 5]);
 
   // ---------- piazza: fontana asciutta
   { const { x, z } = city.fountain, tub = new THREE.LatheGeometry([[0, 0.3], [3.6, 0.3], [3.7, 0.95], [4.2, 0.95], [4.25, 0.1], [4.5, 0]].map((p) => new THREE.Vector2(...p)), 48), col = new THREE.LatheGeometry([[0.75, 0.3], [0.5, 0.7], [0.4, 2.2], [0.6, 2.4], [1.7, 2.75], [1.75, 2.9], [0, 2.7]].map((p) => new THREE.Vector2(...p)), 32); const m = M.concrete.clone(); m.side = THREE.DoubleSide; m.colorNode = M.concrete.colorNode; still(tub, m, at(x, CURB, z)); still(col, m, at(x, CURB, z, 0.05, 0, 0.09)); }

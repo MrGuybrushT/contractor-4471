@@ -14,7 +14,7 @@ import { duty } from '../src/sim/route';
 import { bounty, charred, hook, hookable, ruin, unhook } from '../src/sim/tow';
 import { keep, restoreHulk, sellHulk, stepWard } from '../src/sim/ward';
 import { note, short, toll } from '../src/sim/trade';
-import { tryClaw, tryTow } from '../src/sim/tryout';
+import { tryClaw, tryTow } from '../tools/avvio';
 import { createWorld, rescue, stepWorld, type World } from '../src/sim/world';
 
 const go = (w: World, c: Partial<typeof IDLE>, s: number, each?: () => void) => { for (let i = 0; i < s * 120; i++) { stepWorld(w, { ...IDLE, ...c }, { counter: 0.75 }); each?.(); } };

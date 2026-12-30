@@ -116,18 +116,18 @@ Le migliorie sono nel gioco dalla 0.8.0 e stanno in ADR-0001: arredo, cassaforte
 
 ## Giorno e notte
 
-Deciso, da fare dopo i tester insieme a carcasse e fuoristrada. La scena notturna esiste ed è già misurata: manca il passaggio graduale. Si fa solo perché cambia il gioco, non per il colore del cielo.
+Nel gioco dalla 0.19.0. Regole e cifre stanno in ADR-0001; qui restano le ragioni e i vincoli. Si è fatto perché cambia il gioco, non per il colore del cielo.
 
 | | Giorno | Notte |
 | --- | --- | --- |
 | Lavori | Clienti onesti, consegne comuni. Più facili e pagati meno | Pompe Funebri, roba senza mittente. Più pericolosi e pagati meglio |
 | Farsi vedere | Come oggi | A fari spenti si è meno visibili, ma si vede meno |
-| Chi insegue | Come oggi | Fari sul tetto: lo si vede arrivare da lontano |
 | Fosforescenza | Solo un effetto | Si nota da lontano: l'autolavaggio di notte ha un prezzo |
 | Distributori | Aperti | Chiusi. Si fa il pieno prima del tramonto, oppure si succhia dai relitti |
 
 - **Ritmo.** Circa 20 minuti di giorno e 10 di notte. Nessuna scadenza sui soldi.
 - **Garage come rifugio.** Dormire fa passare la notte, oppure il giorno. È ciò che rende il garage fondamentale.
+- **Chi aspetta fuori.** Di notte il ricettatore può appostarsi davanti al garage chiuso e fumare. Si vede solo dal monitor, non entra e se ne va da solo.
 
 **Vincoli:**
 
@@ -206,7 +206,7 @@ Dalla 0.9.0 ce n'è una diversa per quartiere: autolavaggio, Pony Pizzo e ricamb
 ## Ordine dei lavori
 
 1. Giudizio di Emanuele sulla 0.11.0, poi i tester.
-2. Carcasse, ritorno del fuoristrada con il secondo posto auto, ciclo giorno e notte. Prima, la prova isolata del traino.
+2. Carcasse, ritorno del fuoristrada con il secondo posto auto, ciclo giorno e notte: tutto fatto. Prima, la prova isolata del traino.
 3. Radio della polizia.
 4. Terzo quartiere: prova isolata dell'arpione, poi sabotaggio e rapina.
 5. Quarto quartiere, con il noleggio.

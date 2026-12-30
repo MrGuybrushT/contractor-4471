@@ -13,6 +13,7 @@ import type { Kind } from '../sim/missions';
 import { jobIcon } from './jobIcons';
 import { progress } from '../sim/progress';
 import { choose, duty, picks } from '../sim/route';
+import { late, time } from '../sim/clock';
 import { MiniMap, TRAIL } from './map';
 
 const PAGES = ['Mappa', 'Lavori', 'Banca', 'Auto', 'Messaggi'] as const, POST = 4, W = 180, H = 340, TOP = 46, FOOT = 26;
@@ -36,7 +37,7 @@ export class Phone {
   /** Cose che si possono fare dalla pagina aperta. */
   private items(): { label: string; note: string; no?: boolean; /** Tipo di lavoro, `null` per la consegna normale. */ kind?: Kind | null; stars?: number; tell?: string; run: () => void }[] {
     const { w } = this, j = w.job, c = j.contract;
-    if (this.page === 1) return c ? (c.stage !== 'consegna' ? [{ label: 'Rinuncia', note: hot(w) ? 'Prima levateli di torno' : 'Ne arriveranno altri. Purtroppo', no: hot(w), run: () => giveUp(w) }] : []) : j.offers.map((o, i) => ({ label: label(j, o)?.[0] ?? `${j.stops[o.from]!.name} ▸ ${j.stops[o.to]!.name}`, note: `${money(o.pay)} · ${label(j, o)?.[1] ?? `${o.limit} s${o.house ? ' · Mezzavita' : ''}`}`, no: j.phase === 'fuga', kind: o.kind ?? null, stars: stake(o), tell: j.boom ? stakes(j, o) : '', run: () => { if (accept(w, i)) this.home(); } }));
+    if (this.page === 1) return c ? (c.stage !== 'consegna' ? [{ label: 'Rinuncia', note: hot(w) ? 'Prima levateli di torno' : 'Ne arriveranno altri. Purtroppo', no: hot(w), run: () => giveUp(w) }] : []) : j.offers.map((o, i) => ({ label: label(j, o)?.[0] ?? `${j.stops[o.from]!.name} ▸ ${j.stops[o.to]!.name}`, note: `${money(o.pay)}${o.night ? ' di notte' : ''} · ${label(j, o)?.[1] ?? `${o.limit} s${o.house ? ' · Mezzavita' : ''}`}`, no: j.phase === 'fuga', kind: o.kind ?? null, stars: stake(o), tell: j.boom ? stakes(j, o) : '', run: () => { if (accept(w, i)) this.home(); } }));
     if (this.page === 2) { const some = Math.min(RATE, j.debt), all = j.debt > 0 && j.account >= j.debt + FEE; return [{ label: `Paga ${money(some || RATE)} di debito`, note: !j.debt ? 'Nessun debito' : j.account < some + FEE ? 'Conto insufficiente' : `Commissione ${money(FEE)}`, no: !some || j.account < some + FEE, run: () => { pay(w, 'account', RATE); } }, ...(all ? [{ label: 'Estingui il debito', note: `${money(j.debt)}, commissione ${money(FEE)}`, run: () => { pay(w, 'account', Infinity); } }] : [])]; }
     return [];
   }
@@ -61,13 +62,13 @@ export class Phone {
     if (this.page === POST) this.read = this.w.job.mail[0]?.at ?? 0;
     const { c, u, w } = this, j = w.job, fresh = (j.mail[0]?.at ?? 0) > this.read;
     // la mappa si muove a fotogrammi alterni, il resto solo quando cambia qualcosa
-    const full = progress(w), free = !this.page && this.free(), to = this.map.guide.to, pin = !this.page && !j.contract && !j.prologue && j.phase !== 'fuga' && to?.letter !== 'R' ? to : null, key = [this.page, full, free, pin?.letter, stars(j.rep), j.city, w.car === w.hero, j.cash, fresh, goal(j), meter(w)?.text ?? '', device, j.mail.length, this.at, j.contract && target(j)?.name, this.page === 1 || this.page === 2 ? this.items().map((i) => i.label + i.note).join() + tasks(j).map((t) => +t.done).join('') + (j.contract ? worth(j.contract) : '') + [j.debt, j.account, j.rep, j.home, j.stash, vault(j), j.wash, ledger(w).join()].join() : '', this.page === 3 ? diagnosis(w).join() + JSON.stringify(build(w)) : ''].join('|'), changed = key !== this.key;
+    const full = progress(w), free = !this.page && this.free(), to = this.map.guide.to, pin = !this.page && !j.contract && !j.prologue && j.phase !== 'fuga' && to?.letter !== 'R' ? to : null, hour = time(j), red = late(j), key = [this.page, hour, red, full, free, pin?.letter, stars(j.rep), j.city, w.car === w.hero, j.cash, fresh, goal(j), meter(w)?.text ?? '', device, j.mail.length, this.at, j.contract && target(j)?.name, this.page === 1 || this.page === 2 ? this.items().map((i) => i.label + i.note).join() + tasks(j).map((t) => +t.done).join('') + (j.contract ? worth(j.contract) : '') + [j.debt, j.account, j.rep, j.home, j.stash, vault(j), j.wash, ledger(w).join()].join() : '', this.page === 3 ? diagnosis(w).join() + JSON.stringify(build(w)) : ''].join('|'), changed = key !== this.key;
     this.tick ^= 1; if (!changed && (this.page || this.tick)) return; this.key = key; this.frame++;
     c.setTransform(1, 0, 0, 1, 0, 0);
     if (this.page === 0) this.map.draw(c, 0, TOP * u, W * u, (H - TOP - FOOT - 46) * u, u);
     c.setTransform(u, 0, 0, u, 0, 0);
     if (!changed) return;
-    c.textBaseline = 'alphabetic'; c.fillStyle = GOLD; c.fillRect(0, 0, W, TOP); c.fillStyle = INK; c.textAlign = 'left'; c.font = '400 15px "Saira Stencil One"'; c.fillText('MEZZAVITA', 10, 19); c.textAlign = 'right'; c.font = '500 12px Oswald'; c.fillText(`${full}%`, W - 28, 18);
+    c.textBaseline = 'alphabetic'; c.fillStyle = GOLD; c.fillRect(0, 0, W, TOP); c.fillStyle = INK; c.textAlign = 'left'; c.font = `400 ${hour ? 13 : 15}px "Saira Stencil One"`; c.fillText('MEZZAVITA', 10, 18.5); c.textAlign = 'right'; c.font = '500 12px Oswald'; c.fillText(`${full}%`, W - 28, 18); if (hour) { const x = W - 33 - c.measureText(`${full}%`).width; c.font = `${red ? 600 : 500} 12.5px Oswald`; if (red) { const n = c.measureText(hour).width; c.fillStyle = '#a3170c'; c.fillRect(x - n - 4, 6, n + 7, 15); c.fillStyle = '#fff3d6'; } c.fillText(hour, x, 18); c.fillStyle = INK; }
     c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(W - 25, 8, 15, 9); c.fillRect(W - 10, 10.5, 2.5, 4); c.fillRect(W - 23, 10, Math.max(2, (11 * full) / 100), 5);
     const n = stars(j.rep); for (let i = 0; i < 5; i++) star(c, 16 + i * 13, 34, 6, n - i); c.textAlign = 'left'; c.fillStyle = INK; c.font = '500 13px Oswald'; c.fillText(standing(j.rep), 82, 38.5, W - 90);
     if (this.page === 0) { const y = H - FOOT - 46; c.fillStyle = '#211c14'; c.fillRect(0, y, W, 46); c.fillStyle = PAPER; c.textAlign = 'left'; c.font = '400 14px Oswald'; if (pin) { c.fillStyle = TRAIL; c.font = '500 14px Oswald'; } this.wrap(pin ? `Verso ${pin.name}` : goal(j), 10, y + 19, W - 20, 17, 2); }

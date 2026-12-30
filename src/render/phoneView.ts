@@ -9,7 +9,7 @@ export function createPhoneView(M: Mats, screen: HTMLCanvasElement) {
   const b = new THREE.Mesh(new THREE.BoxGeometry(0.084, 0.151, 0.01), black), arm = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.09, 0.015), black); b.position.z = -0.007; arm.position.set(0, -0.1, -0.012); g.add(new THREE.Mesh(new THREE.PlaneGeometry(0.076, 0.1436), glass), b, arm);
   return {
     mount(car: THREE.Object3D, at: { x: number; y: number; z: number; yaw: number }) { g.position.set(at.x, at.y, at.z); g.rotation.set(0, at.yaw, 0, 'YXZ'); car.add(g); },
-    night(n: boolean) { glass.emissiveIntensity = n ? 1.1 : 0.5; },
+    night(n: number) { glass.emissiveIntensity = 0.5 + 0.6 * n; },
     /** Copia lo schermo al massimo venti volte al secondo, e solo se da qui si vede. */
     update(frame: number, inside: boolean, dt: number) { clock += dt; if (!inside || frame === shown || clock < 0.05) return; shown = frame; clock = 0; t.needsUpdate = true; },
   };

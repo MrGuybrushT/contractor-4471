@@ -1,4 +1,5 @@
 import type { Car } from './car';
+import { isNight } from './clock';
 import { OFFROADER } from './car';
 import type { Job } from './job';
 import { toLocal } from './body';
@@ -38,7 +39,7 @@ export function stepFuel(w: World, gas: number, dt: number): void {
   const j = w.job, k = which(w), was = j.fuel[k];
   if (!paid(w) || j.prologue || j.crank || j.serve?.off) return;
   const now = (j.fuel[k] = Math.max(0, was - burn(j, w.car, gas, k === 'heap', dt)));
-  if (was >= RESERVE && now < RESERVE) send(w, 'Mezzavita Mobilità', 'La tua auto è in riserva. Ti siamo vicini. Il distributore no: la I sulla mappa.', 1);
+  if (was >= RESERVE && now < RESERVE) send(w, 'Mezzavita Mobilità', isNight(j) ? 'La tua auto è in riserva, e la pompa riapre alle 7. Restano i relitti e un tubo: hanno sempre orario continuato.' : 'La tua auto è in riserva. Ti siamo vicini. Il distributore no: la I sulla mappa.', 1);
   if (was > 0 && !now) send(w, 'Mezzavita Mobilità', 'Serbatoio vuoto. Il veicolo prosegue per abitudine. Da Ines si paga, dai relitti si aspira.', 0);
 }
 /** Potenza che resta. A metà di una fuga il serbatoio vuoto aspetta: lì si perde per come si guida, non per una spia. */
@@ -52,7 +53,7 @@ export function starveHero(w: World): void { const p = starve(w, w.job.mule.rott
 
 /** Il pieno, o quanto ne viene con i soldi che ci sono. Contanti o conto: Ines non fa differenza, la banca sì, ma non sulla benzina. */
 export function refuel(w: World, from: 'cash' | 'account'): void {
-  const j = w.job, k = which(w), all = fillPrice(j, j.fuel[k]), n = Math.min(all, Math.floor(j[from])); if (n <= 0) return;
+  if (isNight(w.job)) return; const j = w.job, k = which(w), all = fillPrice(j, j.fuel[k]), n = Math.min(all, Math.floor(j[from])); if (n <= 0) return;
   j[from] -= n; j.fuel[k] = n === all ? 1 : Math.min(1, j.fuel[k] + n / tankful(j));
   w.notices.push({ kind: 'soldi', text: n === all ? `Pieno. Meno ${money(n)}.` : `Meno ${money(n)}, quello che c’era. La lancetta apprezza il gesto.` });
 }

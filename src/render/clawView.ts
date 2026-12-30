@@ -30,7 +30,7 @@ export function createClawView(scene: THREE.Scene, A: Assets, M: Mats, hero) {
   // lo stesso argano visto nel prologo, montato più in alto e più indietro
   const mount = new THREE.Group(); mount.position.set(-0.56, 0.44, 0); hero.group.add(mount); const hook = createHookView(scene, M, mount, { r: 0.036, colour: 0xd8a21c }) /* una cinghia gialla: di notte e da lontano il cavo del prologo spariva */, loose = him.cargo.children[0].clone(); scene.add(loose); const at = new THREE.Vector3();
   return {
-    group: him.group, van: van.group, night(n: boolean) { him.night(n); van.night(n); for (const p of pack) p.night(n); },
+    group: him.group, van: van.group, night(n: number) { him.night(n); van.night(n); for (const p of pack) p.night(n); },
     update(w: World, p, q) {
       const j = w.job, c = j.claw, on = !!c && c.phase !== 'attesa' && c.mode !== 'fermo' && w.mark.body.x > -300, safes = on && c.mode === 'blindato', n = haul(w); him.group.visible = on && !safes; van.group.visible = safes; mount.visible = j.grip && j.mule.fatto; him.cargo.visible = !!c && ['canna', 'volo', 'teso'].includes(c.phase);
       if (on) (safes ? van : him).update(w.mark, p, w.mark.load < 0, false); door.visible = n < 1 && !(safes && c.phase === 'terra'); const left = SAFES - n - (safes && c.phase === 'terra' ? 1 : 0); aboard.forEach((o, i) => { o.visible = i < left; }); taken.forEach((o, i) => { o.visible = i < n; });

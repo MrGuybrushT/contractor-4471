@@ -106,6 +106,23 @@ C'è sempre al massimo una destinazione. La decide il lavoro in corso: il punto 
 - **Un fumogeno sul posto**, più alto dei tetti. Non aggiunge luci e si dirada sotto i cinquanta metri. Le auto in movimento non ce l'hanno.
 - Niente frecce a schermo: provate e bocciate.
 
+## Giorno e notte
+
+| | |
+| --- | --- |
+| Durata | 20 minuti di giorno (7-19), 10 di notte (19-7), passaggio graduale di circa due minuti e mezzo |
+| Quando comincia | Alle 14 del giorno in cui ci si può permettere il garage. Prima è sempre giorno |
+| Orologio | Accanto alla batteria, rosso negli ultimi due minuti e mezzo prima del buio |
+| Lavori notturni | Due su tre, dal ricettatore alle Pompe Funebri: pagano la metà in più. Quello tranquillo di Mezzavita c'è sempre, a prezzo normale |
+| Roba senza mittente | Di notte non ha scadenza, ma al ritiro parte un inseguimento. Chi si fa prendere perde il pacco, non i soldi |
+| Fari spenti | Si è visti al 43% della distanza |
+| Autolavaggio | Di notte chi brilla è visto al 125% della distanza, a fari accesi o spenti |
+| Distributore | Chiuso di notte. Resta il tubo |
+| Dormire | In garage, fino al prossimo cambio di luce. Le attività non incassano |
+| Chi aspetta fuori | A garage chiuso: la prima notte di sicuro, poi una su due. Fuma da 38 a 62 secondi. A uscire subito insegue, ma è stanco |
+
+Nessuna scadenza sui soldi e nessun lavoro notturno obbligatorio.
+
 La batteria del telefono misura il completamento del gioco, dal 3% al 100%: rottame in moto 5, per ognuno dei primi quattro quartieri garage 2, attività 2 e varco 8, fuoristrada 4, gancio 4, debito fino a 16 in proporzione, acquisto di Mezzavita 20. Finché il finale non c'è, si ferma prima. Con il ciclo giorno/notte le si affiancherà un orologio.
 
 ## Reputazione
