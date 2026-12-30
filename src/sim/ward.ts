@@ -20,7 +20,8 @@ export const createWard = (): Ward => ({ stall: null, drawer: 0, curses: [], dea
 /** Costo di motore, ruote, batteria e lamiere, contro quello di stucco e vernice; quanto vale in più l'auto finita. */
 const REAL = 120, PAINT = 30, MARKUP = 1.6;
 /** Secondi tra una carcassa portata via e un'altra al suo posto, e distanza da cui non la si vede spuntare. */
-const AGAIN = 420, HIDDEN = 75;
+export const AGAIN = 420;
+const HIDDEN = 75;
 const five = (n: number): number => Math.round(n / 5) * 5;
 export const cost = (w: World, how: Stall['how']): number => (how === 'sana' ? REAL : PAINT) * rate(w.job);
 /** Fuori sono identiche, quindi si vendono allo stesso prezzo: la differenza la fa chi spende per l'interno. */

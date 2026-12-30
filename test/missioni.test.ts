@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { IDLE } from '../src/sim/car';
 import { seedOf } from '../src/sim/city';
 import { choose, nearby, rival, swap, talk, target, wanted, refit } from '../src/sim/job';
-import { ALARM, bruise, change, crashed, dress, guest, KINDS, meter, plain, special, touched, type Kind } from '../src/sim/missions';
+import { ALARM, bruise, change, crashed, dress, guest, HOOKED, KINDS, meter, plain, special, touched, type Kind } from '../src/sim/missions';
 import { parse, restore, save } from '../src/sim/save';
 import { openShop } from '../src/sim/shop';
 import { accept, circle, doors, fence, FAME, refresh, sellParcel, stake, stakes, stars, worth } from '../src/sim/trade';
@@ -99,7 +99,7 @@ describe('lavori speciali', () => {
 
 describe('salvataggi coi lavori speciali', () => {
   it('ogni lavoro si salva e si riprende a ogni fase', () => {
-    for (const k of KINDS) for (const on of [false, true]) { const city = ['fragile', 'doppio', 'conteso', 'fidato', 'sporco'].includes(k) ? 0 : 1, w = start(k, city); if (on && w.job.contract!.stage === 'ritiro') { go(w); choose(w, 'carica'); w.job.phase = 'calma'; } if (k === 'ordine' && on) { near(w, w.hero.body); choose(w, 'furto'); } const r = parse(JSON.stringify(save(w))); if (typeof r === 'string') throw new Error(`${k}: ${r}`); const z = createWorld(seedOf(city)); restore(z, r); expect(z.job.contract).toEqual(w.job.contract); expect(z.car === z.hero).toBe(w.car === w.hero); wait(z, 0.5); expect(z.job.contract?.kind).toBe(k); if (wanted(z)) expect(wanted(z)!.x).toBeGreaterThan(-300); }
+    for (const k of KINDS) for (const on of [false, true]) { const city = ['fragile', 'doppio', 'conteso', 'fidato', 'sporco'].includes(k) ? 0 : 1, w = start(k, city); if (on && w.job.contract!.stage === 'ritiro') { go(w); choose(w, 'carica'); w.job.phase = 'calma'; } if (k === 'ordine' && on) { near(w, w.hero.body); choose(w, 'furto'); } const r = parse(JSON.stringify(save(w))); if (typeof r === 'string') throw new Error(`${k}: ${r}`); const z = createWorld(seedOf(city)); restore(z, r); expect(z.job.contract).toEqual(w.job.contract); expect(z.car === z.hero).toBe(w.car === w.hero); wait(z, 0.5); expect(z.job.contract?.kind).toBe(k); if (wanted(z) && !HOOKED(k)) expect(wanted(z)!.x).toBeGreaterThan(-300); }
   });
   it('la carcassa del fuoristrada resta dov’è bruciata, si sposta spingendola e finisce nel salvataggio', () => {
     const w = createWorld(7), j = w.job; Object.assign(j, { runs: true, prologue: false }); j.post.length = 0; swap(w); refit(w); Object.assign(w.car.body, { x: w.hero.body.x + 25, z: w.hero.body.z }); wait(w, 3); expect(j.boom).toBe(true); wait(w, 3); const at = { ...w.hero.body }; expect(w.loose).toContain(w.hero.body); expect(at.invMass).toBeGreaterThan(0);

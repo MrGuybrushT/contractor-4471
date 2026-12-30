@@ -3,17 +3,19 @@ import { NX, NZ, PITCH_X, PITCH_Z } from './city';
 import { along } from './plan';
 import { boss } from './fence';
 import type { Job } from './job';
-import { strain } from './claw';
+import { HUNT, SAFES, strain } from './claw';
 import { chaseControls, createNav, freeSpot, type Nav } from './nav';
 import { send } from './phone';
 import { circle, close, late, money, rate, refresh, type Contract, type Offer } from './trade';
 import type { World } from './world';
 
 /** Lavori che non sono una semplice consegna. Ognuno chiede di guidare in un modo diverso, e lo dice una barra sola. */
-export type Kind = 'fragile' | 'doppio' | 'conteso' | 'credito' | 'funebre' | 'estinto' | 'ordine' | 'fidato' | 'sporco';
-export const KINDS: readonly Kind[] = ['fragile', 'doppio', 'conteso', 'credito', 'funebre', 'estinto', 'ordine', 'fidato', 'sporco'];
+export type Kind = 'fragile' | 'doppio' | 'conteso' | 'credito' | 'funebre' | 'estinto' | 'ordine' | 'fidato' | 'sporco' | 'sabota' | 'blindato';
+export const KINDS: readonly Kind[] = ['fragile', 'doppio', 'conteso', 'credito', 'funebre', 'estinto', 'ordine', 'fidato', 'sporco', 'sabota', 'blindato'];
+/** Lavori che si fanno col gancio, quindi solo sul fuoristrada. */
+export const HOOKED = (k?: Kind): boolean => k === 'sabota' || k === 'blindato';
 /** Quanto rende rispetto a una consegna normale. */
-const WORTH: Record<Kind, number> = { fragile: 2.4, doppio: 1, conteso: 2.6, credito: 1.7, funebre: 3, estinto: 2.4, ordine: 2.4, fidato: 2, sporco: 2 };
+const WORTH: Record<Kind, number> = { fragile: 2.4, doppio: 1, conteso: 2.6, credito: 1.7, funebre: 3, estinto: 2.4, ordine: 2.4, fidato: 2, sporco: 2, sabota: 3, blindato: 4 };
 /** Lavori in cui a bordo c'è un pacco che si può anche vendere a Ines. */
 export const parcel = (c: Contract): boolean => ordinary(c) || c.kind === 'fragile';
 /** Pacchi che si guidano come gli altri: contano tempo e botte. */
@@ -57,10 +59,11 @@ const turn = (j: Job, l: readonly Kind[]): Kind | undefined => { const k = l.map
 /** La seconda offerta: consegne storte nel primo quartiere, contratti dal secondo. Prima si impara il mestiere normale. */
 export function special(w: World): Kind | undefined {
   const j = w.job; if (!j.boom) return undefined; if (!j.city) return j.done < 3 ? undefined : turn(j, ['fragile', 'doppio', ...(j.escapes ? ['conteso' as const] : [])]);
-  return j.deals < 1 ? 'credito' : turn(j, ['credito', ...(j.deals > 2 ? ['estinto' as const, 'ordine' as const] : []), 'conteso', 'fragile', 'doppio']);
+  const hooks: Kind[] = j.grip && j.city >= HUNT && w.city.plan ? ['blindato', 'sabota'] : []; if (hooks.length && !j.told.includes('m-blindato')) return 'blindato';
+  return j.deals < 1 ? 'credito' : turn(j, [...hooks, 'credito', ...(j.deals > 2 ? ['estinto' as const, 'ordine' as const] : []), 'conteso', 'fragile', 'doppio']);
 }
 /** La terza offerta: le stelle scelgono i clienti. Lo stesso non chiama due volte di fila, o si farebbe sempre e solo quello. */
-export function guest(w: World): Kind | undefined { const j = w.job, c = circle(j); if (!j.boom || c === 'mezzo') return undefined; const k = c === 'alto' ? 'fidato' : j.city ? turn(j, ['funebre', 'sporco'])! : 'sporco'; return k === j.latest ? undefined : k; }
+export function guest(w: World): Kind | undefined { const j = w.job, c = circle(j); if (!j.boom || c === 'mezzo') return undefined; const k = c === 'alto' ? 'fidato' : j.city ? turn(j, ['funebre', 'sporco', ...(j.grip && j.city >= HUNT && w.city.plan ? ['sabota' as const] : [])])! : 'sporco'; return k === j.latest ? undefined : k; }
 const FRAGILE = [['nitroglicerina, agitata di suo', 'Nitroglicerina'], ['la torta della nonna, tre piani', 'Torta della nonna']] as const;
 export const nitro = (c: Contract | Offer): boolean => c.kind === 'fragile' && c.cargo === FRAGILE[0][0];
 /** Trasforma un'offerta normale in una speciale. */
@@ -71,6 +74,7 @@ export function dress(w: World, o: Offer, kind: Kind | undefined): Offer {
   if (kind === 'estinto') { const a = j.stops[0]!, l = j.stops.map((s, i) => [far(a, s), i] as const).sort((p, r) => r[0] - p[0]), to = l[j.round % 3]![1]; return { ...q, from: 0, to, limit: 0, cargo: 'il caro estinto', pay: Math.round((100 * WORTH.estinto) / 5) * 5 * rate(j) }; }
   if (kind === 'sporco') return { ...q, cargo: 'niente. Tu non hai visto niente' };
   if (kind === 'credito' || kind === 'funebre' || kind === 'ordine') return { ...q, limit: 0, to: 0, house: kind === 'credito', cargo: kind === 'credito' ? 'un debito altrui' : kind === 'funebre' ? 'un cliente, quasi' : 'un’auto non tua', pay: Math.round((105 * WORTH[kind]) / 5) * 5 * rate(j) };
+  if (HOOKED(kind)) return { ...q, limit: 0, to: 0, cargo: kind === 'sabota' ? 'il carico di un altro, per poco' : 'i soldi di Mezzavita, a strati', pay: (kind === 'sabota' ? 300 : 400) * rate(j) };
   return q;
 }
 /** Titolo e nota sul telefono. Il destinatario che cambia non si annuncia: è una sorpresa. */
@@ -85,6 +89,8 @@ export function label(j: Job, o: Offer): [string, string] | null {
     case 'ordine': return ['Auto su ordinazione', `per ${boss(j).name}`];
     case 'fidato': return [`Chiede di te ${to}`, `${o.limit} s · sul conto`];
     case 'sporco': return [`Senza mittente ${to}`, `${o.limit} s · contanti`];
+    case 'sabota': return ['Sabotaggio', `per ${boss(j).name.replace('I fratelli', 'i fratelli')}`];
+    case 'blindato': return ['Il blindato', 'a cassaforte, con scorta'];
     default: return null;
   }
 }
@@ -105,6 +111,8 @@ export function begun(w: World): void {
   const j = w.job, c = j.contract!; if (!c.kind) return; c.care = 100; const once = (id: string, from: string, text: string, wait = 1) => { if (j.told.includes(id)) return; j.told.push(id); send(w, from, text, wait); };
   if (c.kind === 'credito') { c.stage = 'caccia'; release(w); once('m-credito', 'Mezzavita Recupero', 'Il debitore è la D sulla mappa. Tamponalo finché si ricorda di noi. Tre volte, di solito.'); }
   if (c.kind === 'funebre') { c.stage = 'caccia'; release(w); once('m-funebre', 'Pompe Funebri Rapide', 'Carissimo, il cliente è la D e ancora non lo sa: non dirglielo, sarebbe scortese. Accompagnalo contro un muro, con garbo. Più sembra un incidente, più ti siamo riconoscenti.'); }
+  if (c.kind === 'sabota') { c.stage = 'caccia'; once('m-sabota', boss(j).name, 'La D è un corriere, uno vale l’altro. Agganciagli il carico, strappaglielo e lascialo per terra. Paghiamo il buco, non il pacco.'); }
+  if (c.kind === 'blindato') { c.stage = 'caccia'; once('m-blindato', boss(j).name, 'La D è il blindato di Mezzavita. Aggancia, tira, raccogli: tre casseforti, una per strappo. Pesano. Le due auto dietro non sono turisti, e si svegliano al primo colpo.'); }
   if (c.kind === 'ordine') { c.stage = 'caccia'; plant(w); once('m-ordine', boss(j).name, 'Voglio un fuoristrada di Mezzavita, intero. È la D. Con quello che hai fatto al tuo, non ne restano molti.'); }
 }
 /** Il pacco è a bordo: qui i lavori cominciano ad andare storti. */
@@ -149,7 +157,7 @@ export function crashed(w: World, v: number): void {
 /** Comandi dell'auto della D, o niente se non sta guidando. */
 export function markDrive(w: World, dt: number): Controls | null {
   const c = w.job.contract, m = w.mission, b = w.mark.body, me = w.car.body; if (c?.kind === 'credito' && c.stage === 'caccia' && b.x < -300) c.hits = Math.min(c.hits, BLOWS - 1); // dopo un caricamento si ricorda quasi tutto
-  if (c?.stage !== 'caccia' || c.kind === 'ordine' || (c.kind === 'credito' && c.hits >= BLOWS)) return null;
+  if (c?.stage !== 'caccia' || c.kind === 'ordine' || HOOKED(c.kind) || (c.kind === 'credito' && c.hits >= BLOWS)) return null;
   if (b.x < -300) release(w);
   if (!m.way || far(b, m.way) < 9) { const l = [0, 1, 2, 3, 4].map((i) => crossroad(w, b, 40, w.time * 13 + i * 7 + b.x)); m.way = c.kind === 'credito' && c.hits ? l.sort((p, q) => far(q, me) - far(p, me))[0]! : l[0]!; }
   m.stuck = w.mark.speed < 1 ? m.stuck + dt : 0; if (m.stuck > 9 && far(b, me) > 30) release(w);
@@ -217,6 +225,7 @@ export const tip = (c: Contract): number => Math.round((c.pay * 1.6) / 5) * 5;
 /** Frase del telefono per il lavoro in corso, o niente se è una consegna qualunque. */
 export function aim(w: World | { job: Job }): string | null {
   const j = w.job, c = j.contract; if (!c?.kind) return null; const to = j.stops[c.to]!;
+  if (HOOKED(c.kind)) return c.stage === 'consegna' ? (j.home ? 'Casseforti nel tuo garage, la G' : `Casseforti da ${boss(j).name}, la ${boss(j).letter}: ne tiene il 30%`) : j.ride !== 'fuori' ? 'Prendi il fuoristrada: il gancio è lì' : c.kind === 'sabota' ? 'Strappa il carico alla D, e lascialo lì' : `Aggancia il blindato, la D: ${c.hits} su ${SAFES}`;
   if (c.stage === 'caccia') return c.kind === 'credito' ? (c.hits >= BLOWS ? 'Fermati accanto al debitore' : `Tampona il debitore, la D: ${c.hits} su ${BLOWS}`) : c.kind === 'funebre' ? 'Spingi la D contro un muro, con garbo' : 'Ruba il fuoristrada, la D';
   if (c.stage !== 'consegna') return null;
   if (c.kind === 'fragile') return `Piano, ${to.to}. Vale ${money(c.pay * share(c))}`; if (c.kind === 'estinto') return `Sotto i 45, ${to.to}`; if (c.kind === 'funebre') return 'Riscuoti alle Pompe Funebri'; if (c.kind === 'ordine') return `Porta l’auto a ${boss(j).name}, intera`;

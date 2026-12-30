@@ -19,7 +19,7 @@ const ROWS: Row[] = [
 ];
 const DEEDS: { deed: Deed; label: string; note: string; sure?: boolean }[] = [
   // TEMPORANEO: vedi sim/tryout.ts
-  { deed: 'prova', label: 'Prova: gancio contro i corrieri', note: 'Solo per le prove. Ti porta nel terzo quartiere sul fuoristrada, col gancio montato. Vale sulla partita in corso: prima salvala su file.', sure: true },
+  { deed: 'prova', label: 'Prova: rapina al blindato', note: 'Solo per le prove. Ti porta nel terzo quartiere sul fuoristrada, col gancio montato e la rapina fra i lavori. Vale sulla partita in corso: prima salvala su file.', sure: true },
   { deed: 'nuova', label: 'Nuova partita', note: 'Cancella quella in corso e si riparte con le scorie sul tetto.', sure: true },
   { deed: 'torna', label: 'Torna al garage', note: 'Riprende dall’ultima dormita nel garage. Quello che è successo dopo non è successo.', sure: true },
   { deed: 'esporta', label: 'Salva su file', note: 'La partita si salva da sola nel browser. Questa è la copia per chi non si fida.' },

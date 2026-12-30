@@ -2,7 +2,7 @@
 import { createClaw } from './claw';
 import { change, stow } from './missions';
 import { createRaid } from './raid';
-import { DEBT, setHome } from './trade';
+import { DEBT, refresh, setHome } from './trade';
 import type { World } from './world';
 
 /** Mette subito alla guida del fuoristrada recuperato, qui, in qualunque quartiere e anche a metà del prologo. Il rottame va in garage. */
@@ -12,7 +12,7 @@ export function tryTow(w: World): void {
   w.raid = createRaid(); setHome(w, true); j.fuel.hero = 1; if (w.car === w.hero && j.ride === 'fuori') return;
   if (w.car === w.hero) { const { x, z, yaw } = w.hero.body; w.car = w.heap; Object.assign(w.heap.body, { x, z, yaw }); } j.ride = 'casa'; change(w);
 }
-/** Il quartiere degli Sbrega, e il segno che lì si sta provando il gancio. */
+/** Il quartiere degli Sbrega. */
 export const YARD = 2, MARK = 'prova-gancio';
-/** Il gancio montato e un corriere in giro, senza passare da nessuno. */
-export function tryClaw(w: World): void { tryTow(w); stow(w, w.mark); if (!w.job.told.includes(MARK)) w.job.told.push(MARK); w.job.claw = createClaw(w); }
+/** Il gancio montato, e il blindato fra i lavori proposti. */
+export function tryClaw(w: World): void { tryTow(w); stow(w, w.mark); w.job.grip = true; w.job.told = w.job.told.filter((t) => t !== MARK); if (w.city.plan && w.job.city >= YARD) { w.job.claw = createClaw(w); refresh(w); } }

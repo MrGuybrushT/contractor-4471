@@ -18,8 +18,8 @@ import { createSedanView } from './render/sedanView';
 import { createHookView } from './render/hookView';
 import { createTowView } from './render/towView';
 import { ruin } from './sim/tow';
-import { createClaw } from './sim/claw';
 import { MARK, tryClaw, YARD } from './sim/tryout'; // TEMPORANEO
+import { HUNT } from './sim/claw';
 import { createClawView } from './render/clawView';
 import { createWardView } from './render/wardView';
 import { createPlacesView } from './render/placesView';
@@ -47,7 +47,7 @@ async function main(): Promise<void> {
   const settings = loadSettings(), sound = new Sound(), stored = pending(), world = createWorld(seedIn(stored)), scene = new THREE.Scene(), camera = createCamera();
   let playing = false, ready = false;
   const hud = new Hud(world, () => swapped()), input = new Input(canvas, () => playing, () => hud.talk !== null);
-  const saves = new Saves(world, stored), resumed = saves.load(); if (!resumed) begin(world); if (world.job.told.includes(MARK) && world.job.city === YARD) { if (world.job.home || world.car === world.hero) world.job.claw = createClaw(world); else tryClaw(world); } // TEMPORANEO: la prova del gancio
+  const saves = new Saves(world, stored), resumed = saves.load(); if (!resumed) begin(world); if (world.job.told.includes(MARK) && world.job.city === YARD) tryClaw(world); // TEMPORANEO: la prova del capitolo 3
   const banner = new Banner(world, document.getElementById('messaggio')!), cluster = new Cluster(world, document.getElementById('cruscotto') as HTMLCanvasElement);
   const phone = new Phone(world, document.getElementById('telefono') as HTMLCanvasElement);
   const forceWebGL = settings.engine === 'webgl' || query.has('gl') || !(navigator as { gpu?: unknown }).gpu;
@@ -58,7 +58,7 @@ async function main(): Promise<void> {
 
   const menu = new Menu(settings, start, (k) => { saveSettings(settings); if (k === 'quality') quality(); if (k === 'night') mood(); if (k === 'volume') sound.volume(settings.volume); if (k === 'hints') hud.hints = settings.hints; }, (d) => {
     // TEMPORANEO: vedi sim/tryout.ts
-    if (d === 'prova') { tryClaw(world); if (world.job.city !== YARD) { Object.assign(world.heap.body, { x: world.hero.body.x, z: world.hero.body.z }); world.car = world.heap; world.job.ride = 'casa'; saves.cross(YARD); return; } reloaded(); menu.status = 'Il corriere è la D sulla mappa. Sotto i 17 metri: E, o X sul pad.'; menu.show(true, 'Continua'); }
+    if (d === 'prova') { tryClaw(world); if (world.job.city !== YARD) { world.job.told.push(MARK); Object.assign(world.heap.body, { x: world.hero.body.x, z: world.hero.body.z }); world.car = world.heap; world.job.ride = 'casa'; saves.cross(YARD); return; } reloaded(); menu.status = 'Accetta «Il blindato» dal telefono, pagina Lavori. È la D. Sotto i 17 metri: E, o X sul pad.'; menu.show(true, 'Continua'); }
     if (d === 'esporta') menu.answer(saves.export());
     if (d === 'nuova') { saves.fresh(); reloaded(); menu.status = saves.status; menu.show(true, 'Guida'); }
     if (d === 'torna') { const why = saves.back(); if (why) menu.answer(why); else if (!saves.leaving) { reloaded(); menu.status = 'Di nuovo in garage.'; menu.show(true, 'Continua'); } }
@@ -73,7 +73,7 @@ async function main(): Promise<void> {
   // nel primo quartiere la prima comparsa è l'auto dei fratelli Sbrega: la stessa che si ritroverà nel terzo
   const thugs = FENCES[2]!, first = world.job.city === 0, mark = first ? createSedanView(assets, mats, thugs.paint, 1.7, true, false, thugs.badge, true) : createSedanView(assets, mats, [0.09, 0.11, 0.1], 2.6), hook = first ? createHookView(scene, mats, mark.group) : null; if (first) mark.tune(1);
   const tail = createSedanView(assets, mats, [0.035, 0.033, 0.036], 3.9);
-  const towing = createTowView(scene, mats), ward = createWardView(scene, world, assets, mats), claw = world.job.city === YARD ? createClawView(scene, assets, mats, hero) : null;
+  const towing = createTowView(scene, mats), ward = createWardView(scene, world, assets, mats), claw = world.job.city >= HUNT && world.city.plan ? createClawView(scene, assets, mats, hero) : null;
   handset.mount(hero.group, HOLDER.hero); gauges.mount(heap.group, { x: 0.52, y: 0.965, z: -0.36, yaw: -Math.PI / 2, tilt: -0.12 });
   scene.add(hero.group, heap.group, chaser.group, mark.group, tail.group);
 
@@ -90,7 +90,7 @@ async function main(): Promise<void> {
   addEventListener('resize', () => { resize(height); dirty = 3; });
 
   // ---------- stato interpolato tra due passi fissi
-  const snap = ({ body: b, y, pitch, roll }: Car): Pose => ({ x: b.x, y, z: b.z, yaw: b.yaw, pitch, roll }), cars = [world.hero, world.heap, world.chaser, world.mark, world.tail];
+  const snap = ({ body: b, y, pitch, roll }: Car): Pose => ({ x: b.x, y, z: b.z, yaw: b.yaw, pitch, roll }), cars = [world.hero, world.heap, world.chaser, world.mark, world.tail, ...world.guards];
   let prev = cars.map(snap), pose = snap(world.car), acc = 0, last = performance.now(), frames = 0, since = last, notice = 0, slow = 0, worst = 0, missed = 0, heavy = 0, work = 0, window_ = 0, hung: { x: number; y: number; z: number } | null = null;
   const say = (t: string, ms = 2600) => { $('avviso').textContent = t; notice = performance.now() + ms; };
 
@@ -145,7 +145,7 @@ async function main(): Promise<void> {
     window_ = damp(window_, serve ? 1 : 0, 4, playing ? dt : 0); mine.panes(window_);
     camera.update(world, pose, input.look, settings.recentre, settings.shake, playing ? dt : 0.016);
     const braking = !hud.talk && !world.job.crank && !world.job.serve && (input.controls.brake > 0 || input.controls.handbrake);
-    hero.group.visible = !ruin(world); hero.revived(world.job.mule.fatto && world.job.contract?.kind !== 'ordine'); towing.update(world, poses[0]!); hero.update(world.hero, poses[0]!, braking && car === world.hero, car === world.hero); heap.update(world.heap, poses[1]!, braking && car === world.heap, world.job.runs || (world.job.crank?.rev ?? 0) > 700, lifted); if (car === world.heap) hero.tail(braking); chaser.update(world.chaser, poses[2]!, false, world.job.phase !== 'calma'); { const on = world.job.contract?.stage === 'caccia' && world.job.contract.hits < 3; mark.update(world.mark, poses[3]!, world.mark.load < 0, on || world.job.contract?.kind === 'estinto' || !['attesa', 'finita'].includes(world.raid.phase)); hook?.update(world, hero.cargo.children[0]!); tail.update(world.tail, poses[4]!, false, world.job.contract?.kind === 'estinto'); mark.group.visible = !world.job.claw || !!world.job.contract?.kind; claw?.update(world, poses[3]!); ward.update(world); if (world.job.client) { tail.update(world.chaser, poses[2]!, false, true); chaser.group.visible = false; } else chaser.group.visible = true; } hung = places.update(camera.cam.position, now / 1000, serve?.shop === world.job.shop ? serve : null); hud.page = phone.current; if (playing) { gauges.update(world, camera.first && car === world.heap, dt); hud.update(input.device); phone.update(input.device); handset.update(phone.frame, camera.first, dt); } city.loose(camera.cam.position); fx.update(camera.cam, playing ? dt : 0);
+    hero.group.visible = !ruin(world); hero.revived(world.job.mule.fatto && world.job.contract?.kind !== 'ordine'); towing.update(world, poses[0]!); hero.update(world.hero, poses[0]!, braking && car === world.hero, car === world.hero); heap.update(world.heap, poses[1]!, braking && car === world.heap, world.job.runs || (world.job.crank?.rev ?? 0) > 700, lifted); if (car === world.heap) hero.tail(braking); chaser.update(world.chaser, poses[2]!, false, world.job.phase !== 'calma'); { const on = world.job.contract?.stage === 'caccia' && world.job.contract.hits < 3; mark.update(world.mark, poses[3]!, world.mark.load < 0, on || world.job.contract?.kind === 'estinto' || !['attesa', 'finita'].includes(world.raid.phase)); hook?.update(world, hero.cargo.children[0]!); tail.update(world.tail, poses[4]!, false, world.job.contract?.kind === 'estinto'); mark.group.visible = !claw || !world.job.claw || world.job.claw.mode === 'fermo'; claw?.update(world, poses[3]!, poses.slice(5)); ward.update(world); if (world.job.client) { tail.update(world.chaser, poses[2]!, false, true); chaser.group.visible = false; } else chaser.group.visible = true; } hung = places.update(camera.cam.position, now / 1000, serve?.shop === world.job.shop ? serve : null); hud.page = phone.current; if (playing) { gauges.update(world, camera.first && car === world.heap, dt); hud.update(input.device); phone.update(input.device); handset.update(phone.frame, camera.first, dt); } city.loose(camera.cam.position); fx.update(camera.cam, playing ? dt : 0);
     const rebuilt = city.update(camera.cam.position); focus.set(Math.cos(pose.yaw), 0, -Math.sin(pose.yaw)).multiplyScalar(14).add(look.set(pose.x, pose.y, pose.z)); air.follow(focus);
     const ready4 = performance.now(), timer = box.on && gpuTime ? new THREE.GPUTimer(renderer) : null; timer?.begin(); pipe!.render(); frames++; const done = performance.now(), spent = done - begun, gpu = timer?.end();
     if (box.on && playing) {

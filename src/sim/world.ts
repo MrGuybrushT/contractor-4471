@@ -1,10 +1,10 @@
 import { contact, resolve, round, toLocal, type Body } from './body';
-import { createCar, OFFROADER, SEDAN, stepCar, type Assist, type Car, type Controls } from './car';
+import { CIVIL, createCar, OFFROADER, SEDAN, stepCar, type Assist, type Car, type Controls } from './car';
 import { createCity, createGround, NX, NZ, PITCH_X, PITCH_Z, type City, type PropKind } from './city';
 import { clamp } from './math';
 import { joint, trail, unhook } from './tow';
 import type { Local } from './save';
-import { clawDrive, stepClaw } from './claw';
+import { clawDrive, guardDrive, stepClaw } from './claw';
 import { findDesk, findStand, type Place } from './ward';
 import { sink } from './prologue';
 import { createRaid, raidDrive, type Raid } from './raid';
@@ -27,7 +27,7 @@ export interface World {
   add: (b: Body) => void;
   near: (x: number, z: number) => Body[]; events: Impact[]; time: number;
   /** Il fuoristrada di partenza, il rottame da rimettere in moto e l'auto di chi insegue. */
-  hero: Car; heap: Car; chaser: Car; /** Comparse dei lavori speciali: la D sulla mappa, o le due auto del corteo. Se non servono stanno fuori dal quartiere. */ mark: Car; tail: Car; mission: Mission; /** Il colpo del prologo. */ raid: Raid; job: Job; notices: Notice[];
+  hero: Car; heap: Car; chaser: Car; /** Comparse dei lavori speciali: la D sulla mappa, o le due auto del corteo. Se non servono stanno fuori dal quartiere. */ mark: Car; tail: Car; /** La scorta del blindato. */ guards: Car[]; mission: Mission; /** Il colpo del prologo. */ raid: Raid; job: Job; notices: Notice[];
   /** Dove stavano i relitti all'inizio, e dove si espongono quelli rimessi a nuovo. */ yards: Place[]; stand: Place; /** Accettazione dell'officina. */ desk: Place;
   /** Gli altri quartieri, come sono stati lasciati. */
   elsewhere: Record<string, Local>;
@@ -37,8 +37,6 @@ const PROPS: Record<PropKind, [radius: number, height: number, mass: number]> = 
   drum: [0.31, 0.9, 38], trash: [0.34, 0.5, 9], tyre: [0.36, 0.24, 14], box: [0.28, 0.4, 4], crate: [0.36, 0.5, 22], chair: [0.3, 0.8, 4], can: [0.28, 0.85, 11], cone: [0.2, 0.5, 3],
 };
 
-/** Auto qualunque, con dentro gente qualunque. */
-const CIVIL = { ...SEDAN, power: 95_000, pull: 8_600, gripFront: 14.5, gripRear: 14 };
 export function createWorld(seed = 7): World {
   const city = createCity(seed), ground = createGround(city), s = city.start;
   const cell = 16, grid = new Map<number, Body[]>(), none: Body[] = [], key = (i: number, j: number) => (i + 64) * 4096 + j + 64;
@@ -54,8 +52,8 @@ export function createWorld(seed = 7): World {
     const q: Prop['q'] = lying && !flat ? [Math.SQRT1_2 * Math.cos(a), Math.SQRT1_2 * Math.sin(a), -Math.SQRT1_2 * Math.sin(a), Math.SQRT1_2 * Math.cos(a)] : [0, Math.sin(a), 0, Math.cos(a)];
     return { kind: p.kind, x: p.x, y: base + p.y + (lying && !flat ? r : h / 2), z: p.z, vx: 0, vy: 0, vz: 0, q, wx: 0, wy: 0, wz: 0, r, h, mass, awake: false, still: 0, lying: lying && !flat };
   });
-  const hero = createCar(OFFROADER, s.x, s.z, s.yaw), w = { seed, city, ground, car: hero, hero, heap: createCar(SEDAN, 0, 0, 0), chaser: createCar(SEDAN, 0, 0, 0), mark: createCar(CIVIL, 0, 0, 0), tail: createCar(CIVIL, 0, 0, 0), loose: [...city.wrecks, ...city.barriers], props, near: (x: number, z: number) => grid.get(key(Math.floor(x / cell), Math.floor(z / cell))) ?? none, events: [], time: 0, notices: [], elsewhere: {}, add } as unknown as World;
-  w.job = createJob(w); w.mission = createMission(w); w.raid = createRaid(); stow(w, w.mark); stow(w, w.tail); w.yards = city.wrecks.map(({ x, z, yaw }) => ({ x, z, yaw })); w.desk = findDesk(w); w.stand = findStand(w); w.ground = (x, z) => ground(x, z) - sink(w.job, x, z); refit(w); return w;
+  const hero = createCar(OFFROADER, s.x, s.z, s.yaw), w = { seed, city, ground, car: hero, hero, heap: createCar(SEDAN, 0, 0, 0), chaser: createCar(SEDAN, 0, 0, 0), mark: createCar(CIVIL, 0, 0, 0), tail: createCar(CIVIL, 0, 0, 0), guards: [0, 1].map(() => createCar(SEDAN, 0, 0, 0)), loose: [...city.wrecks, ...city.barriers], props, near: (x: number, z: number) => grid.get(key(Math.floor(x / cell), Math.floor(z / cell))) ?? none, events: [], time: 0, notices: [], elsewhere: {}, add } as unknown as World;
+  w.job = createJob(w); w.mission = createMission(w); w.raid = createRaid(); stow(w, w.mark); stow(w, w.tail); for (const g of w.guards) stow(w, g); w.yards = city.wrecks.map(({ x, z, yaw }) => ({ x, z, yaw })); w.desk = findDesk(w); w.stand = findStand(w); w.ground = (x, z) => ground(x, z) - sink(w.job, x, z); refit(w); return w;
 }
 
 /** Urti di un'auto guidata con muri, relitti e lampioni. */
@@ -103,6 +101,13 @@ export function stepWorld(w: World, c: Controls, assist: Assist, dt = STEP): voi
     const k = Math.abs(mark.y - car.y) < 1.3 ? contact(car.body, mark.body) : null;
     if (k) { const v = resolve(car.body, mark.body, k, 0.15, 0.2, 0.6); if (v > 0.5) { if (v > 0.8) { car.hit = Math.max(car.hit, v); w.events.push({ kind: 'crash', speed: v, x: k.px, y: car.y + 0.6, z: k.pz }); const [along] = toLocal(car.body, k.px, k.pz); jolt(w, v * 0.6, along); } touched(w, v); } }
   }
+  const pack = w.guards.filter((g, i) => {
+    const k = guardDrive(w, i, dt); if (!k) return false; stepCar(g, k, { counter: 1 }, ground, dt); g.landed = 0; collide(w, g);
+    for (const o of [w.mark, ...w.guards.slice(0, i)]) { const h = o.body.x > -300 ? contact(g.body, o.body) : null; if (h) resolve(g.body, o.body, h, 0.1, 0.2, 0.5); }
+    const h = Math.abs(g.y - car.y) < 1.3 ? contact(car.body, g.body) : null;
+    if (h) { const v = resolve(car.body, g.body, h, 0.2, 0.15, 0.5); if (v > 0.8) { car.hit = Math.max(car.hit, v); w.events.push({ kind: 'crash', speed: v, x: h.px, y: car.y + 0.6, z: h.pz }); jolt(w, v, toLocal(car.body, h.px, h.pz)[0]); } }
+    return true;
+  });
   // relitti e barriere: pesano, ma si spostano
   joint(w, dt);
   for (const o of w.loose) {
@@ -116,7 +121,7 @@ export function stepWorld(w: World, c: Controls, assist: Assist, dt = STEP): voi
     for (const s of w.near(o.x, o.z)) { const k = contact(o, s); if (k) resolve(o, s, k, 0.1, 0.3); }
     for (const s of w.loose) if (s !== o && Math.abs(s.x - o.x) < 5 && Math.abs(s.z - o.z) < 5) { const k = contact(o, s); if (k) resolve(o, s, k, 0.1, 0.3); }
   }
-  for (const p of w.props) { hitProp(w, car, p); if (hunt) hitProp(w, chaser, p); if (roam) hitProp(w, w.mark, p); if (p.awake) stepProp(w, p, dt); }
+  for (const p of w.props) { hitProp(w, car, p); if (hunt) hitProp(w, chaser, p); if (roam) hitProp(w, w.mark, p); for (const g of pack) hitProp(w, g, p); if (p.awake) stepProp(w, p, dt); }
   for (const l of w.city.lamps) if (l.fall && l.fall < 1.5) { l.spin += Math.sin(l.fall) * 5 * dt; l.fall = Math.min(1.5, l.fall + l.spin * dt); }
 }
 

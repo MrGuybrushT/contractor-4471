@@ -9,7 +9,7 @@ import { createWorld, stepWorld } from '../src/sim/world';
 
 const HOW = process.argv[2] ?? 'frena', CITY = Number(process.argv[3] ?? 2), N = Number(process.argv[4] ?? 12), D = 1 / 120, out: Record<string, number> = {}, mean = (l: number[]) => (l.length ? (l.reduce((a, b) => a + b, 0) / l.length).toFixed(1) : '-'), reach: number[] = [], rip: number[] = [], run: number[] = [];
 for (let n = 0; n < N; n++) {
-  const w = createWorld(seedOf(CITY)); w.job.city = CITY; tryClaw(w); w.time = n * 17.3; const c = w.job.claw!, nav = createNav(w); nav.top = 19; let t = 0, last = 0, end = '', way: { x: number; z: number } | null = null; const b = w.hero.body, m = w.mark.body;
+  const w = createWorld(seedOf(CITY)); w.job.city = CITY; tryClaw(w); w.job.claw!.mode = 'libero'; w.time = n * 17.3; const c = w.job.claw!, nav = createNav(w); nav.top = 19; let t = 0, last = 0, end = '', way: { x: number; z: number } | null = null; const b = w.hero.body, m = w.mark.body;
   for (; t < 90 && !end; t += D) {
     const d = Math.hypot(m.x - b.x, m.z - b.z), was = c.phase; let k = chaseControls(w, nav, w.car, m, false, D);
     if (was === 'attesa') k = { steer: 0, gas: 0, brake: 0, handbrake: true }; if (was === 'canna' && ripe(w) && d < 13) { fire(w); reach.push(t - last); last = t; }

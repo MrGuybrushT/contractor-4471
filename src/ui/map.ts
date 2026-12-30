@@ -54,12 +54,12 @@ export class MiniMap {
     for (let i = 0; i <= NX; i++) { c.save(); c.translate(i * PITCH_X, PITCH_Z * (i % 2 ? 2.5 : 1.5)); c.rotate(-Math.PI / 2); c.fillText(streets.ns[i]!, 0, 0, 38); c.restore(); } }
     c.font = '400 11px "Saira Stencil One"'; c.fillStyle = '#e0b322'; c.textAlign = 'left'; c.fillText(w.city.name.toUpperCase(), -8, -16);
     const dot = (p: { x: number; z: number }, t: string, colour: string) => { c.beginPath(); c.arc(p.x, p.z, 5.4, 0, 7); c.fillStyle = colour; c.fill(); c.strokeStyle = '#14110c'; c.lineWidth = 1.2; c.stroke(); c.fillStyle = '#14110c'; c.font = '600 7.6px Oswald'; c.textAlign = 'center'; c.fillText(t, p.x, p.z + 0.5); };
-    for (const [p, t, colour] of this.places()) dot(p, t, colour); if (w.job.phase === 'calma' && !w.job.prologue) dot(w.chaser.body, hunter(w.job).letter, hunter(w.job).colour); const aim = w.job.prologue ? NOWHERE : target(w.job); if (aim) dot(aim, 'P', '#ffffff'); const two = rival(w.job), D = wanted(w); if (two) dot(two, '2', '#f0b8d8'); if (D && D.x > -300) dot(D, 'D', '#ff8a3c');
+    for (const [p, t, colour] of this.places()) dot(p, t, colour); if (w.job.phase === 'calma' && !w.job.prologue) dot(w.chaser.body, hunter(w.job).letter, hunter(w.job).colour); const aim = w.job.prologue ? NOWHERE : target(w.job); if (aim) dot(aim, 'P', '#ffffff'); const two = rival(w.job), D = wanted(w); if (two) dot(two, '2', '#f0b8d8'); if (D && D.x > -300) dot(D, 'D', '#ff8a3c'); for (const g of w.guards) if (g.body.x > -300) dot(g.body, 'E', '#d8502c');
     const { x, z, yaw } = w.car.body; c.save(); c.translate(x, z); c.rotate(-yaw); c.fillStyle = '#fff'; c.strokeStyle = '#14110c'; c.lineWidth = 1; c.beginPath(); c.moveTo(6, 0); c.lineTo(-4, 4); c.lineTo(-2, 0); c.lineTo(-4, -4); c.closePath(); c.fill(); c.stroke();
     c.restore();
   }
   /** Che cosa vogliono dire le lettere, adesso. */
-  legend(): [string, string][] { const m = new Map(this.places().map(([, t, , n]) => [t, n])), f = hunter(this.w.job); if (!this.w.job.prologue) m.set(f.letter, `${f.name}, ${f.role}`); m.set('P', 'Pacco da ritirare o consegnare'); if (rival(this.w.job)) m.set('2', 'Chi paga il doppio'); if (wanted(this.w)) m.set('D', 'Il tuo lavoro, su ruote'); return [...m]; }
+  legend(): [string, string][] { const m = new Map(this.places().map(([, t, , n]) => [t, n])), f = hunter(this.w.job); if (!this.w.job.prologue) m.set(f.letter, `${f.name}, ${f.role}`); m.set('P', 'Pacco da ritirare o consegnare'); if (rival(this.w.job)) m.set('2', 'Chi paga il doppio'); if (wanted(this.w)) m.set('D', 'Il tuo lavoro, su ruote'); if (this.w.guards.some((g) => g.body.x > -300)) m.set('E', 'La scorta del blindato'); return [...m]; }
 
   /** `u` è l'unità di misura: pixel per punto dello schermo. */
   draw(c: CanvasRenderingContext2D, x0: number, y0: number, W: number, H: number, u: number): void {
@@ -74,7 +74,7 @@ export class MiniMap {
       c.fillStyle = hollow ? colour : '#14110c'; c.font = `600 ${Math.round(r * 1.5)}px Oswald`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(letter, x, y + r * 0.08);
     };
     for (const [p, t, colour] of this.places()) if ((t !== 'C' && t !== '!') || Math.hypot(p.x - me.x, p.z - me.z) < REACH) dot(p, t, colour);
-    const aim = j.prologue ? NOWHERE : target(j); if (aim) dot(aim, 'P', '#ffffff'); const two = rival(w.job), D = wanted(w); if (two) dot(two, '2', '#f0b8d8'); if (D && D.x > -300) dot(D, 'D', '#ff8a3c');
+    const aim = j.prologue ? NOWHERE : target(j); if (aim) dot(aim, 'P', '#ffffff'); const two = rival(w.job), D = wanted(w); if (two) dot(two, '2', '#f0b8d8'); if (D && D.x > -300) dot(D, 'D', '#ff8a3c'); for (const g of w.guards) if (g.body.x > -300) dot(g.body, 'E', '#d8502c');
     // chi insegue si vede solo se è in vista o a un passo; poi resta l'ultimo punto noto, finché non torna a casa
     const him = w.chaser.body, { letter: A, colour: red } = hunter(j);
     if (j.prologue) this.seen = null; else if (j.phase === 'calma') { this.seen = null; dot(him, A, red); }

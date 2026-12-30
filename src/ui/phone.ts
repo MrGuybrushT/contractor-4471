@@ -3,6 +3,7 @@ import type { Action, Device } from '../input/input';
 import { label, meter } from '../sim/missions';
 import { build, diagnosis, goal, tasks } from '../sim/phone';
 import { ready, target } from '../sim/job';
+import { hot } from '../sim/claw';
 import { boss, wares } from '../sim/fence';
 import { ledger } from '../sim/business';
 import { accept, FEE, giveUp, money, pay, RATE, doors, stake, stakes, standing, stars, worth } from '../sim/trade';
@@ -33,7 +34,7 @@ export class Phone {
   /** Cose che si possono fare dalla pagina aperta. */
   private items(): { label: string; note: string; no?: boolean; /** Tipo di lavoro, `null` per la consegna normale. */ kind?: Kind | null; stars?: number; tell?: string; run: () => void }[] {
     const { w } = this, j = w.job, c = j.contract;
-    if (this.page === 1) return c ? (c.stage !== 'consegna' ? [{ label: 'Rinuncia', note: 'Ne arriveranno altri. Purtroppo', run: () => giveUp(w) }] : []) : j.offers.map((o, i) => ({ label: label(j, o)?.[0] ?? `${j.stops[o.from]!.name} ▸ ${j.stops[o.to]!.name}`, note: `${money(o.pay)} · ${label(j, o)?.[1] ?? `${o.limit} s${o.house ? ' · Mezzavita' : ''}`}`, no: j.phase === 'fuga', kind: o.kind ?? null, stars: stake(o), tell: j.boom ? stakes(j, o) : '', run: () => { if (accept(w, i)) this.home(); } }));
+    if (this.page === 1) return c ? (c.stage !== 'consegna' ? [{ label: 'Rinuncia', note: hot(w) ? 'Prima levateli di torno' : 'Ne arriveranno altri. Purtroppo', no: hot(w), run: () => giveUp(w) }] : []) : j.offers.map((o, i) => ({ label: label(j, o)?.[0] ?? `${j.stops[o.from]!.name} ▸ ${j.stops[o.to]!.name}`, note: `${money(o.pay)} · ${label(j, o)?.[1] ?? `${o.limit} s${o.house ? ' · Mezzavita' : ''}`}`, no: j.phase === 'fuga', kind: o.kind ?? null, stars: stake(o), tell: j.boom ? stakes(j, o) : '', run: () => { if (accept(w, i)) this.home(); } }));
     if (this.page === 2) { const some = Math.min(RATE, j.debt), all = j.debt > 0 && j.account >= j.debt + FEE; return [{ label: `Paga ${money(some || RATE)} di debito`, note: !j.debt ? 'Nessun debito' : j.account < some + FEE ? 'Conto insufficiente' : `Commissione ${money(FEE)}`, no: !some || j.account < some + FEE, run: () => { pay(w, 'account', RATE); } }, ...(all ? [{ label: 'Estingui il debito', note: `${money(j.debt)}, commissione ${money(FEE)}`, run: () => { pay(w, 'account', Infinity); } }] : [])]; }
     return [];
   }
@@ -72,7 +73,7 @@ export class Phone {
   private body(): void {
     const { c, w } = this; let y = TOP + 48;
     const j = w.job, line = (t: string, colour = PAPER, size = 14, step = 17, rows = 3) => { c.fillStyle = colour; c.font = `400 ${size}px Oswald`; y = this.wrap(t, 10, y, W - 20, step, rows) + step + 4; };
-    if (this.page === 1 && j.contract) { const o = j.contract; jobIcon(c, o.kind, W - 32, TOP + 8, 22, GOLD, '#1a160f'); line(goal(j), PAPER, 15); line(o.cargo[0]!.toUpperCase() + o.cargo.slice(1), FAINT, 13, 16); line(`Vale ${money(worth(o))}${o.hits && !o.kind ? `, botte ${o.hits}` : ''}`, GOLD); const m = meter(w); if (m) line(m.text, m.bad ? '#e0653f' : PAPER, 14); }
+    if (this.page === 1 && j.contract) { const o = j.contract; jobIcon(c, o.kind, W - 32, TOP + 8, 22, GOLD, '#1a160f'); line(goal(j), PAPER, 15); line(o.cargo[0]!.toUpperCase() + o.cargo.slice(1), FAINT, 13, 16); line(`Vale ${money(worth(o))}${o.kind === 'blindato' ? ' a cassaforte' : ''}${o.hits && !o.kind ? `, botte ${o.hits}` : ''}`, GOLD); const m = meter(w); if (m) line(m.text, m.bad ? '#e0653f' : PAPER, 14); }
     if (this.page === 2) { line('Debito', FAINT, 12, 14); c.fillStyle = PAPER; c.font = '500 26px Oswald'; c.fillText(money(j.debt), 10, y + 8); y += 34; line('Conto', FAINT, 12, 14); c.fillStyle = PAPER; c.font = '500 20px Oswald'; c.fillText(money(j.account), 10, y + 3); y += 28; }
     this.items().forEach((i, k) => {
       const on = k === this.at; c.fillStyle = on ? GOLD : '#2a241a'; c.fillRect(6, y - 14, W - 12, 38); c.fillStyle = on ? INK : i.no ? FAINT : PAPER; c.font = '500 13px Oswald'; const side = i.kind === undefined ? 0 : 24; if (side) jobIcon(c, i.kind ?? undefined, 11, y - 4, 18, on ? INK : i.no ? FAINT : GOLD, on ? GOLD : '#2a241a'); c.fillText(i.label, 12 + side, y + 1, W - 24 - side); c.fillStyle = on ? INK : i.no ? FAINT : GOLD; c.font = '400 12px Oswald'; c.fillText(i.note, 12 + side, y + 17, W - side - (i.stars === undefined ? 24 : 58)); if (i.stars !== undefined) { c.textAlign = 'right'; c.fillText(i.stars ? `${i.stars > 0 ? '+' : '−'}${Math.abs(i.stars) > 1 ? '1' : '½'}` : '±1', W - 26, y + 17); c.textAlign = 'left'; star(c, W - 17, y + 13, 5.5, 1, on ? INK : i.no ? FAINT : GOLD); } y += 43;

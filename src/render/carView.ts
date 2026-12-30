@@ -77,6 +77,8 @@ export function createCarView(A: Assets, M: Mats) {
     group: g, cargo, head, windows: panes.map((o) => new THREE.Box3().setFromObject(o).getCenter(V(0, 0, 0))),
     /** Vero per il fuoristrada tornato dai morti: niente tetto, rollbar e gancio. */
     revived(v: boolean) { if (kit.visible === v) return; kit.visible = v; lid.visible = !v; wornU.value = v ? 1 : 0; for (const o of panes) o.visible = !v; },
+    /** Senza tetto né finestrini, ma con la vernice dell'azienda: sopra ci va la cassa blindata, vedi `clawView.ts`. */
+    armoured() { lid.visible = kit.visible = false; for (const o of panes) o.visible = false; },
     /** Quanto resta addosso l'acqua dell'autolavaggio, da 0 a 1. */
     shine(v: number) { shineU.value = v; },
     /** Fari e luce rossa passano all'auto che si guida: aggiungerne altri costerebbe a ogni pixel. */

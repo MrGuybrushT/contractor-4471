@@ -1,3 +1,4 @@
+import { hot } from './claw';
 import { jobless } from './prologue';
 import { createDoor, pave, room } from './den';
 import type { Job } from './job';
@@ -60,7 +61,7 @@ export const TITLES = ['Pericolo pubblico', 'Persona informata sui fatti', 'Ince
 export const standing = (rep: number): string => TITLES[Math.min(4, Math.max(0, Math.round(stars(rep) + 0.01) - 1))]!;
 /** Tanto alza un lavoro onesto, tanto abbassa uno disonesto: mezza stella una consegna, una intera un contratto. Andare male non è essere disonesti: chi sbaglia perde i soldi, non le stelle. */
 export const FAME = 10;
-const DEALS: readonly (Kind | undefined)[] = ['credito', 'funebre', 'estinto', 'ordine'];
+const DEALS: readonly (Kind | undefined)[] = ['credito', 'funebre', 'estinto', 'ordine', 'sabota', 'blindato'];
 export function esteem(j: Job, sign: 1 | -1, kind?: Kind): void { j.rep = Math.max(0, Math.min(100, j.rep + sign * FAME * (DEALS.includes(kind) ? 2 : 1))); }
 /** Le stelle aprono porte, non danno multe: da quattro in su i clienti onesti, da una in giù quelli che pagano in contanti. In mezzo, il lavoro di tutti. */
 export const HIGH = 4, LOW = 1;
@@ -68,7 +69,7 @@ export const circle = (j: Job): 'alto' | 'basso' | 'mezzo' => (stars(j.rep) >= H
 /** Che cosa cambia agli estremi della scala: mancia di chi si fida, prezzo della benzina da Ines, sovrapprezzo su refurtiva e pacchi venduti. */
 export const TIP = 0.15, PUMP = { alto: 0.8, mezzo: 1, basso: 1.25 } as const, HOT = 1.3;
 /** Mezze stelle che un'offerta sposta, col segno. Zero se decide chi guida, a lavoro fatto. */
-export const stake = (o: Offer): number => (o.kind === 'credito' ? 0 : o.kind === 'funebre' || o.kind === 'ordine' ? -2 : o.kind === 'sporco' ? -1 : o.kind === 'estinto' ? 2 : 1);
+export const stake = (o: Offer): number => (o.kind === 'credito' ? 0 : o.kind === 'funebre' || o.kind === 'ordine' || o.kind === 'sabota' || o.kind === 'blindato' ? -2 : o.kind === 'sporco' ? -1 : o.kind === 'estinto' ? 2 : 1);
 const GATES = { alto: 'clienti fidati, mance e pieno scontato', basso: 'lavori sporchi, ma la benzina costa di più' } as const;
 /** Che cosa succede alla reputazione accettando: lo si legge prima, non dopo. */
 export function stakes(j: Job, o: Offer): string {
@@ -102,11 +103,11 @@ export function refresh(w: World): void {
 }
 
 export function accept(w: World, i: number): boolean {
-  const j = w.job, o = j.offers[i]; if (!o || j.contract || j.phase === 'fuga') return false;
+  const j = w.job, o = j.offers[i]; if (!o || j.contract || j.phase === 'fuga' || hot(w)) return false;
   j.contract = { ...o, stage: 'ritiro', left: o.limit, hits: 0 }; j.offers = []; begun(w); w.notices.push({ kind: 'pezzo', text: j.contract.stage === 'caccia' ? 'La D sulla mappa.' : `Ritira ${j.stops[o.from]!.from}.` }); return true;
 }
 /** Prima del ritiro si può rinunciare: costa solo un po' di faccia. */
-export function giveUp(w: World): void { const j = w.job; if (!j.contract || j.contract.stage === 'consegna') return; j.contract = null; cleared(w); refresh(w); }
+export function giveUp(w: World): void { const j = w.job; if (!j.contract || j.contract.stage === 'consegna' || hot(w)) return; j.contract = null; cleared(w); refresh(w); }
 
 /** Quanto vale il pacco adesso: il ritardo dimezza, ogni botta toglie un decimo fino a metà. */
 export function worth(c: Contract): number { return Math.max(5, Math.round((c.pay * (late(c) ? 0.5 : 1) * share(c) * (ordinary(c) ? Math.max(0.5, 1 - c.hits * 0.1) : 1)) / 5) * 5); }

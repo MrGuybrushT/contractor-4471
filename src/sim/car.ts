@@ -26,6 +26,8 @@ export const OFFROADER: CarSpec = {
 
 /** La berlina rimessa in moto: più leggera e nervosa del fuoristrada. */
 export const SEDAN: CarSpec = { ...OFFROADER, mass: 1240, wheelbase: 2.5, track: 1.5, radius: 0.32, power: 262_000, pull: 11_200, brake: 14_500, gripFront: 17, gripRear: 15.8, powerSlide: 0.36, steerHigh: 0.21 };
+/** Auto qualunque, con dentro gente qualunque. */
+export const CIVIL: CarSpec = { ...SEDAN, power: 95_000, pull: 8_600, gripFront: 14.5, gripRear: 14 };
 
 export interface Car {
   spec: CarSpec; body: Body;

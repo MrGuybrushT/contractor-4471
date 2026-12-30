@@ -24,6 +24,10 @@ const DRAW: Record<Kind | 'pacco', (c: CanvasRenderingContext2D, hole: string) =
   fidato: (c, h) => { c.beginPath(); for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8, r = i % 2 ? 6 : 7.6; c.lineTo(8 + Math.cos(a) * r, 8 + Math.sin(a) * r); } c.closePath(); c.fill(); c.strokeStyle = h; c.lineWidth = 1.9; lines(c, [4.8, 8.2, 7.2, 10.6, 11.4, 5.6]); c.stroke(); },
   // roba che scotta
   sporco: (c, h) => { c.beginPath(); c.moveTo(8.6, 0.3); c.bezierCurveTo(9.6, 4, 14, 6, 14, 10.3); c.bezierCurveTo(14, 13.6, 11.2, 15.7, 8, 15.7); c.bezierCurveTo(4.8, 15.7, 2, 13.6, 2, 10.3); c.bezierCurveTo(2, 7.8, 3.6, 6.4, 4.4, 4.4); c.bezierCurveTo(5.4, 5.4, 5.9, 6.2, 6.1, 7); c.bezierCurveTo(7.6, 5.4, 8.7, 3.4, 8.6, 0.3); c.fill(); c.fillStyle = h; c.beginPath(); c.moveTo(8.2, 8.4); c.bezierCurveTo(9, 10, 10.8, 10.8, 10.8, 12.6); c.bezierCurveTo(10.8, 14.6, 5.3, 14.6, 5.3, 12.4); c.bezierCurveTo(5.3, 11, 7.6, 10.4, 8.2, 8.4); c.fill(); },
+  // il gancio
+  sabota: (c) => { c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(8, 1.5); c.lineTo(8, 10); c.arc(5, 10, 3, 0, Math.PI * 0.95); c.stroke(); c.beginPath(); c.arc(8, 2.6, 2.2, 0, T); c.fill(); lines(c, [0.4, 11, 2.2, 6.6, 4.6, 10.4]); c.closePath(); c.fill(); lines(c, [11, 15, 12.4, 11, 15.4, 13.2]); c.closePath(); c.fill(); },
+  // la cassaforte
+  blindato: (c, h) => { c.fillRect(1.5, 1, 13, 12.5); c.fillRect(2.5, 13, 3, 2.4); c.fillRect(10.5, 13, 3, 2.4); c.strokeStyle = h; c.lineWidth = 1.1; c.strokeRect(3.4, 2.9, 9.2, 8.7); c.fillStyle = h; c.beginPath(); c.arc(8, 7.2, 2.5, 0, T); c.fill(); for (const a of [0.5, 2.6, 4.7]) c.fillRect(8 + Math.cos(a) * 3.1 - 0.6, 7.2 + Math.sin(a) * 3.1 - 0.6, 1.2, 1.2); },
 };
 export function jobIcon(c: CanvasRenderingContext2D, kind: Kind | undefined, x: number, y: number, size: number, ink: string, hole: string): void {
   c.save(); c.translate(x, y); c.scale(size / 16, size / 16); c.fillStyle = c.strokeStyle = ink; c.lineJoin = 'round'; DRAW[kind ?? 'pacco'](c, hole); c.restore();

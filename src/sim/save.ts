@@ -6,6 +6,7 @@ import { refit } from './job';
 import { business } from './business';
 import { DECOR } from './den';
 import { EXTRA_LIST, GEAR_LIST, TOP_GRADE } from './parts';
+import { hot } from './claw';
 import { KINDS, stow } from './missions';
 import { createRaid } from './raid';
 import { PLANS } from './plan';
@@ -19,7 +20,7 @@ import { PART_LIST, ruin } from './tow';
 export const FORMAT = 2;
 type Place = [x: number, z: number, yaw: number];
 /** Parte del lavoro che sopravvive alla chiusura. Il resto (fuga, avviamento, servizio al banco) non si salva a metà. */
-const KEPT = ['cash', 'have', 'mounted', 'runs', 'escapes', 'caught', 'best', 'mail', 'post', 'bumps', 'account', 'debt', 'rep', 'offers', 'contract', 'round', 'done', 'city', 'boom', 'grades', 'extras', 'dents', 'heists', 'stripped', 'fuel', 'dry', 'told', 'open', 'prologue', 'driven', 'hole', 'home', 'stash', 'wash', 'till', 'spare', 'finds', 'books', 'ride', 'deals', 'latest', 'den', 'shelf', 'mule', 'ward', 'kennel'] as const satisfies readonly (keyof Job)[];
+const KEPT = ['cash', 'have', 'mounted', 'runs', 'escapes', 'caught', 'best', 'mail', 'post', 'bumps', 'account', 'debt', 'rep', 'offers', 'contract', 'round', 'done', 'city', 'boom', 'grades', 'extras', 'dents', 'heists', 'stripped', 'fuel', 'dry', 'told', 'open', 'prologue', 'driven', 'hole', 'home', 'stash', 'wash', 'till', 'spare', 'finds', 'books', 'ride', 'deals', 'latest', 'den', 'shelf', 'mule', 'ward', 'kennel', 'grip'] as const satisfies readonly (keyof Job)[];
 /** Un quartiere con tutto quello che ci si è lasciato. */
 export interface Local {
   gioco: 'contractor-4471'; format: number; seed: number; time: number; driving: 'hero' | 'heap';
@@ -37,7 +38,7 @@ const pristine = new Map<number, World>();
 const original = (seed: number): World => { if (!pristine.has(seed)) pristine.set(seed, createWorld(seed)); return pristine.get(seed)!; };
 
 /** Si salva solo da calmi: niente scorciatoie per uscire da una fuga e niente servizi lasciati a metà. */
-export function canSave(w: World): boolean { return w.job.phase !== 'fuga' && !w.job.crank && !w.job.serve && w.job.drop < 0; }
+export function canSave(w: World): boolean { return w.job.phase !== 'fuga' && !hot(w) && !w.job.crank && !w.job.serve && w.job.drop < 0; }
 
 export function save(w: World): Save {
   const o = original(w.seed), oj = junk(o), moved = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z) > 0.05;
@@ -97,7 +98,7 @@ export function restore(w: World, s: Save | null): void {
   const o = createWorld(w.seed), put = (c: Car, from: Car, p?: Place) => { const { body } = c; Object.assign(c, structuredClone({ ...from, spec: null, body: null }), { spec: from.spec, body }); Object.assign(body, from.body); if (p) { [body.x, body.z, body.yaw] = p; } c.y = w.ground(body.x, body.z); };
   junk(w).forEach((b, i) => Object.assign(b, junk(o)[i]!)); w.city.lamps.forEach((l, i) => Object.assign(l, o.city.lamps[i]!)); w.props.forEach((p, i) => Object.assign(p, o.props[i]!));
   const { nav } = w.job; Object.assign(w.job, o.job, { nav, places: w.job.places, shop: w.job.shop, bank: w.job.bank, garage: w.job.garage, hulks: w.job.hulks, stops: w.job.stops }); nav.next = nav.stuck = nav.back = 0;
-  put(w.hero, o.hero, s?.hero); put(w.heap, o.heap, s?.heap); put(w.chaser, o.chaser); put(w.mark, o.mark); put(w.tail, o.tail); Object.assign(w.mission, { ...o.mission, nav: w.mission.nav }); w.raid = createRaid();
+  put(w.hero, o.hero, s?.hero); put(w.heap, o.heap, s?.heap); put(w.chaser, o.chaser); put(w.mark, o.mark); put(w.tail, o.tail); for (const g of w.guards) stow(w, g); Object.assign(w.mission, { ...o.mission, nav: w.mission.nav }); w.raid = createRaid();
   w.car = s?.driving === 'heap' ? w.heap : w.hero; w.time = s?.time ?? 0; w.events.length = w.notices.length = 0;
   // l'auto che si guida è libera, le altre sono ferme e pesano
   w.loose.length = 0; w.loose.push(...junk(w), ...[w.hero, w.heap, w.chaser].filter((c) => c !== w.car).map((c) => c.body));

@@ -200,15 +200,33 @@ Le cifre si moltiplicano per il quartiere. Si espone un'auto alla volta. Si vend
 
 Si paga in contanti o, se non bastano, dal conto. Il prezzo serve a rendere desiderabile il garage. Al varco si passa sempre con il rottame.
 
-### Gancio contro i corrieri (prova)
+### Gancio da tetto
 
-Prototipo isolato, chiesto da ADR-0005: se il primo strappo non diverte, si abbandona. Si avvia dal menu e porta nel terzo quartiere. Non ha ancora prezzo né missioni.
+La prova isolata è stata superata il 30 dicembre 2026. Tutto sta in `src/sim/claw.ts`.
 
-- Un corriere con un pacco sul tetto gira per il quartiere. Entro 17 metri, davanti o di fianco, un tasto lancia e il gancio prende da sé. Lo stesso tasto molla.
-- Il pacco si strappa guidando: una frenata o una sterzata tende la cinghia. Servono circa due secondi di tiro.
-- Poi si sceglie. Passandoci sopra si carica, e il corriere insegue finché non viene seminato. Allontanandosi, il pacco buca la strada.
+Lo vendono i fratelli Sbrega a $27.000 (600 per il quartiere) a chi ha rimesso in piedi il fuoristrada. Funziona dal terzo quartiere in poi. Entro 17 metri, davanti o di fianco, un tasto lancia e il gancio prende da sé; lo stesso tasto molla. Il carico si strappa guidando: una frenata o una sterzata.
 
-Strumenti: `prova-traino.ts` traina le carcasse fino all'officina, `prova-gancio.ts` prova il gancio, `prova-fuga.ts` con `CLIENTE=1` prova il cliente truffato.
+| Uso | Come va | Rende (terzo quartiere) | Stelle |
+| --- | --- | --- | --- |
+| Corriere qualunque | Ne passa uno alla volta. Il pacco si raccoglie e si semina chi lo portava, oppure si lascia lì e buca la strada | $7.650 se si raccoglie, niente se si lascia | Mezza in meno |
+| Sabotaggio, dal telefono | Il pacco va lasciato per terra: gli Sbrega pagano il buco. Raccogliendolo il lavoro salta e resta il pacco | $13.500 | Una in meno |
+| Il blindato, dal telefono | Ogni strappo stacca una cassaforte, fino a tre. Due auto di scorta inseguono dal primo aggancio | $18.000 a cassaforte | Una in meno |
+
+**Il blindato.**
+
+- Ogni cassaforte pesa 220 kg e toglie il 14% della potenza: la terza è una scelta, non un regalo.
+- Le scorte si seminano una alla volta, restando fuori vista tre secondi e mezzo. Fermarsi con loro addosso per due secondi e mezzo costa le casseforti, mai i contanti in tasca.
+- Il bottino si incassa nel proprio garage. Senza garage lo aprono gli Sbrega, che ne danno il 70%.
+- Finché si scappa non si salva, non si rinuncia e non si accettano altri lavori.
+- Con i piloti di `tools/prova-rapina.ts` si torna a casa 5 volte su 6 puntando a una cassaforte e 2 su 6 puntando a due o tre. Sono poche prove: indicano l'ordine di grandezza.
+
+**Trama.** Il corriere col 4472 sulla portiera è il primo che si incontra finché non gli si strappa il carico, e il gioco non lo commenta. Nelle prime due rapine portate a termine si trovano due fogli: la fattura degli Sbrega a Mezzavita e la nota sull'indirizzo che non esiste.
+
+**Sabotaggio e carcasse.** L'auto del corriere rovinato anticipa la prossima carcassa che deve ricomparire.
+
+Una voce del menu porta subito alla rapina: è temporanea e va tolta prima dei tester.
+
+Strumenti: `prova-traino.ts` traina le carcasse fino all'officina, `prova-gancio.ts` prova il gancio, `prova-rapina.ts` la rapina, `prova-fuga.ts` con `CLIENTE=1` prova il cliente truffato.
 
 ### Telefono: auto e lavori
 

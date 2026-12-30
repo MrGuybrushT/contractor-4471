@@ -191,9 +191,9 @@ Deciso per il terzo quartiere. Tira via i pacchi dal tetto degli altri fuoristra
 
 **La rapina.** Colpo ai corrieri di Mezzavita che portano denaro: una grossa somma in contanti, due auto di scorta alle calcagna, soldi al sicuro solo in garage. Il bottino pesa e rallenta, quindi chi prende di più rischia di più. Anche le scorte si devono poter seminare.
 
-**Modello da procurare.** Un furgone portavalori con licenza libera (CC0 o CC BY), non riconducibile a un mezzo reale e registrato in `ASSETS.md`. Da cercare all'inizio di quel rilascio.
+**Modello.** I furgoni portavalori a licenza libera trovati erano a pagamento o troppo pesanti (100.000 triangoli). Il blindato è il telaio del fuoristrada già in uso, segato alla cintura, con una cassa costruita nel codice: nessuna licenza nuova.
 
-**Vincolo:** prima di costruirci missioni, l'arpione si prova da solo su un corriere qualsiasi. Se non diverte al primo strappo, si abbandona. La prova è nella 0.15.0, in attesa di giudizio.
+**Stato.** Gancio, sabotaggio e rapina sono nel gioco dalla 0.16.0: regole e cifre in [ADR-0001](0001-il-gioco.md).
 
 ## Attività
 
