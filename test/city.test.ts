@@ -163,3 +163,19 @@ describe('giro del prototipo', () => {
 it('in ogni quartiere nessuna cassetta blocca un ingresso', () => {
   for (const seed of CITIES) { const w = createWorld(seed), j = w.job, desk = (b: { bay: { x: number; z: number } }) => ({ x: b.bay.x, z: b.bay.z + 2.9 }); for (const s of j.stops) expect(blocks(w, s, [desk(j.shop), desk(j.bank)]), `${w.city.name}: ${s.name}`).toBe(false); }
 });
+
+it('in ogni quartiere gli sportelli stanno fuori dalla carreggiata, con la corsia sgombra', () => {
+  const off = (v: number, pitch: number) => Math.abs(v - pitch * Math.round(v / pitch));
+  for (const seed of CITIES) {
+    const w = createWorld(seed), { shop, bank, garage } = w.job, { home, wash } = w.city;
+    for (const [name, { bay }, half] of [['Ines', shop, 1.1], ['banca', bank, 0.8]] as const) {
+      const at = `${w.city.name}: ${name}`, desk = { x: bay.x, z: bay.z + 2.9 };
+      // tutto il chiosco è sul marciapiede o più indietro, e non sta all'incrocio
+      expect(off(desk.x, PITCH_X), at).toBeGreaterThan(ROAD + 6); expect(off(desk.z, PITCH_Z) - half, at).toBeGreaterThan(ROAD);
+      for (const lane of [box(bay.x, bay.z, 5, 1.1, 0, 2)]) { expect(w.near(bay.x, bay.z).some((o) => contact(lane, o)), at).toBe(false); expect(w.loose.some((o) => contact(lane, o)), at).toBe(false); }
+      for (let i = -4; i <= 4; i++) expect(w.ground(bay.x + i, bay.z), at).toBeLessThan(0.2);
+    }
+    // davanti a officina, garage e attività nessun relitto e nessuna cassetta fino alla strada
+    for (const [name, x, z] of [['officina', garage.bay.x, garage.bay.z - 4.4], ['garage', home.x, home.z], ['attività', wash.x, wash.z - 3.6]] as const) { const lane = box(x, z - 4, 1.5, 3.8, 0, 2); expect(w.loose.some((o) => contact(lane, o)), `${w.city.name}: ${name}`).toBe(false); expect(w.city.statics.some((o) => o.top > 0.3 && !o.ramp && contact(lane, o)), `${w.city.name}: ${name}`).toBe(false); }
+  }
+});

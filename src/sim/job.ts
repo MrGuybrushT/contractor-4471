@@ -1,6 +1,6 @@
 import { box, contact, movable, type Body } from './body';
 import { SEDAN, type Car, type Controls } from './car';
-import { PITCH_X, PITCH_Z, WALL, BLOCK_X, BLOCK_Z } from './city';
+import { PITCH_X, PITCH_Z, ROAD, WALL, BLOCK_X, BLOCK_Z } from './city';
 import { chaseControls, createNav, freeSpot, sees, type Nav } from './nav';
 import { closeShop, driveIn, parked, stepShop, workshop, type Serve, type Shop } from './shop';
 import { boss, GRIEF, NEED, spares, wares, type Goods } from './fence';
@@ -81,7 +81,7 @@ export function createJob(w: World): Job {
   const attilio = freeSpot(w, dx + BLOCK_X / 2 + 3, dz + BLOCK_Z - 5, Math.PI, 2.1, 0.9), heap = freeSpot(w, mx + 27, mz + BLOCK_Z - 6, 0.5 + Math.PI, 2.1, 0.9);
   park(w, w.chaser, attilio); park(w, w.heap, heap);
   // la banca e gli indirizzi si aggiungono dopo: chi c'era già non si sposta
-  const [bx, bz] = lot(3, 1), booth = freeBooth(w, bx + 34, bz + 3), desk = box(booth.x, booth.z, 1, 0.8, 0, 2.4); w.city.statics.push(desk); w.add(desk);
+  const [bx, bz] = lot(3, 1), booth = freeBooth(w, bx + 34, bz), desk = box(booth.x, booth.z, 1, 0.8, 0, 2.4); w.city.statics.push(desk); w.add(desk);
   const stops = ADDRESSES.map(({ lot: [i, k], dx, ...a }): Stop => { const [x, z] = lot(i, k), p = freeStop(w, x + dx, z - 1.25, [ines, booth]), post = box(p.x, p.z, 0.4, 0.2, 0, 1.5); w.city.statics.push(post); w.add(post); return { ...a, ...p }; });
   const { garage } = w.city, hulks = w.city.wrecks.filter((o) => w.city.lots.some((l) => o.x > l.x0 + 9 && o.x < l.x1 - 9 && o.z > l.z0 + 9 && o.z < l.z1 - 9)).sort((a, b) => a.x + a.z - b.x - b.z).slice(0, FOUND.length);
   return {
@@ -101,13 +101,17 @@ function freeStop(w: World, x: number, z: number, desks: { x: number; z: number 
   return freeSpot(w, x, z, 0, 0.4, 0.2);
 }
 
-/** Come `freeSpot`, ma con la corsia davanti sgombra per tutta la lunghezza dell'auto. */
+/** Lo sportello della banca: arretrato se l'isolato è aperto, altrimenti contro la facciata, sul marciapiede. Mai in carreggiata, e con la corsia sgombra anche per arrivarci. */
 function freeBooth(w: World, x: number, z: number): { x: number; z: number; yaw: number } {
-  for (let k = 0; k < 60; k++) {
-    const d = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.8, p = freeSpot(w, x + d, z, 0, 1, 0.8), lane = box(p.x, p.z - 2.9, 5, 1.2, 0, 2);
-    if (Math.abs(p.z - z) < 1.5 && !w.near(lane.x, lane.z).some((o) => contact(lane, o)) && !w.loose.some((o) => contact(lane, o)) && [-4, -2, 0, 2, 4].every((i) => w.ground(lane.x + i, lane.z) < 0.2)) return p;
+  const off = (v: number, pitch: number) => Math.abs(v - pitch * Math.round(v / pitch));
+  for (let k = 0; k < 90; k++) for (const back of [3, -1.05]) {
+    const p = { x: x + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.4, z: z + back, yaw: 0 }, desk = box(p.x, p.z, 1.1, 0.95, 0, 2.4), lane = box(p.x, p.z - 2.9, 5, 1.2, 0, 2), way = box(p.x, p.z - 3.4, 8.5, 2.2, 0, 2);
+    if (off(p.x, PITCH_X) < WALL + 6 || off(p.z, PITCH_Z) < ROAD + 1) continue;
+    if ([desk, lane].some((q) => w.near(q.x, q.z).some((o) => contact(q, o))) || [desk, way].some((q) => w.loose.some((o) => contact(q, o)))) continue;
+    if (w.city.lamps.some((l) => Math.abs(l.x - p.x) < 2.4 && Math.abs(l.z - p.z) < 3) || w.props.some((o) => Math.abs(o.x - p.x) < 1.05 && Math.abs(o.z - p.z) < 1)) continue;
+    if ([-4, -2, 0, 2, 4].every((i) => w.ground(lane.x + i, lane.z) < 0.2) && w.ground(p.x, p.z) < 0.2) return p;
   }
-  return freeSpot(w, x, z, 0, 1, 0.8);
+  return freeSpot(w, x, z + 3, 0, 1, 0.8);
 }
 
 /** Un'auto ferma è un oggetto pesante come i relitti: si può urtare e spostare. */
@@ -239,7 +243,7 @@ export function talk(w: World, spot: Spot): Talk {
   if (spot === 'guardia') {
     const who = 'La guardia del varco', t = toll(j);
     if (w.car === w.hero) return { spot, who, text: 'Mezzo aziendale. Se esce, suona. Se suona, mi sveglio. Torni con un’auto sua.', choices: [bye] };
-    return { spot, who, text: `Ho la sua foto. ${j.debt ? `${money(j.debt)} di debito, come tutti` : 'Nessun debito: la incornicio'}. Per non averla vista, ${money(t)}. Contanti: i bonifici si ricordano le facce.`, choices: [{ act: 'corrompi', label: `Dai ${money(t)} alla guardia`, ...(j.cash < t ? { no: `In tasca hai ${money(j.cash)}${j.account ? `, sul conto ${money(j.account)}` : ''}` } : {}) }, bye] };
+    return { spot, who, text: `Ho la sua foto. ${j.debt ? `${money(j.debt)} di debito, come tutti` : 'Nessun debito: la incornicio'}. Per non aver visto nessuno, ${money(t)}. Contanti: i bonifici si ricordano le facce.`, choices: [{ act: 'corrompi', label: `Dai ${money(t)} alla guardia`, ...(j.cash < t ? { no: `In tasca hai ${money(j.cash)}${j.account ? `, sul conto ${money(j.account)}` : ''}` } : {}) }, bye] };
   }
   if (spot === 'carcassa') {
     const f = FOUND[j.hulks.findIndex((h, i) => !j.stripped.includes(i) && away(w, h) < 5.5)] ?? FOUND[0]!, p = PARTS[f.gear], has = best(j, f.gear) >= f.grade, junk = scrap(f);

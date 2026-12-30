@@ -14,7 +14,7 @@ Il gioco parte da quattro vincoli, nati dalle prove di un primo esperimento oggi
 
 Il giocatore è il Collaboratore 4471 di Mezzavita, un'app di consegne che è anche una banca. Perde un carico di scorie, viene licenziato e si ritrova con un debito che non può pagare. Rimette in moto un rottame, lo migliora, mette insieme i contanti per corrompere una guardia e cambia quartiere.
 
-Il tono è commedia nera. Il protagonista è muto e senza nome.
+Il tono è commedia nera. Il protagonista è muto, senza nome e di sesso non dichiarato. Mezzavita dà del Lei e scrive "Collaboratore", al maschile, a chiunque: il modulo prevede un campo solo. Si evitano i participi che, con il Lei, suonano femminili.
 
 ## Regole generali
 

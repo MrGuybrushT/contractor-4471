@@ -22,8 +22,8 @@ export function stepPhone(w: World): void {
 export function WELCOME(city: number, name: string, debt: number): [string, string, number][] {
   if (!city) return [];
   return [
-    ['Mezzavita Banca', `Benvenuto a ${name}. Il conto l’ha seguita, la fama no. Qui è tutto più caro, ma si guadagna di più. Lei no, per ora.`, 3],
-    debt ? ['Mezzavita Recupero', `Gentile debitore/debitrice, il suo debito di ${money(debt)} l’ha seguita. Lui sa guidare.`, 14] : ['Mezzavita Banca', 'Nessun debito. Ci lavoreremo insieme.', 14],
+    ['Mezzavita Banca', `Benvenuto a ${name}. Il conto viene con lei, la fama no. Qui è tutto più caro, ma si guadagna di più. Lei no, per ora.`, 3],
+    debt ? ['Mezzavita Recupero', `Gentile Collaboratore, il suo debito di ${money(debt)} viaggia con lei. Lui sa guidare.`, 14] : ['Mezzavita Banca', 'Nessun debito. Ci lavoreremo insieme.', 14],
     ['Ines', 'Krrr. Sì, anche qui. È un franchising.', 27],
   ];
 }

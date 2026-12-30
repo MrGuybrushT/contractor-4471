@@ -1,6 +1,6 @@
 # Contractor 4471
 
-> Consegnava scorie nucleari in trenta minuti. Al trentunesimo l'hanno licenziata.
+> Scorie nucleari in trenta minuti. Al trentunesimo, il licenziamento.
 
 ![Un fuoristrada arrugginito con una cassa radioattiva sul tetto, tra palazzi sventrati](docs/bozzetti/6-auto-v2.jpg)
 
@@ -36,7 +36,7 @@ Il debito non fa interessi e non scade. Aspetta. È molto più inquietante.
 | Terzo quartiere e successivi | Si visitano. Per ora sono molto tranquilli |
 | Salvataggi | Automatici, nel browser. In incognito muoiono con la finestra: c'è l'esportazione su file |
 
-Il perché delle scelte sta nelle [decisioni](docs/adr/). La numero 5 racconta anche il finale: è stata avvisata.
+Il perché delle scelte sta nelle [decisioni](docs/adr/). La numero 5 racconta anche il finale: poi non dica che nessuno l'aveva scritto.
 
 ## Si parte
 
