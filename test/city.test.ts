@@ -18,7 +18,7 @@ describe('quartiere', () => {
   it('lascia libere le strade: ogni incrocio è raggiungibile in auto', () => {
     // griglia di 1 metro, auto approssimata da un quadrato di 1,1 metri di semilato
     const step = 1, x0 = -WALL, z0 = -WALL, nx = Math.ceil((SIZE_X + 2 * WALL) / step), nz = Math.ceil((SIZE_Z + 2 * WALL) / step);
-    const blocked = (i: number, j: number) => { const me = box(x0 + i * step, z0 + j * step, 1.1, 1.1); return [...w.city.statics.filter((s) => !s.ramp), ...w.loose].some((s) => contact(me, s)); };
+    const blocked = (i: number, j: number) => { const me = box(x0 + i * step, z0 + j * step, 1.1, 1.1); return [...w.city.statics, ...w.loose].some((s) => contact(me, s)); };
     const seen = new Uint8Array(nx * nz), at = (x: number, z: number) => Math.round((z - z0) / step) * nx + Math.round((x - x0) / step);
     const q = [at(w.city.start.x, w.city.start.z)]; seen[q[0]!] = 1;
     while (q.length) { const c = q.pop()!, i = c % nx, j = (c / nx) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const ii = i + a, jj = j + b, k = jj * nx + ii; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz || seen[k] || blocked(ii, jj)) continue; seen[k] = 1; q.push(k); } }
@@ -60,9 +60,9 @@ describe('mondo', () => {
 });
 
 describe('salti', () => {
-  it('nessun cumulo e nessuna rampa spara l’auto in orbita', () => {
+  it('nessun cumulo spara l’auto in orbita', () => {
     const w = createWorld(7); w.loose.length = 0;
-    for (const o of [...w.city.heaps.map((h) => ({ ...h, yaw: 0, d: h.rx })), ...w.city.ramps.map((r) => ({ ...r, d: r.hl }))]) for (const v of [8, 16, 26]) {
+    for (const o of w.city.heaps.map((h) => ({ ...h, yaw: 0, d: h.rx }))) for (const v of [8, 16, 26]) {
       const c = Math.cos(o.yaw), s = -Math.sin(o.yaw), x = o.x - c * (o.d + 5), z = o.z - s * (o.d + 5);
       Object.assign(w.car.body, { x, z, yaw: o.yaw, vx: c * v, vz: s * v, r: 0 }); Object.assign(w.car, { y: w.ground(x, z), vy: 0, pitch: 0, roll: 0, vp: 0, vr: 0 });
       let top = 0; for (let i = 0; i < 240; i++) { stepWorld(w, { ...IDLE, gas: 1 }, help); w.events.length = 0; top = Math.max(top, w.car.y); }
@@ -171,11 +171,25 @@ it('in ogni quartiere gli sportelli stanno fuori dalla carreggiata, con la corsi
     for (const [name, { bay }, half] of [['Ines', shop, 1.1], ['banca', bank, 0.8]] as const) {
       const at = `${w.city.name}: ${name}`, desk = { x: bay.x, z: bay.z + 2.9 };
       // tutto il chiosco è sul marciapiede o più indietro, e non sta all'incrocio
-      expect(off(desk.x, PITCH_X), at).toBeGreaterThan(ROAD + 6); expect(off(desk.z, PITCH_Z) - half, at).toBeGreaterThan(ROAD);
+      if (w.city.roads) expect(w.city.roads(desk.x, desk.z, 99)!.d - half, at).toBeGreaterThan(ROAD); else { expect(off(desk.x, PITCH_X), at).toBeGreaterThan(ROAD + 6); expect(off(desk.z, PITCH_Z) - half, at).toBeGreaterThan(ROAD); }
       for (const lane of [box(bay.x, bay.z, 5, 1.1, 0, 2)]) { expect(w.near(bay.x, bay.z).some((o) => contact(lane, o)), at).toBe(false); expect(w.loose.some((o) => contact(lane, o)), at).toBe(false); }
       for (let i = -4; i <= 4; i++) expect(w.ground(bay.x + i, bay.z), at).toBeLessThan(0.2);
     }
     // davanti a officina, garage e attività nessun relitto e nessuna cassetta fino alla strada
-    for (const [name, x, z] of [['officina', garage.bay.x, garage.bay.z - 4.4], ['garage', home.x, home.z], ['attività', wash.x, wash.z - 3.6]] as const) { const lane = box(x, z - 4, 1.5, 3.8, 0, 2); expect(w.loose.some((o) => contact(lane, o)), `${w.city.name}: ${name}`).toBe(false); expect(w.city.statics.some((o) => o.top > 0.3 && !o.ramp && contact(lane, o)), `${w.city.name}: ${name}`).toBe(false); }
+    for (const [name, x, z] of [['officina', garage.bay.x, garage.bay.z - 4.4], ['garage', home.x, home.z], ['attività', wash.x, wash.z - 3.6]] as const) { const lane = box(x, z - 4, 1.5, 3.8, 0, 2); expect(w.loose.some((o) => contact(lane, o)), `${w.city.name}: ${name}`).toBe(false); expect(w.city.statics.some((o) => o.top > 0.3 && contact(lane, o)), `${w.city.name}: ${name}`).toBe(false); }
   }
+});
+
+it('i quartieri a scacchiera tengono lo stesso numero di oggetti: i salvataggi li riconoscono dalla posizione in elenco', () => {
+  for (const [seed, ...n] of [[7, 60, 9, 80, 388], [11, 57, 10, 80, 415], [42, 61, 10, 80, 390], [58, 53, 9, 80, 395]] as const) { const w = createWorld(seed); expect([w.city.wrecks.length, w.city.barriers.length, w.city.lamps.length, w.props.length]).toEqual(n); }
+});
+it('nell’area di servizio si entra da ovest o da est, si passa davanti a Ines e si esce; e dietro restano due vie di fuga larghe', () => {
+  for (const seed of CITIES) {
+    const w = createWorld(seed), s = w.city.station; if (!s) continue; const free = (x: number, z: number, hl: number, hw: number) => { const b = box(s.x + x, s.z + z, hl, hw); return ![...w.city.statics].some((o) => o.top > 0.3 && contact(b, o)); };
+    expect(free(21.5, 4.2, 9.5, 1.25), `${w.city.name}: corsia`).toBe(true); for (const x of [14.8, 30.2]) expect(free(x, 0.8, 1.2, 2.6), `${w.city.name}: varco ${x}`).toBe(true);
+    if (!w.city.plan) { expect(free(29.5, 9, 1.4, 5), `${w.city.name}: fuga a est`).toBe(true); expect(free(4.5, 7, 2.2, 6), `${w.city.name}: fuga a ovest`).toBe(true); }
+  }
+});
+it('officina e garage stanno nello stesso palazzo, con le due aperture libere', () => {
+  for (const seed of CITIES) { const w = createWorld(seed), { palace, garage, home } = w.city; expect(palace, w.city.name).not.toBeNull(); for (const g of [garage, home]) expect(w.city.statics.some((o) => o.top > 5 && contact(box(g.x, g.z + 3, 2.9, 4), o)), w.city.name).toBe(false); }
 });

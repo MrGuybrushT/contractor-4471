@@ -54,16 +54,13 @@ export function createWorld(seed = 7): World {
   w.job = createJob(w); w.mission = createMission(w); w.raid = createRaid(); stow(w, w.mark); stow(w, w.tail); w.ground = (x, z) => ground(x, z) - sink(w.job, x, z); refit(w); return w;
 }
 
-const topAt = (b: Body, x: number, z: number) => { if (!b.ramp) return b.top; const [l] = toLocal(b, x, z); return (b.top * clamp(l + b.hl, 0, 2 * b.hl)) / (2 * b.hl); };
-
 /** Urti di un'auto guidata con muri, relitti e lampioni. */
 function collide(w: World, car: Car): void {
   const b = car.body, mine = car === w.car, felt = (v: number, x: number, z: number) => { if (mine) jolt(w, v, toLocal(b, x, z)[0]); };
   for (const o of w.near(b.x, b.z)) {
     const k = contact(b, o);
     if (!k) continue;
-    // su una rampa conta la quota del bordo più vicino al centro dell'auto: da davanti si sale, di fianco si sbatte
-    if (o.ramp) { const [l] = toLocal(o, b.x, b.z); if (car.y + 0.5 > (o.top * clamp(l + o.hl, 0, 2 * o.hl)) / (2 * o.hl)) continue; } else if (car.y + 0.42 > o.top) continue;
+    if (car.y + 0.42 > o.top) continue;
     const v = resolve(b, o, k, 0.18, 0.12, 0.55);
     if (v > 0.8) { car.hit = Math.max(car.hit, v); w.events.push({ kind: 'crash', speed: v, x: k.px, y: car.y + 0.6, z: k.pz }); felt(v, k.px, k.pz); if (car === w.mark) crashed(w, v); }
   }
@@ -158,7 +155,7 @@ function stepProp(w: World, p: Prop, dt: number): void {
     } else p.still = 0;
   }
   for (const s of w.near(p.x, p.z)) {
-    if (p.y > topAt(s, p.x, p.z)) continue;
+    if (p.y > s.top) continue;
     const [l, t] = toLocal(s, p.x, p.z), cl = clamp(l, -s.hl, s.hl), ct = clamp(t, -s.hw, s.hw), c = Math.cos(s.yaw), sn = Math.sin(s.yaw);
     let nl: number, nt: number, depth: number;
     if (s.radius !== undefined) { const d = Math.hypot(l, t) || 1; nl = l / d; nt = t / d; depth = s.radius + p.r - d; }
@@ -181,6 +178,11 @@ const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return
 
 /** Rimette l'auto in mezzo alla strada più vicina, dritta. */
 export function rescue(w: World): void {
+  if (w.city.roads) {
+    const b = w.car.body, n = w.city.roads(b.x, b.z, 1e9)!, c = Math.cos(n.yaw), s = -Math.sin(n.yaw), k = Math.cos(b.yaw) * c - Math.sin(b.yaw) * s >= 0 ? 1 : -1;
+    Object.assign(b, { x: n.x, z: n.z, yaw: k > 0 ? n.yaw : n.yaw + Math.PI, vx: 0, vz: 0, r: 0 }); Object.assign(w.car, { y: 0.3, vy: 0, pitch: 0, roll: 0, vp: 0, vr: 0, steer: 0 });
+    for (let i = 0; i < 12; i++) { if (!w.loose.some((q) => contact(b, q))) break; const m = w.city.roads(b.x + 3 * k * c, b.z + 3 * k * s, 1e9)!; b.x = m.x; b.z = m.z; } return;
+  }
   const b = w.car.body, ix = clamp(Math.round(b.x / PITCH_X), 0, NX) * PITCH_X, iz = clamp(Math.round(b.z / PITCH_Z), 0, NZ) * PITCH_Z;
   const alongX = Math.abs(b.z - iz) < Math.abs(b.x - ix), x = alongX ? clamp(b.x, 0, NX * PITCH_X) : ix, z = alongX ? iz : clamp(b.z, 0, NZ * PITCH_Z);
   const f = Math.cos(b.yaw), s = -Math.sin(b.yaw), yaw = alongX ? (f >= 0 ? 0 : Math.PI) : s >= 0 ? -Math.PI / 2 : Math.PI / 2;

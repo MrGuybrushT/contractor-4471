@@ -5,8 +5,6 @@ const go = (name: string, set: (w: any) => void, c: Partial<Controls>, T: number
     if (++n % (every * 120) === 0) console.log(t.toFixed(2), 'x', w.car.body.x.toFixed(1), 'z', w.car.body.z.toFixed(1), 'y', w.car.y.toFixed(2), 'v', (w.car.speed * 3.6).toFixed(0), 'pit', (w.car.pitch * 57).toFixed(0), 'rol', (w.car.roll * 57).toFixed(0), 'yaw', (w.car.body.yaw * 57).toFixed(0)); }
   console.log('aria', air.toFixed(2), 'alto', maxy.toFixed(2), ev.slice(0, 14).join(' ')); };
 const w0 = createWorld(7), at = (x: number, z: number, yaw: number, v: number) => (w: any) => { Object.assign(w.car.body, { x, z, yaw, vx: v * Math.cos(yaw), vz: -v * Math.sin(yaw) }); w.car.y = w.ground(x, z); w.loose.length = 0; };
-const r = w0.city.ramps.find((q) => q.h >= 1.6)!, d = (k: number): [number, number] => [r.x - Math.cos(r.yaw) * k, r.z + Math.sin(r.yaw) * k];
-go('rampa a 60', at(...d(10), r.yaw, 16.6), { gas: .5 }, 2.5); go('rampa a 30', at(...d(8), r.yaw, 8.5), { gas: .3 }, 3, .5);
 go('marciapiede di sbieco a 60', at(90, 2, -0.35, 16.6), {}, 1.25, .125);
 const wr = w0.city.wrecks[0]!; go('relitto a 60', (w) => { Object.assign(w.car.body, { x: wr.x - 12, z: wr.z, yaw: 0, vx: 16.6 }); }, { gas: 1 }, 2);
 go('muro a 60', at(20, -3, 1.2, 16), { gas: 1 }, 1.5);

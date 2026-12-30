@@ -33,7 +33,8 @@ Il debito non fa interessi e non scade. Aspetta. È molto più inquietante.
 | Garage da migliorare | Dal materasso al neon. La cassaforte era di qualcuno |
 | Nitroglicerina, torte della nonna, pacchi contesi | Ci sono. Le prime due non vanno confuse |
 | Recupero crediti, Pompe Funebri Rapide, cortei, auto su ordinazione | Nel secondo quartiere. Curriculum non richiesto |
-| Terzo quartiere e successivi | Si visitano. Per ora sono molto tranquilli |
+| Terzo quartiere | La pianta è di un quartiere vero di Milano, rimpicciolito in lavaggio. I nomi delle vie sono nostri: quelli veri erano meno sinceri |
+| Quarto quartiere e successivi | Si visitano. Per ora sono molto tranquilli |
 | Salvataggi | Automatici, nel browser. In incognito muoiono con la finestra: c'è l'esportazione su file |
 
 Il perché delle scelte sta nelle [decisioni](docs/adr/). La numero 5 racconta anche il finale: poi non dica che nessuno l'aveva scritto.
@@ -72,7 +73,22 @@ Il traverso si fa così: freno a mano, sterzo, gas. Se finisce contro un lampion
 **F** mostra il contatore e registra in memoria. **F** di nuovo salva gli ultimi 30 secondi, fotogramma per fotogramma, nei
 Download del browser. Nel file ci sono solo misure, il modello del browser e nessun segreto.
 
+## Rifare la pianta di un quartiere
+
+Il terzo quartiere non è inventato: è la Bovisa, dopo un trattamento che nessun urbanista firmerebbe. I dati grezzi sono già nel repository,
+quindi per giocare non serve niente. Per cambiare qualcosa:
+
+```
+pip install -r tools/pianta/requirements.txt
+python3 tools/pianta/costruisci.py bovisa
+npx vite-node tools/prova-luoghi.ts
+```
+
+Il primo comando utile legge `tools/pianta/quartieri.json` e rifà la pianta. Il secondo controlla che si possa ancora arrivare dappertutto:
+murare viva la clientela fa scendere le stelle. Per un'altra città c'è `scarica.py`, che si prende i dati e il suo tempo.
+
 ## Licenza
 
 Il codice è sotto [AGPL-3.0](LICENSE): chi lo modifica e lo mette in rete deve pubblicare i sorgenti. I materiali originali
-sono sotto [CC BY-SA 4.0](LICENSE-ASSETS). Quelli di terzi sono elencati, con nome e cognome, in [ASSETS.md](ASSETS.md).
+sono sotto [CC BY-SA 4.0](LICENSE-ASSETS). Le piante dei quartieri vengono da
+OpenStreetMap, © OpenStreetMap contributors, e restano sotto [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). I materiali di terzi sono elencati, con nome e cognome, in [ASSETS.md](ASSETS.md).

@@ -4,10 +4,13 @@ import { NOWHERE } from '../sim/prologue';
 import { boss } from '../sim/fence';
 import { sees } from '../sim/nav';
 import { business, NAMES } from '../sim/business';
-import { placeOf, NX, NZ, PITCH_X, PITCH_Z, SIZE_X, SIZE_Z, town } from '../sim/city';
+import { placeOf, NX, NZ, PITCH_X, PITCH_Z, ROAD, town } from '../sim/city';
+import type { Point } from '../sim/plan';
 
 /** Metri dal centro al bordo, pixel della mappa stampata per metro, margine attorno al quartiere. */
 const REACH = 72, INK = 4, EDGE = 14;
+
+const length = (l: Point[]): number => l.reduce((s, [x, z], i) => (i ? s + Math.hypot(x - l[i - 1]![0], z - l[i - 1]![1]) : 0), 0);
 
 /** Mappa che gira con l'auto. Il quartiere si disegna una volta sola, poi si copia ruotato nel riquadro richiesto. */
 export class MiniMap {
@@ -16,17 +19,19 @@ export class MiniMap {
   private seen: { x: number; z: number } | null = null;
 
   constructor(private readonly w: World) {
-    const p = this.paper, { city } = w; p.width = (SIZE_X + 2 * EDGE) * INK; p.height = (SIZE_Z + 2 * EDGE) * INK;
+    const p = this.paper, { city } = w, { x: SX, z: SZ } = city.size; p.width = (SX + 2 * EDGE) * INK; p.height = (SZ + 2 * EDGE) * INK;
     const g = p.getContext('2d')!; g.scale(INK, INK); g.translate(EDGE, EDGE);
-    g.fillStyle = '#8d8268'; g.fillRect(-7, -7, SIZE_X + 14, SIZE_Z + 14);
-    g.fillRect(SIZE_X + 6, city.exit.z - 5, EDGE, 10); for (const l of city.lots) { g.fillStyle = l.kind === 'piazza' ? '#6f6750' : '#574f3d'; g.fillRect(l.x0, l.z0, l.x1 - l.x0, l.z1 - l.z0); }
-    g.fillStyle = '#221d15'; for (const b of city.buildings) g.fillRect(b.x - b.hx, b.z - b.hz, b.hx * 2, b.hz * 2);
+    const trace = (l: Point[]) => { g.beginPath(); l.forEach(([x, z], i) => (i ? g.lineTo(x, z) : g.moveTo(x, z))); };
+    if (city.plan) { g.strokeStyle = '#8d8268'; g.lineWidth = 2 * ROAD + 2; g.lineJoin = g.lineCap = 'round'; for (const s of city.plan.streets) { trace(s.points); g.stroke(); } for (const b of city.plan.blocks) { trace(b.edge); g.closePath(); g.fillStyle = b.kind === 'binari' ? '#4b4437' : '#574f3d'; g.fill(); } g.lineWidth = 0.5; g.strokeStyle = '#221d15'; for (const r of city.plan.rails) { trace(r); g.stroke(); } }
+    else { g.fillStyle = '#8d8268'; g.fillRect(-7, -7, SX + 14, SZ + 14); g.fillRect(SX + 6, city.exit.z - 5, EDGE, 10); } for (const l of city.lots) { g.fillStyle = l.kind === 'piazza' ? '#6f6750' : '#574f3d'; g.fillRect(l.x0, l.z0, l.x1 - l.x0, l.z1 - l.z0); }
+    g.fillStyle = '#221d15'; for (const b of [...city.buildings, ...city.wagons.map((o) => ({ ...o, hx: o.hl, hz: o.hw }))]) { g.save(); g.translate(b.x, b.z); g.rotate(-(b.yaw ?? 0)); g.fillRect(-b.hx, -b.hz, b.hx * 2, b.hz * 2); g.restore(); }
     g.fillStyle = '#3d3526'; for (const h of city.heaps) { g.beginPath(); g.ellipse(h.x, h.z, h.rx, h.rz, 0, 0, 7); g.fill(); }
     g.fillStyle = '#221d15'; for (const s of city.statics) if (s.radius && s.radius > 2) { g.beginPath(); g.arc(s.x, s.z, s.radius, 0, 7); g.fill(); }
+    if (city.palace) g.fillRect(city.palace.x, city.palace.z, 28.5, 9); if (city.station) { g.fillStyle = '#8d8268'; g.fillRect(city.station.x + 5, city.station.z, 38, 13.6); g.fillStyle = '#221d15'; g.fillRect(city.station.x + 16.3, city.station.z + 7.2, 10, 3.4); }
     g.fillRect(city.garage.x - 3.3, city.garage.z, 6.6, 9); g.fillStyle = '#8d8268'; g.fillRect(city.garage.x - 2.6, city.garage.z - 3, 5.2, 11);
     g.fillStyle = '#221d15'; g.fillRect(city.home.x - 3.3, city.home.z, 6.6, 9); if (placeOf(w.seed) && placeOf(w.seed) !== 'presto') for (const s of [-1, 1]) g.fillRect(city.wash.x + s * 2.6 - 0.4, city.wash.z - 3.6, 0.8, 8.6);
     g.fillStyle = '#d8502c'; g.fillRect(city.exit.x - 0.8, city.exit.z - 5.6, 1.6, 11.2);
-    if (city.entry) { g.fillStyle = '#8d8268'; g.fillRect(-EDGE, city.entry.z - 5, EDGE, 10); g.fillStyle = '#7fb069'; g.fillRect(city.entry.x - 0.8, city.entry.z - 5.6, 1.6, 11.2); }
+    if (city.entry) { if (!city.plan) { g.fillStyle = '#8d8268'; g.fillRect(-EDGE, city.entry.z - 5, EDGE, 10); } g.fillStyle = '#7fb069'; g.fillRect(city.entry.x - 0.8, city.entry.z - 5.6, 1.6, 11.2); }
   }
 
   /** I luoghi fissi, con lettera e colore. Gli stessi sul telefono e sulla mappa grande. */
@@ -39,11 +44,12 @@ export class MiniMap {
   }
   /** Mappa intera, con i nomi delle vie: sta nel menu di pausa. */
   full(el: HTMLCanvasElement): void {
-    const { w } = this, { streets } = w.city, k = 3.4, mx = 26, mz = 26, c = el.getContext('2d')!; el.width = (SIZE_X + 2 * mx) * k; el.height = (SIZE_Z + 2 * mz) * k;
-    c.fillStyle = '#14110c'; c.fillRect(0, 0, el.width, el.height); c.setTransform(k, 0, 0, k, mx * k, mz * k); c.drawImage(this.paper, -EDGE, -EDGE, SIZE_X + 2 * EDGE, SIZE_Z + 2 * EDGE);
+    const { w } = this, { streets, plan, size: { x: SX, z: SZ } } = w.city, k = plan ? 2.8 : 3.4, mx = 26, mz = 26, c = el.getContext('2d')!; el.width = (SX + 2 * mx) * k; el.height = (SZ + 2 * mz) * k;
+    c.fillStyle = '#14110c'; c.fillRect(0, 0, el.width, el.height); c.setTransform(k, 0, 0, k, mx * k, mz * k); c.drawImage(this.paper, -EDGE, -EDGE, SX + 2 * EDGE, SZ + 2 * EDGE);
     c.fillStyle = '#e9dfc6'; c.font = '400 5px Oswald'; c.textBaseline = 'middle'; c.textAlign = 'center';
-    for (let j = 0; j <= NZ; j++) c.fillText(streets.ew[j]!, PITCH_X * (j % 2 ? 2.5 : 0.5), j * PITCH_Z, 50);
-    for (let i = 0; i <= NX; i++) { c.save(); c.translate(i * PITCH_X, PITCH_Z * (i % 2 ? 2.5 : 1.5)); c.rotate(-Math.PI / 2); c.fillText(streets.ns[i]!, 0, 0, 38); c.restore(); }
+    if (plan) { const done = new Set<string>(); for (const s of [...plan.streets].sort((a, b) => length(b.points) - length(a.points))) { if (!s.name || done.has(s.name)) continue; done.add(s.name); if (s.name.startsWith('Rotonda')) { c.fillText(s.name, plan.hub[0] - 6, plan.hub[1] + 23); continue; } let left = length(s.points) / 2; for (let i = 1; i < s.points.length; i++) { const [ax, az] = s.points[i - 1]!, [bx, bz] = s.points[i]!, d = Math.hypot(bx - ax, bz - az); if (left > d) { left -= d; continue; } const a = Math.atan2(bz - az, bx - ax); c.save(); c.translate(ax + ((bx - ax) * left) / d, az + ((bz - az) * left) / d); c.rotate(Math.cos(a) < -0.01 ? a + Math.PI : a); c.fillText(s.name, 0, 0, Math.max(30, length(s.points) - 6)); c.restore(); break; } } }
+    else { for (let j = 0; j <= NZ; j++) c.fillText(streets.ew[j]!, PITCH_X * (j % 2 ? 2.5 : 0.5), j * PITCH_Z, 50);
+    for (let i = 0; i <= NX; i++) { c.save(); c.translate(i * PITCH_X, PITCH_Z * (i % 2 ? 2.5 : 1.5)); c.rotate(-Math.PI / 2); c.fillText(streets.ns[i]!, 0, 0, 38); c.restore(); } }
     c.font = '400 11px "Saira Stencil One"'; c.fillStyle = '#e0b322'; c.textAlign = 'left'; c.fillText(w.city.name.toUpperCase(), -8, -16);
     const dot = (p: { x: number; z: number }, t: string, colour: string) => { c.beginPath(); c.arc(p.x, p.z, 5.4, 0, 7); c.fillStyle = colour; c.fill(); c.strokeStyle = '#14110c'; c.lineWidth = 1.2; c.stroke(); c.fillStyle = '#14110c'; c.font = '600 7.6px Oswald'; c.textAlign = 'center'; c.fillText(t, p.x, p.z + 0.5); };
     for (const [p, t, colour] of this.places()) dot(p, t, colour); if (w.job.phase === 'calma' && !w.job.prologue) dot(w.chaser.body, boss(w.job).letter, '#d8502c'); const aim = w.job.prologue ? NOWHERE : target(w.job); if (aim) dot(aim, 'P', '#ffffff'); const two = rival(w.job), D = wanted(w); if (two) dot(two, '2', '#f0b8d8'); if (D && D.x > -300) dot(D, 'D', '#ff8a3c');
@@ -73,7 +79,7 @@ export class MiniMap {
     else { const near = Math.hypot(him.x - me.x, him.z - me.z) < 25 || sees(w, me.x, me.z, him.x, him.z); if (near || !this.seen) this.seen = { x: him.x, z: him.z }; dot(this.seen, A, '#d8502c', !near); }
     const a = 10 * u; c.fillStyle = '#e9dfc6'; c.strokeStyle = '#14110c'; c.lineWidth = 1.6 * u; c.beginPath(); c.moveTo(X, Y - a); c.lineTo(X + a * 0.7, Y + a * 0.75); c.lineTo(X, Y + a * 0.4); c.lineTo(X - a * 0.7, Y + a * 0.75); c.closePath(); c.fill(); c.stroke();
     // la via in cui ci si trova
-    const i = Math.max(0, Math.min(NX, Math.round(me.x / PITCH_X))), n = Math.max(0, Math.min(NZ, Math.round(me.z / PITCH_Z))), here = Math.abs(me.x - i * PITCH_X) < Math.abs(me.z - n * PITCH_Z) ? w.city.streets.ns[i]! : w.city.streets.ew[n]!;
+    const i = Math.max(0, Math.min(NX, Math.round(me.x / PITCH_X))), n = Math.max(0, Math.min(NZ, Math.round(me.z / PITCH_Z))), here = w.city.roads ? (w.city.roads(me.x, me.z, 1e9)?.street.name || w.city.name) : Math.abs(me.x - i * PITCH_X) < Math.abs(me.z - n * PITCH_Z) ? w.city.streets.ns[i]! : w.city.streets.ew[n]!;
     c.fillStyle = '#14110cc8'; c.fillRect(x0, y0 + H - 18 * u, W, 18 * u); c.fillStyle = '#e9dfc6'; c.font = `400 ${11 * u}px Oswald`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(here, X, y0 + H - 8.5 * u, W - 8 * u); c.restore();
   }
 }

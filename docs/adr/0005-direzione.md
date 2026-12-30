@@ -83,6 +83,23 @@ Il titolo si chiude da sé: da 4471 a 0000.
 
 Sempre più intatti, fino ai prati di Mezzavita. L'apocalisse resta: giustifica le strade vuote e tiene il gioco lontano dal confronto con i giochi di criminalità urbana. I quartieri vecchi restano visitabili e le loro attività rendono poco rispetto ai nuovi.
 
+Ogni quartiere si riconosce da rovine, strada e luce insieme, non da una tinta soltanto. Tavole approvate da Emanuele il 30 dicembre 2026; i primi tre sono nel gioco, quarto e quinto aspettano le loro tavole.
+
+| Quartiere | Edifici | Strada | Luce |
+| --- | --- | --- | --- |
+| 1 | Quasi tutti crollati | Crateri e detriti, solo disegnati: la guida non cambia | Polvere ocra |
+| 2 | Metà in piedi, ponteggi, teli, finestre murate, gru ferme | Rappezzi e cantieri mai finiti | Grigia e fredda, dopo la pioggia |
+| 3 | Capannoni, ciminiere, serbatoi, sulla pianta della Bovisa ([ADR-0006](0006-piante-da-citta-vere.md)) | Container e tubi sopra la carreggiata | Rosso ruggine e fumo |
+| 4 | Funebre, marmo | Da disegnare | Tramonto viola |
+| 5 | Perfetti e finti, prati | Da disegnare | Da pubblicità |
+
+Due luoghi hanno la stessa pianta ovunque, perché si trovino a colpo d'occhio, e cambiano solo aspetto:
+
+- **Area di servizio abbandonata.** Una pensilina unica: Ines nel gabbiotto, l'attività acquistabile subito accanto. Le corsie si attraversano in fuga: un test verifica entrambi gli ingressi e almeno due uscite larghe.
+- **Palazzo Bielle.** L'officina della Dottoressa Bielle e il garage del giocatore sono due box al piano terra dello stesso edificio.
+
+Quantità e ordine di carcasse, barriere, lampioni e oggetti non cambiano fra una versione e l'altra dello stesso quartiere: i salvataggi li ricordano per posizione nell'elenco. Un test lo controlla. Se dove l'auto era parcheggiata ora c'è un muro, al caricamento si sposta nel posto libero più vicino.
+
 | Varco | Prezzo, da tarare giocando |
 | --- | --- |
 | Primo, secondo | $5.000, $40.000. Già nel gioco |
@@ -99,7 +116,7 @@ Le migliorie sono nel gioco dalla 0.8.0 e stanno in ADR-0001: arredo, cassaforte
 
 ## Giorno e notte
 
-Deciso, da fare dopo i tester insieme a carcasse, fuoristrada e rampe. La scena notturna esiste ed è già misurata: manca il passaggio graduale. Si fa solo perché cambia il gioco, non per il colore del cielo.
+Deciso, da fare dopo i tester insieme a carcasse e fuoristrada. La scena notturna esiste ed è già misurata: manca il passaggio graduale. Si fa solo perché cambia il gioco, non per il colore del cielo.
 
 | | Giorno | Notte |
 | --- | --- | --- |
@@ -152,15 +169,9 @@ Gancio da traino e arpione non si montano sulla berlina: solo sul fuoristrada de
 
 **Vincolo:** il traino si prova da solo, prima di costruirci il resto. Se guidare con il peso dietro annoia, si abbandona.
 
-## Rampe con uno scopo
+## Rampe: eliminate
 
-Decise per lo stesso rilascio delle carcasse. Oggi le rampe non danno alcun vantaggio.
-
-- **Scorciatoie di fuga.** Scavalcano un muro o una barriera e portano in un'altra strada; chi insegue deve fare il giro.
-- **Luoghi che si raggiungono solo saltando,** con la carcassa rara o il pezzo buono.
-- **Tentazione con il pacco fragile:** strada più corta, ma l'atterraggio è una botta.
-
-Due o tre scorciatoie per quartiere, provate con i piloti automatici perché le fughe non diventino più facili. Niente punti per le acrobazie.
+Decisione di Emanuele del 30 dicembre 2026, sostituisce il progetto delle scorciatoie. Lui e i tester non le hanno praticamente mai usate, non davano un vantaggio e, prese di lato durante una fuga, costringevano a girarci intorno. Sono state tolte da tutti i quartieri.
 
 ## Un modo di giocare per quartiere
 
@@ -198,7 +209,7 @@ Dalla 0.9.0 ce n'è una diversa per quartiere: autolavaggio, Pony Pizzo e ricamb
 ## Ordine dei lavori
 
 1. Giudizio di Emanuele sulla 0.9.0, poi i tester.
-2. Carcasse, ritorno del fuoristrada con il secondo posto auto, rampe, ciclo giorno e notte. Prima, la prova isolata del traino.
+2. Carcasse, ritorno del fuoristrada con il secondo posto auto, ciclo giorno e notte. Prima, la prova isolata del traino.
 3. Radio della polizia.
 4. Terzo quartiere: prova isolata dell'arpione, poi sabotaggio e rapina.
 5. Quarto quartiere, con il noleggio.

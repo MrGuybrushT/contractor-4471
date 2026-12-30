@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { contact } from '../src/sim/body';
 import { IDLE } from '../src/sim/car';
 import { choose, stepCrank } from '../src/sim/job';
 import { canSave, parse, restore, save } from '../src/sim/save';
@@ -20,6 +21,10 @@ describe('salvataggi', () => {
     expect(clone(save(z))).toEqual(s);
     // e si guida: quella ferma pesa, quella nostra no
     expect(z.loose).toContain(z.hero.body); expect(z.loose).not.toContain(z.heap.body); const { x, z: y } = z.car.body; for (let i = 0; i < 240; i++) stepWorld(z, { ...IDLE, brake: 1 }, help); expect(Math.hypot(z.car.body.x - x, z.car.body.z - y)).toBeGreaterThan(1);
+  });
+  it('se dove si era parcheggiato ora c\'è un muro, l\'auto si sposta accanto', () => {
+    const w = createWorld(7), k = w.city.station!, s = clone(save(w)); s.hero = [k.x + 21.3, k.z + 8.95, 0]; restore(w, s);
+    for (const t of w.city.statics) if (t.top > 0) expect(contact(w.hero.body, t)?.depth ?? 0).toBeLessThan(0.26); expect(Math.hypot(w.hero.body.x - k.x - 21.3, w.hero.body.z - k.z - 8.95)).toBeLessThan(12);
   });
   it('la partita nuova è identica a un mondo appena creato', () => {
     const w = lived(); restore(w, null); const o = createWorld(7);

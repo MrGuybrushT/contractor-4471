@@ -1,0 +1,407 @@
+{
+ "bovisa": {
+  "centro": [
+   45.505,
+   9.1625
+  ],
+  "area": [
+   -900,
+   -620,
+   330,
+   220
+  ],
+  "rotazione": -17,
+  "scala": [
+   0.32,
+   0.35
+  ],
+  "nodi": {
+   "rotonda": [
+    -743,
+    -198
+   ],
+   "lambruschini": [
+    -655,
+    -282
+   ],
+   "siccoli": [
+    -330,
+    -297
+   ],
+   "masa_e": [
+    -288,
+    -395
+   ],
+   "negri_o": [
+    -430,
+    -432
+   ],
+   "negri_e": [
+    -276,
+    -496
+   ],
+   "gas": [
+    -770,
+    -120
+   ],
+   "nord_o": [
+    -566,
+    110
+   ],
+   "nord_e": [
+    -450,
+    110
+   ],
+   "scalo": [
+    -357,
+    -65
+   ],
+   "alfieri": [
+    -205,
+    -270
+   ],
+   "bellagio": [
+    -150,
+    -255
+   ],
+   "candiani": [
+    -88,
+    -233
+   ],
+   "bovisasca": [
+    -112,
+    -180
+   ],
+   "bovisasca_n": [
+    -180,
+    5
+   ],
+   "morghen": [
+    75,
+    88
+   ],
+   "durando": [
+    143,
+    -157
+   ],
+   "brofferio": [
+    165,
+    -237
+   ],
+   "broglio": [
+    -45,
+    -310
+   ],
+   "mercantini": [
+    10,
+    -412
+   ],
+   "colico": [
+    -98,
+    -465
+   ],
+   "masa_o": [
+    -655,
+    -483
+   ],
+   "bausan": [
+    222,
+    -300
+   ]
+  },
+  "vie": [
+   [
+    "rotonda",
+    "lambruschini",
+    "Raccordo Scollegato"
+   ],
+   [
+    "negri_o",
+    "masa_e",
+    "Corso Becchino"
+   ],
+   [
+    "siccoli",
+    "masa_e",
+    "Via Franchigia"
+   ],
+   [
+    "masa_e",
+    "negri_e",
+    "Via Franchigia"
+   ],
+   [
+    "negri_o",
+    "negri_e",
+    "Vicolo Cieco, Forse"
+   ],
+   [
+    "rotonda",
+    "gas",
+    "Raccordo Scollegato"
+   ],
+   [
+    "gas",
+    "nord_o",
+    "Via del Gas, Finito"
+   ],
+   [
+    "siccoli",
+    "scalo",
+    "Via dei Mille Euro"
+   ],
+   [
+    "scalo",
+    "nord_e",
+    "Via dei Mille Euro"
+   ],
+   [
+    "bellagio",
+    "colico",
+    "Via Buonanima"
+   ],
+   [
+    "alfieri",
+    "bellagio",
+    "Via Ammortamento"
+   ],
+   [
+    "bellagio",
+    "candiani",
+    "Via Ammortamento"
+   ],
+   [
+    "candiani",
+    "durando",
+    "Via Ammortamento"
+   ],
+   [
+    "candiani",
+    "bovisasca",
+    "Via della Cresta"
+   ],
+   [
+    "bovisasca",
+    "bovisasca_n",
+    "Via della Cresta"
+   ],
+   [
+    "bovisasca_n",
+    "morghen",
+    "Via Acqua Quasi Potabile"
+   ],
+   [
+    "morghen",
+    "durando",
+    "Via degli Estinti"
+   ],
+   [
+    "durando",
+    "brofferio",
+    "Via degli Estinti"
+   ],
+   [
+    "candiani",
+    "broglio",
+    "Via Olio Esausto"
+   ],
+   [
+    "broglio",
+    "mercantini",
+    "Via Olio Esausto"
+   ],
+   [
+    "broglio",
+    "brofferio",
+    "Via Marmitta Bucata"
+   ],
+   [
+    "colico",
+    "mercantini",
+    "Via Contanti Subito"
+   ],
+   [
+    "lambruschini",
+    "siccoli",
+    "Via Tasso Variabile"
+   ],
+   [
+    "lambruschini",
+    "masa_o",
+    "Via del Pentimento"
+   ],
+   [
+    "masa_o",
+    "negri_o",
+    "Corso Becchino"
+   ],
+   [
+    "brofferio",
+    "bausan",
+    "Via degli Estinti"
+   ],
+   [
+    "mercantini",
+    "bausan",
+    "Via Contanti Subito"
+   ]
+  ],
+  "sposta": {
+   "negri_o": [
+    -13,
+    0
+   ],
+   "masa_o": [
+    -4,
+    0
+   ]
+  },
+  "dritte": [
+   [
+    "alfieri",
+    "bellagio",
+    "candiani",
+    "durando"
+   ],
+   [
+    "masa_o",
+    "negri_o",
+    "masa_e"
+   ],
+   [
+    "bovisasca_n",
+    "morghen"
+   ]
+  ],
+  "raccordi": [
+   [
+    "nord_o",
+    "nord_e",
+    "Via Capolinea"
+   ],
+   [
+    "scalo",
+    "bovisasca_n",
+    "Passaggio Senza Livello"
+   ],
+   [
+    "siccoli",
+    "alfieri",
+    "Sottopasso Riempito"
+   ],
+   [
+    "negri_e",
+    "colico",
+    "Cavalcavia Caduto"
+   ]
+  ],
+  "rotatoria": {
+   "nodo": "bausan",
+   "raggio": 14,
+   "nome": "Rotonda dei Ripensamenti"
+  },
+  "ingresso": "masa_o",
+  "uscita": "bausan",
+  "ferrovia": [
+   -255,
+   -150
+  ],
+  "gasometri": [
+   [
+    -641,
+    -49
+   ],
+   [
+    -611,
+    -121
+   ]
+  ],
+  "riempi": 0.85,
+  "servizi": {
+   "ines": {
+    "da": "negri_o",
+    "dx": 29.5,
+    "libero": [
+     -7,
+     -9,
+     8,
+     8
+    ]
+   },
+   "attivita": {
+    "da": "negri_o",
+    "dx": 41,
+    "libero": [
+     -31,
+     -9,
+     8,
+     40
+    ]
+   },
+   "officina": {
+    "da": "candiani",
+    "dx": 17,
+    "libero": [
+     -6,
+     -9,
+     6,
+     11
+    ]
+   },
+   "garage": {
+    "da": "candiani",
+    "dx": 33.5,
+    "libero": [
+     -6,
+     -9,
+     6,
+     11
+    ]
+   },
+   "banca": {
+    "da": "candiani",
+    "dx": 51,
+    "libero": [
+     -7,
+     -9,
+     7,
+     6
+    ]
+   }
+  },
+  "indirizzi": [
+   [
+    238,
+    215
+   ],
+   [
+    288,
+    110
+   ],
+   [
+    30,
+    62
+   ],
+   [
+    250,
+    150
+   ],
+   [
+    100,
+    133
+   ],
+   [
+    60,
+    185
+   ]
+  ],
+  "ricettatore": [
+   100,
+   68
+  ],
+  "rottame": [
+   112,
+   40
+  ]
+ }
+}

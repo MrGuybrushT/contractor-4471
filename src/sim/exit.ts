@@ -1,4 +1,4 @@
-import { PITCH_Z, seedOf, SIZE_X } from './city';
+import { seedOf } from './city';
 import { WELCOME } from './phone';
 import { restore, save, type Local, type Save } from './save';
 import { money, toll } from './trade';
@@ -13,8 +13,8 @@ export function bribe(w: World): boolean {
 export function setGate(w: World, open: boolean): void { w.job.open = open; w.city.exit.gate.top = open ? -1 : 2.3; }
 /** Il quartiere in cui si sta entrando, o niente. */
 export function crossing(w: World): number | null {
-  const { city: c, job: j } = w, { x } = w.car.body; if (w.car !== w.heap) return null;
-  return j.open && x > c.exit.x + 24 ? j.city + 1 : c.entry && x < c.entry.x - 24 ? j.city - 1 : null;
+  const { city: c, job: j } = w, { x, z } = w.car.body; if (w.car !== w.heap) return null; const on = (p: { z: number }) => !c.plan || Math.abs(z - p.z) < 9;
+  return j.open && x > c.exit.x + 24 && on(c.exit) ? j.city + 1 : c.entry && x < c.entry.x - 24 && on(c.entry) ? j.city - 1 : null;
 }
 
 /** Quello che si porta sempre addosso: auto, pezzi, contanti, conto e debito. Stelle, garage, attività, lavori e furti restano al loro quartiere. */
@@ -26,5 +26,5 @@ export function travel(w: World, to: number): Save {
   const n = createWorld(seedOf(to)), k = n.job; if (known) { restore(n, { ...known, elsewhere: {} }); } // le attività hanno lavorato anche senza nessuno intorno: vedi `business.ts`
   else { k.city = to; k.den.arredo = Math.min(to, 2); /* si riparte, ma da un posto migliore */ k.told = j.told.filter((t) => !LOCAL.includes(t)); k.post = WELCOME(to, n.city.name, j.debt).map(([from, text, at]) => ({ from, text, at })); }
   Object.assign(k, structuredClone(Object.fromEntries(OWN.map((o) => [o, j[o]])))); n.elsewhere = others;
-  Object.assign(n.heap.body, to > j.city ? { x: -2, z: 2 * PITCH_Z, yaw: 0 } : { x: SIZE_X + 2, z: 2 * PITCH_Z, yaw: Math.PI }); n.car = n.heap; return save(n);
+  Object.assign(n.heap.body, to > j.city ? { x: n.city.entry!.x + 9, z: n.city.entry!.z, yaw: 0 } : { x: n.city.exit.x - 9, z: n.city.exit.z, yaw: Math.PI }); n.car = n.heap; return save(n);
 }

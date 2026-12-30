@@ -1,6 +1,7 @@
 // @ts-nocheck: i nodi TSL di three.js cambiano tipo a ogni passaggio e le definizioni non li seguono.
 import * as THREE from 'three/webgpu';
 import * as T from 'three/tsl';
+import type { Look } from './look';
 import type { Bite } from '../sim/city';
 
 export interface TexSet { d: THREE.Texture; n: THREE.Texture; r: THREE.Texture }
@@ -44,7 +45,7 @@ function biteTexture(bites: Bite[], area: { x: number; z: number; w: number; d: 
   return T.texture3D(t, T.positionWorld.sub(T.vec3(area.x, -2, area.z)).div(T.vec3(area.w, H, area.d))).r;
 }
 
-export function createMaterials(tex: Record<string, TexSet>, bites: Bite[], area: { x: number; z: number; w: number; d: number }) {
+export function createMaterials(tex: Record<string, TexSet>, bites: Bite[], area: { x: number; z: number; w: number; d: number }, L: Look) {
   const NZ = noiseTexture(), wp = T.positionWorld;
   const fbm = (p) => T.texture3D(NZ.t, p.div(NZ.C)).r.mul(2).sub(1), prl = (p) => T.texture3D(NZ.t, p.div(NZ.C)).g.mul(2).sub(1);
   const ragged = fbm(wp.mul(T.vec3(0.42, 0.5, 0.42))).mul(0.34).add(prl(wp.mul(4.2)).mul(0.07));
@@ -53,17 +54,19 @@ export function createMaterials(tex: Record<string, TexSet>, bites: Bite[], area
   /** Colature nere dall'alto, polvere in basso, fuliggine attorno ai crolli. */
   const patina = (col) => {
     const st = T.smoothstep(0.45, 0.85, fbm(T.vec3(wp.x.mul(1.7), wp.y.mul(0.16), wp.z.mul(1.7))).mul(0.5).add(0.5)), soot = T.smoothstep(1.75, 1, field).mul(0.62), dust = T.smoothstep(2.6, 0, wp.y.add(ragged.mul(1.4)));
-    return T.mix(T.mix(T.mix(col, T.vec3(T.luminance(col)), 0.55).mul(T.vec3(0.8, 0.72, 0.58)), T.vec3(0.035, 0.03, 0.024), st.mul(0.55).add(soot).min(0.9)), T.vec3(0.36, 0.27, 0.17), dust.mul(0.72));
+    return T.mix(T.mix(T.mix(col, T.vec3(T.luminance(col)), L.grey).mul(T.vec3(...L.tint)), T.vec3(0.035, 0.03, 0.024), st.mul(0.55).add(soot).min(0.9)), T.vec3(...L.dust), dust.mul(L.dustK));
   };
   const std = (s: TexSet, o = {}) => new THREE.MeshStandardNodeMaterial({ map: s.d, normalMap: s.n, roughnessMap: s.r, aoMap: s.r, metalness: 0, ...o });
   const flat = (c, r = 0.6, m = 0, o = {}) => new THREE.MeshStandardNodeMaterial({ color: c, roughness: r, metalness: m, ...o });
   const concrete = std(tex.concrete_wall_008), plaster = std(tex.cracked_concrete_wall), iron = std(tex.rusty_metal_sheet, { metalness: 0.25, side: THREE.DoubleSide }), rubble = std(tex.rubble);
-  for (const [m, t] of [[concrete, tex.concrete_wall_008], [plaster, tex.cracked_concrete_wall]]) m.colorNode = T.mix(T.texture(t.d, T.uv()).rgb.mul(T.vec3(0.84, 0.76, 0.62)), T.vec3(0.34, 0.26, 0.17), T.smoothstep(1.6, 0, wp.y.add(ragged)).mul(0.45));
-  rubble.colorNode = T.triplanarTexture(T.texture(tex.rubble.d), null, null, T.float(0.33), T.positionWorld, T.normalWorldGeometry).rgb.mul(T.vec3(0.74, 0.62, 0.46));
+  for (const [m, t] of [[concrete, tex.concrete_wall_008], [plaster, tex.cracked_concrete_wall]]) m.colorNode = T.mix(T.texture(t.d, T.uv()).rgb.mul(T.vec3(...L.tint)), T.vec3(...L.dust), T.smoothstep(1.6, 0, wp.y.add(ragged)).mul(0.45));
+  rubble.colorNode = T.triplanarTexture(T.texture(tex.rubble.d), null, null, T.float(0.33), T.positionWorld, T.normalWorldGeometry).rgb.mul(T.vec3(...L.tint).mul(0.88));
   // interni dei palazzi crollati, erosi un po' meno della facciata; `shell` è il volume cieco di quelli interi
   const wall = crumble(std(tex.cracked_concrete_wall), 0.88), slab = crumble(std(tex.concrete_wall_008), 0.8), brick = crumble(std(tex.broken_brick_wall), 0.95), shell = std(tex.cracked_concrete_wall);
   for (const [m, t] of [[wall, tex.cracked_concrete_wall], [slab, tex.concrete_wall_008], [brick, tex.broken_brick_wall], [shell, tex.cracked_concrete_wall]]) m.colorNode = patina(T.texture(t.d, T.uv()).rgb);
   { const a = T.fract(T.attribute('vano', 'vec2')); brick.maskNode = field.greaterThan(0.95).and(T.abs(a.x.sub(0.5)).greaterThan(0.27).or(T.abs(a.y.sub(0.55)).greaterThan(0.3))); brick.maskShadowNode = brick.maskNode; }
+  // `carve` separa il bordo del crollo dal resto: il resto usa il gemello intero, che non scarta pixel
+  const whole = (tx, col) => { const m = std(tx, { side: THREE.DoubleSide }); m.colorNode = col; return m; }; wall.userData.carve = { k: 0.88, full: whole(tex.cracked_concrete_wall, wall.colorNode) }; slab.userData.carve = { k: 0.8, full: whole(tex.concrete_wall_008, slab.colorNode) };
   /** Materiale dei moduli di facciata: `full` per quelli lontani dai crolli, senza scarto di pixel. */
   const facade = (m, full: boolean) => {
     const n = new THREE.MeshStandardNodeMaterial();

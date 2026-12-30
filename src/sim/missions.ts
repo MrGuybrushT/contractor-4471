@@ -1,5 +1,6 @@
 import { type Car, type Controls } from './car';
 import { NX, NZ, PITCH_X, PITCH_Z } from './city';
+import { along } from './plan';
 import { boss } from './fence';
 import type { Job } from './job';
 import { chaseControls, createNav, freeSpot, type Nav } from './nav';
@@ -89,16 +90,16 @@ export function label(j: Job, o: Offer): [string, string] | null {
 
 // ---------- vita di un lavoro
 /** Un incrocio lontano da chi guida, con l'auto dritta sulla strada. */
-function crossroad(from: { x: number; z: number }, min: number, k: number): { x: number; z: number } {
-  const l: { x: number; z: number }[] = []; for (let i = 0; i <= NX; i++) for (let n = 0; n <= NZ; n++) { const p = { x: i * PITCH_X, z: n * PITCH_Z }; if (far(p, from) > min) l.push(p); }
+function crossroad(w: World, from: { x: number; z: number }, min: number, k: number): { x: number; z: number } {
+  const { plan } = w.city, l: { x: number; z: number }[] = plan ? plan.nodes.map(([x, z]) => ({ x, z })).filter((p) => far(p, from) > min) : []; if (!plan) for (let i = 0; i <= NX; i++) for (let n = 0; n <= NZ; n++) { const p = { x: i * PITCH_X, z: n * PITCH_Z }; if (far(p, from) > min) l.push(p); }
   return l[Math.abs(Math.floor(k)) % l.length]!;
 }
 function release(w: World): void {
-  const m = w.mission, c = w.job.contract!, me = w.car.body, p = crossroad(me, 95, w.time * 7 + w.job.round * 5), x = p.x > PITCH_X * NX - 1 ? p.x - 14 : p.x + 14, s = freeSpot(w, x, p.z, 0, 2.1, 0.9);
-  set(w, w.mark, s.x, s.z, 0); Object.assign(m, { way: null, touch: 99, cool: 0, stuck: 0, harm: 0 }); m.nav.next = m.nav.stuck = m.nav.back = 0; m.nav.top = c.kind === 'funebre' ? 10 : 11;
+  const m = w.mission, c = w.job.contract!, me = w.car.body, p = crossroad(w, me, 95, w.time * 7 + w.job.round * 5), q = w.city.plan ? along(w.city.plan, 10).sort((a, b) => far(a, p) - far(b, p))[0]! : { x: p.x > PITCH_X * NX - 1 ? p.x - 14 : p.x + 14, z: p.z, yaw: 0 }, s = freeSpot(w, q.x, q.z, q.yaw, 2.1, 0.9);
+  set(w, w.mark, s.x, s.z, q.yaw); Object.assign(m, { way: null, touch: 99, cool: 0, stuck: 0, harm: 0 }); m.nav.next = m.nav.stuck = m.nav.back = 0; m.nav.top = c.kind === 'funebre' ? 10 : 11;
 }
 /** Il fuoristrada da rubare, accostato davanti a uno degli indirizzi. */
-function plant(w: World): void { const j = w.job, s = j.stops[j.contract!.from]!, p = freeSpot(w, s.x + 9, s.z - 2.6, 0, 2.2, 0.95); set(w, w.hero, p.x, p.z, 0); rest(w, w.hero); }
+function plant(w: World): void { const j = w.job, s = j.stops[j.contract!.from]!, c = Math.cos(s.yaw), n = Math.sin(s.yaw), p = freeSpot(w, s.x + c * 9 - n * 2.6, s.z - n * 9 - c * 2.6, s.yaw, 2.2, 0.95); set(w, w.hero, p.x, p.z, s.yaw); rest(w, w.hero); }
 export function begun(w: World): void {
   const j = w.job, c = j.contract!; if (!c.kind) return; c.care = 100; const once = (id: string, from: string, text: string, wait = 1) => { if (j.told.includes(id)) return; j.told.push(id); send(w, from, text, wait); };
   if (c.kind === 'credito') { c.stage = 'caccia'; release(w); once('m-credito', 'Mezzavita Recupero', 'Il debitore è la D sulla mappa. Lo tamponi finché si ricorda di noi. Tre volte, di solito.'); }
@@ -149,7 +150,7 @@ export function markDrive(w: World, dt: number): Controls | null {
   const c = w.job.contract, m = w.mission, b = w.mark.body, me = w.car.body; if (c?.kind === 'credito' && c.stage === 'caccia' && b.x < -300) c.hits = Math.min(c.hits, BLOWS - 1); // dopo un caricamento si ricorda quasi tutto
   if (c?.stage !== 'caccia' || c.kind === 'ordine' || (c.kind === 'credito' && c.hits >= BLOWS)) return null;
   if (b.x < -300) release(w);
-  if (!m.way || far(b, m.way) < 9) { const l = [0, 1, 2, 3, 4].map((i) => crossroad(b, 40, w.time * 13 + i * 7 + b.x)); m.way = c.kind === 'credito' && c.hits ? l.sort((p, q) => far(q, me) - far(p, me))[0]! : l[0]!; }
+  if (!m.way || far(b, m.way) < 9) { const l = [0, 1, 2, 3, 4].map((i) => crossroad(w, b, 40, w.time * 13 + i * 7 + b.x)); m.way = c.kind === 'credito' && c.hits ? l.sort((p, q) => far(q, me) - far(p, me))[0]! : l[0]!; }
   m.stuck = w.mark.speed < 1 ? m.stuck + dt : 0; if (m.stuck > 9 && far(b, me) > 30) release(w);
   const k = chaseControls(w, m.nav, w.mark, { ...b, ...(m.way ?? { x: b.x, z: b.z }), vx: 0, vz: 0 }, false, dt); return m.touch < 0.5 && c.kind === 'funebre' ? { ...k, gas: k.gas * 0.4 } : k;
 }

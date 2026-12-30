@@ -50,7 +50,7 @@ export function createCarView(A: Assets, M: Mats) {
     for (const y of [0.81, 1.21]) add(cy(0.02, 1.16), iron, 2.13, y, 0, PI / 2); for (const z of [-0.67, 0.67]) { for (const d of [-0.1, 0.1]) { add(cy(0.009, 0.24, 6), iron, 2.13, 1.01, z + d); add(cy(0.009, 0.24, 6), iron, 2.13, 1.01 + d, z, PI / 2); } }
     add(cy(0.032, 1.3), iron, 2.27, 1.03, 0, PI / 2); for (const z of [-0.5, 0.5]) { add(cy(0.03, 0.42), iron, 2.27, 0.84, z); add(cy(0.024, 0.22), iron, 2.18, 1.03, z, 0, PI / 2); } for (const z of [-0.24, 0.24]) { add(cy(0.095, 0.09, 24), iron, 2.3, 1.15, z, 0, PI / 2); add(cy(0.082, 0.012, 24), spot, 2.347, 1.15, z, 0, PI / 2); } }
   // luci: freni sempre, fari solo di notte
-  const head = new THREE.SpotLight(0xffd9a0, 0, 75, 0.5, 0.6, 1.5); head.position.set(2.5, 1.12, 0); head.target.position.set(16, 0.1, 0); head.castShadow = true; head.shadow.mapSize.set(1024, 1024); head.shadow.bias = -0.002; head.shadow.camera.layers.enable(1); g.add(head, head.target);
+  const head = new THREE.SpotLight(0xffd9a0, 0, 75, 0.5, 0.6, 1.5); head.position.set(2.5, 1.12, 0); head.target.position.set(16, 0.1, 0); head.castShadow = true; head.shadow.mapSize.set(1024, 1024); head.shadow.bias = -0.002; head.shadow.camera.layers.enable(1); head.shadow.camera.layers.enable(2); g.add(head, head.target);
   const tail = new THREE.PointLight(0xff1a08, 0, 7, 2); tail.position.set(-3.5, 0.9, 0); g.add(tail);
   // i pezzi fermi si fondono per materiale: da un centinaio di disegni a una dozzina
   g.remove(cargo); // la cassa si stacca: non si fonde con la carrozzeria

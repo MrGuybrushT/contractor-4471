@@ -14,8 +14,6 @@ export interface Body {
   invMass: number; invInertia: number;
   /** Quota della cima: chi sta più in alto passa sopra. */
   top: number;
-  /** Rampa: la cima sale da 0 a `top` lungo l'asse locale x. */
-  ramp?: boolean;
 }
 
 export interface Contact { nx: number; nz: number; depth: number; px: number; pz: number }

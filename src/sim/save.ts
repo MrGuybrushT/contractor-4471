@@ -7,9 +7,11 @@ import { DECOR } from './den';
 import { EXTRA_LIST, GEAR_LIST, TOP_GRADE } from './parts';
 import { KINDS, stow } from './missions';
 import { createRaid } from './raid';
+import { PLANS } from './plan';
 import { setHome, washFull, washPrice } from './trade';
 import type { Job } from './job';
 import { createWorld, type World } from './world';
+import { contact } from './body';
 
 /** Versione del formato. Si alza solo quando i salvataggi vecchi non hanno più senso: vengono rifiutati con un messaggio, mai cancellati. */
 export const FORMAT = 2;
@@ -19,6 +21,7 @@ const KEPT = ['cash', 'have', 'mounted', 'runs', 'escapes', 'caught', 'best', 'm
 /** Un quartiere con tutto quello che ci si è lasciato. */
 export interface Local {
   gioco: 'contractor-4471'; format: number; seed: number; time: number; driving: 'hero' | 'heap';
+  /** Versione della pianta su cui sono scritte le posizioni, vedi `plan.ts`. Manca nei quartieri a scacchiera. */ pianta?: number;
   hero: Place; heap: Place; job: Pick<Job, (typeof KEPT)[number]>;
   /** Solo ciò che non è più al posto suo: indice e nuova posizione. */
   loose: [number, ...Place][]; lamps: [number, number][]; props: [number, number, number, number, [number, number, number, number]][];
@@ -37,7 +40,7 @@ export function canSave(w: World): boolean { return w.job.phase !== 'fuga' && !w
 export function save(w: World): Save {
   const o = original(w.seed), oj = junk(o), moved = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z) > 0.05;
   return {
-    gioco: 'contractor-4471', format: FORMAT, seed: w.seed, time: round(w.time), driving: w.car === w.hero ? 'hero' : 'heap', hero: place(w.hero), heap: place(w.heap),
+    gioco: 'contractor-4471', format: FORMAT, seed: w.seed, ...(w.city.plan ? { pianta: w.city.plan.version } : {}), time: round(w.time), driving: w.car === w.hero ? 'hero' : 'heap', hero: place(w.hero), heap: place(w.heap),
     job: structuredClone(Object.fromEntries(KEPT.map((k) => [k, w.job[k]]))) as Save['job'],
     loose: junk(w).flatMap((b, i) => (moved(b, oj[i]!) || Math.abs(b.yaw - oj[i]!.yaw) > 0.01 ? [[i, round(b.x), round(b.z), round(b.yaw)] as [number, ...Place]] : [])),
     lamps: w.city.lamps.flatMap((l, i) => (l.fall ? [[i, round(l.dir)] as [number, number]] : [])),
@@ -58,6 +61,7 @@ export function parse(text: string, alone = true): Save | string {
   const model = original(s.seed), blank = { ...save(model) } as unknown as Record<string, unknown>, job = s.job as Record<string, unknown> | undefined;
   // i campi aggiunti dopo prendono il valore di una partita nuova; quelli presenti devono avere il tipo giusto
   const old = !!job && job.books === undefined; s.job = { ...(blank.job as object), ...job }; const places = [s.hero, s.heap].every((p) => Array.isArray(p) && p.length === 3 && p.every(num));
+  const moved = resettle(s, model);
   const mail = (l: unknown) => Array.isArray(l) && l.every((m) => m && typeof m.from === 'string' && typeof m.text === 'string' && num(m.at)), rows = (l: unknown, n: number, count: number) => Array.isArray(l) && l.every((r) => Array.isArray(r) && r.length === n && r.flat().every(num) && r[0] >= 0 && r[0] < count);
   const n = model.job.stops.length, order = (o: unknown): boolean => { const q = o as Record<string, unknown> | null; return !!q && [q.from, q.to].every((i) => num(i) && Number.isInteger(i) && i >= 0 && i < n) && num(q.pay) && num(q.limit) && typeof q.cargo === 'string' && typeof q.house === 'boolean' && (q.kind === undefined || (KINDS as readonly unknown[]).includes(q.kind)); };
   const bidder = (b: unknown): boolean => { const q = b as Record<string, unknown> | null; return !!q && num(q.pay) && num(q.to) && Number.isInteger(q.to) && (q.to as number) >= 0 && (q.to as number) < n; };
@@ -73,7 +77,14 @@ export function parse(text: string, alone = true): Save | string {
   // prima di `books` c'era un autolavaggio in ogni quartiere: dove ora c'è altro cambia insegna, dove non c'è più niente si riprendono i soldi
   if (alone) for (const l of [q, ...Object.values(rest).map((v) => (v as Local).job)]) if (l.wash && !business(l)) { q.account += washPrice(l) + Math.floor(l.till); l.wash = false; l.till = 0; }
   if (old && q.wash && q.city && business(q)) q.post.push({ from: 'Agenzia Buonanima', text: `Il suo autolavaggio ha cambiato attività: adesso è ${business(q) === 'pizzo' ? 'Pony Pizzo' : 'Ricambi «recuperati»'}. Stesso proprietario, stessa cassa. Clienti diversi, per fortuna.`, at: (s.time as number) + 4 });
+  if (moved) q.post.push({ from: 'Comune, ufficio Urbanistica', text: 'Nella notte il quartiere è stato riqualificato. Le strade sono altre. La Sua auto è all’ingresso, i Suoi soldi dove li ha lasciati. Non ringrazi.', at: (s.time as number) + 3 });
   return s as unknown as Save;
+}
+/** Una partita lasciata sulla pianta di prima: si tiene tutto tranne le posizioni, che adesso cadrebbero dentro un muro. */
+function resettle(s: Record<string, unknown>, model: World): boolean {
+  const p = PLANS[s.seed as number]; if (!p || s.pianta === p.version) return false; const entry = model.city.entry!;
+  const at = (l: unknown, x: number): Place => (Array.isArray(l) && l[0] < -300 ? [-400, -400, 0] : [entry.x + x, entry.z, 0]), hero = s.driving === 'hero';
+  Object.assign(s, { pianta: p.version, loose: [], lamps: [], props: [], hero: at(s.hero, hero ? 9 : 18), heap: at(s.heap, hero ? 18 : 9) }); (s.job as Record<string, unknown>).hole = null; return true;
 }
 
 /** Riporta il mondo a una partita salvata, o all'inizio senza `s`. Gli oggetti restano gli stessi: chi li disegna non se ne accorge. */
@@ -93,5 +104,12 @@ export function restore(w: World, s: Save | null): void {
   // oltre il primo quartiere il fuoristrada non c'è: resta fuori dal mondo, e fuori dai conti
   // a meno che non lo si sia rubato di nuovo
   if (w.job.city && w.car !== w.hero) stow(w, w.hero); if (w.job.city && w.car === w.hero && w.job.ride === 'fuori') stow(w, w.heap);
+  for (const c of [w.hero, w.heap]) if (s) free(w, c);
   refit(w);
+}
+
+/** Il quartiere può aver messo un muro dove si era parcheggiato: l'auto si sposta nel posto libero più vicino. */
+function free(w: World, { body: b }: Car): void {
+  const solid = w.city.statics.filter((t) => t.top > 0), stuck = () => solid.some((t) => (contact(b, t)?.depth ?? 0) > 0.25); if (b.x < -300 || !stuck()) return;
+  const { x, z } = b; for (let r = 1; r < 24; r += 0.75) for (let i = 0; i < 16; i++) { b.x = x + Math.cos((i / 8) * Math.PI) * r; b.z = z + Math.sin((i / 8) * Math.PI) * r; if (!stuck()) return; } b.x = x; b.z = z;
 }

@@ -6,7 +6,6 @@ import { Menu } from './ui/menu';
 import { loadSettings, saveSettings } from './settings';
 import { createWorld, rescue, STEP, stepWorld } from './sim/world';
 import { damp, lerp, wrap } from './sim/math';
-import { SIZE_X, SIZE_Z } from './sim/city';
 import { loadAssets } from './render/assets';
 import { createMaterials } from './render/materials';
 import { createCityView } from './render/cityView';
@@ -26,6 +25,7 @@ import { Recorder } from './ui/recorder';
 import { version } from '../package.json';
 import { stepCrank, level } from './sim/job';
 import { IDLE, type Car } from './sim/car';
+import { lookOf } from './render/look';
 import { createAtmosphere } from './render/atmosphere';
 import { createEffects } from './render/effects';
 import { createPipeline, QUALITY } from './render/pipeline';
@@ -55,8 +55,8 @@ async function main(): Promise<void> {
   });
   const assets = await loadAssets((p) => { go.textContent = `Scarico… ${Math.round(p * 100)}%`; });
   go.textContent = 'Tiro su i palazzi…'; await new Promise((ok) => setTimeout(ok, 30));
-  const mats = createMaterials(assets.tex, world.city.bites, { x: -22, z: -22, w: SIZE_X + 44, d: SIZE_Z + 44 });
-  const city = createCityView(scene, world, assets, mats, { reflection: null }), air = createAtmosphere(scene, renderer, assets.sky, city.night.lamps), hero = createCarView(assets, mats), fx = createEffects(scene, world);
+  const mood0 = lookOf(world.city.look), mats = createMaterials(assets.tex, world.city.bites, { x: -22, z: -22, w: world.city.size.x + 44, d: world.city.size.z + 44 }, mood0);
+  const city = createCityView(scene, world, assets, mats, { reflection: null }), air = createAtmosphere(scene, renderer, assets.sky, city.night.lamps, world.city.size, mood0), hero = createCarView(assets, mats), fx = createEffects(scene, world);
   const heap = createSedanView(assets, mats, [0.34, 0.27, 0.16], 0.4, false, true), chaser = createSedanView(assets, mats, boss(world.job).paint, 1.7, true, false, boss(world.job).badge, boss(world.job) === FENCES[2]), places = createPlacesView(scene, world, mats, assets), gauges = createGauges(mats), handset = createPhoneView(mats, phone.el);
   // le comparse dei contratti: il debitore, il cliente delle Pompe Funebri, i parenti. Quando non servono stanno fuori dal quartiere
   // nel primo quartiere la prima comparsa è l'auto dei fratelli Sbrega: la stessa che si ritroverà nel terzo

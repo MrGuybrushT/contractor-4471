@@ -17,6 +17,7 @@ import { boss } from '../sim/fence';
 import { FALL } from '../sim/prologue';
 import { FITTING } from '../sim/shop';
 import { NX, NZ, PITCH_X, PITCH_Z, ROAD } from '../sim/city';
+import { along } from '../sim/plan';
 import type { Assets } from './assets';
 
 const BOARD = (x, W, H) => { x.fillStyle = '#c9b48a'; x.fillRect(0, 0, W, H); x.textAlign = 'center'; x.fillStyle = '#7a1e12'; fit(x, 'INES · RICAMBI', '"Saira Stencil One"', W, H * 0.5, H * 0.52); x.fillStyle = '#2b241c'; fit(x, 'bussare forte, aspettarsi poco', '"Caveat Brush"', W * 0.9, H * 0.27, H * 0.86); grime(x, W, H, 0.7); };
@@ -68,7 +69,7 @@ export function createPlacesView(scene: THREE.Scene, w: World, M: Mats, A: Asset
   // cassette di chi spedisce e riceve; un lume solo, acceso dove si deve andare
   const beacon = M.flat(0xffc04a, 0.4, 0, { emissive: 0xffa21a, emissiveIntensity: 0 }), bulb = put(new THREE.SphereGeometry(0.11, 14, 10), beacon, 0, 0, 0, 0, 0, 0, scene);
   for (const s of stops) {
-    const b = new THREE.Group(), t = signTexture(1.7, 0.42, SHOPS[s.sign], 260); b.position.set(s.x, 0.15, s.z); scene.add(b); still.push(b);
+    const b = new THREE.Group(), t = signTexture(1.7, 0.42, SHOPS[s.sign], 260); b.position.set(s.x, 0.15, s.z); b.rotation.y = s.yaw; scene.add(b); still.push(b);
     put(new THREE.BoxGeometry(0.78, 1.15, 0.38), M.iron, 0, 0.62, 0, 0, 0, 0, b); put(new THREE.BoxGeometry(0.62, 0.34, 0.03), green, 0, 0.9, -0.21, 0, 0, 0, b); put(new THREE.BoxGeometry(0.46, 0.04, 0.03), black, 0, 0.98, -0.24, 0, 0, 0, b); put(new THREE.BoxGeometry(0.62, 0.38, 0.03), green, 0, 0.42, -0.21, 0, 0, 0, b);
     for (const x of [-0.6, 0.6]) put(new THREE.CylinderGeometry(0.03, 0.03, 2.1, 8), rust, x, 1.05, 0.12, 0, 0, 0, b); put(new THREE.BoxGeometry(1.76, 0.48, 0.04), rust, 0, 1.85, 0.04, 0, 0, 0, b); put(new THREE.PlaneGeometry(1.7, 0.42), new THREE.MeshStandardNodeMaterial({ map: t, roughness: 0.6 }), 0, 1.85, -0.03, 0, Math.PI, 0, b);
   }
@@ -76,7 +77,7 @@ export function createPlacesView(scene: THREE.Scene, w: World, M: Mats, A: Asset
   const shed = new THREE.Group(), { garage, exit, entry } = w.city, S = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => put(geo, m, x, y, z, rx, ry, rz, shed), sb = (a, b, c, m, x, y, z, rx = 0, ry = 0, rz = 0) => S(box(a, b, c), m, x, y, z, rx, ry, rz); shed.position.set(garage.x, 0.15, garage.z); scene.add(shed); still.push(shed);
   for (const x of [-3.1, 3.1]) { sb(0.16, 3.3, 8.6, M.iron, x, 1.65, 4.5); for (const z of [0.3, 3, 5.8, 8.5]) sb(0.12, 3.4, 0.12, rust, x * 0.965, 1.7, z); }
   sb(6.36, 3.3, 0.16, M.iron, 0, 1.65, 8.8); sb(6.9, 0.07, 9.4, M.iron, 0, 3.52, 4.4, 0.03); for (const z of [2, 5, 7.8]) sb(6.1, 0.14, 0.1, rust, 0, 3.28, z); sb(6.36, 0.62, 0.2, M.iron, 0, 3.05, 0.2);
-  { const t = signTexture(5.2, 0.95, BIELLE, 220); S(new THREE.PlaneGeometry(5.2, 0.95), new THREE.MeshStandardNodeMaterial({ map: t, roughness: 0.6 }), 0, 3.62, -0.02, 0, Math.PI); S(new THREE.BoxGeometry(5.3, 1.05, 0.08), rust, 0, 3.62, 0.04); }
+  { const t = signTexture(5.2, 0.95, BIELLE, 220); S(new THREE.PlaneGeometry(5.2, 0.95), new THREE.MeshStandardNodeMaterial({ map: t, roughness: 0.6 }), 0, 3.72, -0.52, 0, Math.PI); S(new THREE.BoxGeometry(5.3, 1.05, 0.08), rust, 0, 3.72, -0.46); }
   sb(6.0, 0.06, 8.3, M.concrete, 0, 0.0, 4.55); for (const x of [-1.15, 1.15]) S(new THREE.BoxGeometry(0.12, 0.05, 5.4), paint, x, 0.055, 4.4);
   // banco e finestrella sul fianco destro: la Dottoressa opera da dietro un vetro, come tutti quelli che hanno visto troppo
   sb(0.5, 0.9, 1.9, M.concrete, 2.72, 0.45, 4.2); S(new THREE.BoxGeometry(0.05, 0.95, 1.7), den, 2.98, 1.5, 4.2); for (let i = 0; i < 6; i++) S(new THREE.CylinderGeometry(0.012, 0.012, 0.95, 6), rust, 2.78, 1.5, 3.5 + i * 0.28); const doctor = new THREE.Group(); doctor.position.set(2.92, 1.52, 4.25); shed.add(doctor); for (const z of [-0.045, 0.045]) put(new THREE.SphereGeometry(0.017, 10, 8), eyes, 0, 0, z, 0, 0, 0, doctor); put(new THREE.TorusGeometry(0.07, 0.014, 8, 20), steel, 0, 0.13, 0, 0, Math.PI / 2, 0, doctor);
@@ -109,7 +110,8 @@ export function createPlacesView(scene: THREE.Scene, w: World, M: Mats, A: Asset
 
   // ---------- targhe delle vie: una per incrocio, due nomi
   { const plates = new Map(), poles = [], plate = (name, x, z, ry) => { if (!plates.has(name)) plates.set(name, []); for (const e of [0, Math.PI]) { const q = new THREE.PlaneGeometry(1.5, 0.3); q.translate(0, 0, 0.022); q.rotateY(ry + e); q.translate(x, 2.75 + (ry ? 0.34 : 0), z); plates.get(name).push(q); } const c = new THREE.BoxGeometry(1.52, 0.32, 0.03); c.rotateY(ry); c.translate(x, 2.75 + (ry ? 0.34 : 0), z); poles.push(c); };
-    for (let i = 0; i <= NX; i++) for (let j = 0; j <= NZ; j++) { const sx = i === NX ? -1 : 1, sz = j === NZ ? -1 : 1, x = i * PITCH_X + sx * (ROAD + 0.55), z = j * PITCH_Z + sz * (ROAD + 0.55), p = new THREE.CylinderGeometry(0.03, 0.03, 3.2, 8); p.translate(x, 1.7, z); poles.push(p); plate(w.city.streets.ew[j], x + sx * 0.78, z, 0); plate(w.city.streets.ns[i], x, z + sz * 0.78, Math.PI / 2); }
+    if (w.city.plan) for (const o of along(w.city.plan, 58, 15)) { const x = o.x + Math.sin(o.yaw) * (ROAD + 0.55), z = o.z + Math.cos(o.yaw) * (ROAD + 0.55), p = new THREE.CylinderGeometry(0.03, 0.03, 3.2, 8); if (!o.street.name) continue; p.translate(x, 1.7, z); poles.push(p); plate(o.street.name, x + Math.cos(o.yaw) * 0.78, z - Math.sin(o.yaw) * 0.78, o.yaw); }
+    else for (let i = 0; i <= NX; i++) for (let j = 0; j <= NZ; j++) { const sx = i === NX ? -1 : 1, sz = j === NZ ? -1 : 1, x = i * PITCH_X + sx * (ROAD + 0.55), z = j * PITCH_Z + sz * (ROAD + 0.55), p = new THREE.CylinderGeometry(0.03, 0.03, 3.2, 8); p.translate(x, 1.7, z); poles.push(p); plate(w.city.streets.ew[j], x + sx * 0.78, z, 0); plate(w.city.streets.ns[i], x, z + sz * 0.78, Math.PI / 2); }
     for (const [name, l] of plates) { const o = new THREE.Mesh(mergeGeometries(l), new THREE.MeshStandardNodeMaterial({ map: signTexture(1.5, 0.3, VIA(name), 220), roughness: 0.55 })); o.receiveShadow = true; scene.add(o); } const o = new THREE.Mesh(mergeGeometries(poles), rust); o.castShadow = true; scene.add(o); }
 
   // ---------- carcasse da smontare: uno straccio rosso su un'asta

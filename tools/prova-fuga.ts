@@ -12,7 +12,7 @@ for (const [name, gas, react, top] of [['nonno', 0.55, 40, 16], ['distratto', 0.
     const w = createWorld(seedOf(CITY)), j = w.job, a = j.places.attilio; j.city = CITY; j.heists = CITY || !HEISTS ? HEISTS : HEISTS - 1; if (HEISTS) j.runs = true;
     if (CAR !== 'fuoristrada') { j.runs = j.boom = true; j.mounted.batteria = j.mounted.carburatore = true; const [m, g, t] = [...CAR].map(Number); j.grades.motore = m!; j.grades.gomme = g!; j.extras.turbo = !!t; swap(w); refit(w); Object.assign(w.hero.body, { x: -300, z: -300 }); }
     Object.assign(w.car.body, { x: a.x, z: a.z + 5, yaw: k % 2 ? 0 : Math.PI }); if (nearby(w) !== 'attilio') { ok = 'NON VICINO'; continue; }
-    ok = `gradino ${level(j)}, ${ready(j) ? 'pronto' : 'non pronto'}`; choose(w, 'ruba'); const nav = createNav(w); nav.top = top; let i = k * 7 + 3, n = 0; const node = () => ({ ...w.chaser.body, x: ((i * 13) % (NX + 1)) * PITCH_X, z: ((i * 7) % (NZ + 1)) * PITCH_Z, vx: 0, vz: 0 });
+    ok = `gradino ${level(j)}, ${ready(j) ? 'pronto' : 'non pronto'}`; choose(w, 'ruba'); const nav = createNav(w); nav.top = top; let i = k * 7 + 3, n = 0; const node = () => ({ ...w.chaser.body, ...(w.city.plan ? (([x, z]) => ({ x, z }))(w.city.plan.nodes[(i * 7) % w.city.plan.nodes.length]!) : { x: ((i * 13) % (NX + 1)) * PITCH_X, z: ((i * 7) % (NZ + 1)) * PITCH_Z }), vx: 0, vz: 0 });
     let c = { steer: 0, gas: 0, brake: 0, handbrake: false }, t = 0;
     for (; t < 100 && j.phase === 'fuga'; t += D) {
       const g = node(); if (Math.hypot(g.x - w.car.body.x, g.z - w.car.body.z) < 14 || (n > 0 && t % 9 < D)) i++;

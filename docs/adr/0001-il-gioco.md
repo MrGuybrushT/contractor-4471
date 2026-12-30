@@ -54,7 +54,7 @@ I numeri stanno in `src/sim/trade.ts` e `src/sim/parts.ts`.
 | Garage | $500 dal conto. I contanti lasciati lì non li ruba nessuno, entro un limite, e dormendo si segna un momento a cui tornare. Il salvataggio automatico resta attivo ovunque |
 | Limite in garage | Metà del prezzo del varco del quartiere; una volta e mezza con la cassaforte. Primo quartiere $2.500 e $7.500, secondo $20.000 e $60.000. Riguarda solo ciò che si lascia lì, mai i contanti addosso né il conto |
 | Autolavaggio | $800 dal conto. Incassa $100 al minuto fino a $800, poi aspetta. Si ritira passandoci. Chi lo attraversa esce fosforescente per un minuto: è solo un effetto, chi insegue non ne tiene conto |
-| Attività | Una diversa per quartiere, sempre in piazza. Lavorano mentre si gioca, anche dove non si è. Dettagli sotto |
+| Attività | Una diversa per quartiere, sempre accanto a Ines nell'area di servizio. Lavorano mentre si gioca, anche dove non si è. Dettagli sotto |
 | Varchi | $5.000 dal primo quartiere, $40.000 dal secondo. Gli altri sono in ADR-0005 |
 | Secondo quartiere | Paghe, refurtiva e attività valgono 6 volte quelle del primo. I pezzi costano uguale |
 

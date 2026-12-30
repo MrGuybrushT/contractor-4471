@@ -1,40 +1,41 @@
 import { contact, toLocal, type Body } from './body';
 import type { Car, Controls } from './car';
-import { SIZE_X, SIZE_Z, WALL } from './city';
+import { WALL } from './city';
 import { clamp, wrap } from './math';
 import type { World } from './world';
 
 /** Griglia di caselle percorribili: serve a chi guida senza vedere la strada, cioè agli inseguitori. */
-const CELL = 2, OX = -WALL, OZ = -WALL, W = Math.ceil((SIZE_X + 2 * WALL) / CELL), H = Math.ceil((SIZE_Z + 2 * WALL) / CELL), N = W * H;
-const col = (x: number) => clamp(Math.floor((x - OX) / CELL), 0, W - 1), row = (z: number) => clamp(Math.floor((z - OZ) / CELL), 0, H - 1);
-const cx = (k: number) => OX + ((k % W) + 0.5) * CELL, cz = (k: number) => OZ + (Math.floor(k / W) + 0.5) * CELL;
+const CELL = 2, OX = -WALL, OZ = -WALL;
+export interface Grid { W: number; H: number }
+const col = ({ W }: Grid, x: number) => clamp(Math.floor((x - OX) / CELL), 0, W - 1), row = ({ H }: Grid, z: number) => clamp(Math.floor((z - OZ) / CELL), 0, H - 1);
+const cx = ({ W }: Grid, k: number) => OX + ((k % W) + 0.5) * CELL, cz = ({ W }: Grid, k: number) => OZ + (Math.floor(k / W) + 0.5) * CELL;
 const AROUND: [number, number, number][] = [[1, 0, 2], [-1, 0, 2], [0, 1, 2], [0, -1, 2], [1, 1, 3], [1, -1, 3], [-1, 1, 3], [-1, -1, 3]];
 
-export interface Nav { fixed: Uint8Array; cost: Uint8Array; field: Uint16Array; next: number; stuck: number; back: number; side: number;
+export interface Nav extends Grid { fixed: Uint8Array; cost: Uint8Array; field: Uint16Array; next: number; stuck: number; back: number; side: number;
   /** Velocità di crociera massima. */
   top: number }
 
-function mark(grid: Uint8Array, b: Body, pad: number, v: number): void {
+function mark(g: Grid, grid: Uint8Array, b: Body, pad: number, v: number): void {
   const e = b.radius ?? Math.hypot(b.hl, b.hw);
-  for (let j = row(b.z - e - pad); j <= row(b.z + e + pad); j++) for (let i = col(b.x - e - pad); i <= col(b.x + e + pad); i++) {
-    const k = j * W + i, [l, t] = toLocal(b, cx(k), cz(k)), d = b.radius !== undefined ? Math.hypot(l, t) - b.radius : Math.hypot(Math.max(0, Math.abs(l) - b.hl), Math.max(0, Math.abs(t) - b.hw));
+  for (let j = row(g, b.z - e - pad); j <= row(g, b.z + e + pad); j++) for (let i = col(g, b.x - e - pad); i <= col(g, b.x + e + pad); i++) {
+    const k = j * g.W + i, [l, t] = toLocal(b, cx(g, k), cz(g, k)), d = b.radius !== undefined ? Math.hypot(l, t) - b.radius : Math.hypot(Math.max(0, Math.abs(l) - b.hl), Math.max(0, Math.abs(t) - b.hw));
     if (d < pad && grid[k]! < v) grid[k] = v;
   }
 }
 const WALLED = 255;
 export function createNav(w: World): Nav {
-  const fixed = new Uint8Array(N).fill(1);
+  const W = Math.ceil((w.city.size.x + 2 * WALL) / CELL), H = Math.ceil((w.city.size.z + 2 * WALL) / CELL), N = W * H, g = { W, H }, fixed = new Uint8Array(N).fill(1);
   // una porta aperta sta sotto terra: non ferma nessuno
-  const solid = w.city.statics.filter((s) => s.top > 0); for (const s of solid) mark(fixed, s, 2.6, 4); for (const s of solid) mark(fixed, s, 1.15, WALLED);
-  return { fixed, cost: fixed.slice(), field: new Uint16Array(N), next: 0, stuck: 0, back: 0, side: 1, top: 23 };
+  const solid = w.city.statics.filter((s) => s.top > 0); for (const s of solid) mark(g, fixed, s, 2.6, 4); for (const s of solid) mark(g, fixed, s, 1.15, WALLED);
+  return { W, H, fixed, cost: fixed.slice(), field: new Uint16Array(N), next: 0, stuck: 0, back: 0, side: 1, top: 23 };
 }
 
 const FAR = 65535, buckets: number[][] = [];
 /** Distanza di ogni casella dal bersaglio (Dijkstra a secchi: poche migliaia di caselle, meno di un millisecondo). */
 function flood(n: Nav, w: World, x: number, z: number, skip: Body[]): void {
-  n.cost.set(n.fixed);
-  for (const b of w.loose) if (!skip.includes(b)) { mark(n.cost, b, 2.4, 3); mark(n.cost, b, 1.0, 40); }
-  n.field.fill(FAR); const s = row(z) * W + col(x); n.field[s] = 0; buckets.length = 0; buckets[0] = [s];
+  const { W, H } = n; n.cost.set(n.fixed);
+  for (const b of w.loose) if (!skip.includes(b)) { mark(n, n.cost, b, 2.4, 3); mark(n, n.cost, b, 1.0, 40); }
+  n.field.fill(FAR); const s = row(n, z) * W + col(n, x); n.field[s] = 0; buckets.length = 0; buckets[0] = [s];
   for (let d = 0; d < buckets.length; d++) for (const k of buckets[d] ?? []) {
     if (n.field[k] !== d) continue;
     const i = k % W, j = (k - i) / W;
@@ -52,19 +53,19 @@ export function sees(w: World, ax: number, az: number, bx: number, bz: number): 
   return true;
 }
 function open(n: Nav, ax: number, az: number, bx: number, bz: number): boolean {
-  const s = Math.ceil(Math.hypot(bx - ax, bz - az)); for (let i = 1; i <= s; i++) if (n.cost[row(az + ((bz - az) * i) / s) * W + col(ax + ((bx - ax) * i) / s)]! >= 40) return false; return true;
+  const s = Math.ceil(Math.hypot(bx - ax, bz - az)); for (let i = 1; i <= s; i++) if (n.cost[row(n, az + ((bz - az) * i) / s) * n.W + col(n, ax + ((bx - ax) * i) / s)]! >= 40) return false; return true;
 }
 
 /** Guida un'auto verso un bersaglio con gli stessi comandi del giocatore: niente binari, può sbagliare anche lui. */
 export function chaseControls(w: World, n: Nav, me: Car, target: Body, ram: boolean, dt: number): Controls {
-  const b = me.body, d = Math.hypot(target.x - b.x, target.z - b.z), lead = ram ? Math.min(0.9, d / 24) : 0, tx = target.x + target.vx * lead, tz = target.z + target.vz * lead;
+  const { W, H } = n, b = me.body, d = Math.hypot(target.x - b.x, target.z - b.z), lead = ram ? Math.min(0.9, d / 24) : 0, tx = target.x + target.vx * lead, tz = target.z + target.vz * lead;
   if ((n.next -= dt) <= 0) { n.next = 0.35; flood(n, w, target.x, target.z, [b, target]); }
   let ax = tx, az = tz, bend = 0;
   if (!(d < 40 && open(n, b.x, b.z, tx, tz))) {
-    let k = row(b.z) * W + col(b.x), ok = -1; const steps = 5 + Math.round(me.speed * 0.45), path: number[] = [];
+    let k = row(n, b.z) * W + col(n, b.x), ok = -1; const steps = 5 + Math.round(me.speed * 0.45), path: number[] = [];
     for (let s = 0; s < steps + 7; s++) { let best = k; const i = k % W, j = (k - i) / W; for (const [di, dj] of AROUND) { const a = i + di, c = j + dj; if (a < 0 || c < 0 || a >= W || c >= H) continue; const q = c * W + a; if (n.field[q]! < n.field[best]! || (best === k && n.field[k] === FAR && n.field[q]! < FAR)) best = q; } if (best === k) break; k = best; path.push(k); }
-    for (let s = 0; s < Math.min(steps, path.length); s++) if (s < 2 || open(n, b.x, b.z, cx(path[s]!), cz(path[s]!))) ok = s;
-    if (ok >= 0) { ax = cx(path[ok]!); az = cz(path[ok]!); const z = path.at(-1)!, h0 = Math.atan2(-(az - b.z), ax - b.x), h1 = Math.atan2(-(cz(z) - az), cx(z) - ax); if (Math.hypot(cx(z) - ax, cz(z) - az) > 3) bend = Math.abs(wrap(h1 - h0)); }
+    for (let s = 0; s < Math.min(steps, path.length); s++) if (s < 2 || open(n, b.x, b.z, cx(n, path[s]!), cz(n, path[s]!))) ok = s;
+    if (ok >= 0) { ax = cx(n, path[ok]!); az = cz(n, path[ok]!); const z = path.at(-1)!, h0 = Math.atan2(-(az - b.z), ax - b.x), h1 = Math.atan2(-(cz(n, z) - az), cx(n, z) - ax); if (Math.hypot(cx(n, z) - ax, cz(n, z) - az) > 3) bend = Math.abs(wrap(h1 - h0)); }
   }
   const turn = wrap(Math.atan2(-(az - b.z), ax - b.x) - b.yaw), v = me.speed;
   // piantato: retromarcia sterzando dall'altra parte

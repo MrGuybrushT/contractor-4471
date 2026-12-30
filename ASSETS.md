@@ -11,6 +11,7 @@ Nessun modello, suono o immagine proviene da altri giochi o riproduce veicoli e 
 | `public/a/m/`, `public/a/t/`, `public/a/h/` | Poly Haven, ricompressi e alleggeriti; il cielo è ricolorato | CC0 |
 | `public/a/facciate_d.webp`, `public/a/facciate_n.webp` | Immagini dei moduli di facciata Poly Haven | CC0 |
 | `public/a/fuoristrada.glb`, `public/a/berlina.glb` | Daniel Zhabotinsky, dettagli sotto | CC BY 4.0 |
+| `tools/pianta/dati/`, `src/data/quartieri/` | OpenStreetMap, dettagli sotto | ODbL 1.0 |
 | `public/a/fonts/` | Caratteri elencati sotto, testo della licenza in `OFL.txt` | SIL OFL 1.1 |
 
 I suoni sono sintetizzati dal codice.
@@ -33,6 +34,19 @@ repository [daranjacquet/open-road](https://github.com/daranjacquet/open-road) e
 | --- | --- | --- |
 | Fuoristrada, auto principale | [Bokaroo '67](https://sketchfab.com/3d-models/bokaroo-67-low-poly-model-22015d1863d6455aa31cfd738b972c50) | Fregi e targhe rimossi, materiali rifatti |
 | Carcasse e due berline guidabili | [Thunderbolt '96](https://sketchfab.com/3d-models/thunderbolt-96-low-poly-model-25a4ff2002834ec1b4441c57ecd7ca9f) | Ricorda un'auto reale: usarla solo deformata e senza alettone, cofano, paraurti anteriore e fari. Le due guidabili hanno un muso proprio, saldato con tubi e faretti spaiati |
+
+## Piante di quartieri
+
+© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licenza [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/),
+scaricate dalla distribuzione [Overture Maps](https://docs.overturemaps.org/attribution/) 2026-12-16.0 tenendo solo gli elementi che provengono da OpenStreetMap.
+
+| File | Contenuto | Modifiche |
+| --- | --- | --- |
+| `tools/pianta/dati/bovisa.json` | Strade, binari ed edifici della Bovisa, Milano | Solo ritaglio della zona |
+| `src/data/quartieri/bovisa.json` | Pianta del terzo quartiere | Ruotata, rimpicciolita e semplificata da `tools/pianta/costruisci.py`; nomi delle vie inventati |
+
+Entrambi i file sono una banca dati derivata e restano sotto ODbL: chi li modifica e li distribuisce deve usare la stessa licenza e
+mantenere l'attribuzione. Il codice che li legge resta sotto AGPL-3.0.
 
 ## Caratteri
 

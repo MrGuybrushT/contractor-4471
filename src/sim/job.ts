@@ -75,16 +75,28 @@ export const ready = (j: Job): boolean => j.grades.motore + j.grades.gomme + (j.
 
 export function createJob(w: World): Job {
   const lot = (i: number, j: number): [number, number] => [i * PITCH_X + WALL, j * PITCH_Z + WALL];
+  if (w.city.plan) return placed(w);
   const by = (k: string): [number, number] => { const l = w.city.lots.find((q) => q.kind === k)!; return [l.x0, l.z0]; }, [px, pz] = by('piazza'), [dx, dz] = by('deposito'), [mx, mz] = ((l) => [l.x0, l.z0])(w.city.lots.filter((q) => q.kind === 'macerie').sort((a, b) => a.x0 - b.x0 || b.z0 - a.z0)[0]!) as [number, number];
-  // Ines in piazza, sul bordo della strada; Attilio davanti al deposito; il rottame tra le macerie
-  const ines = freeSpot(w, px + 12, pz + 3, 0, 1.6, 1.4), stall = box(ines.x, ines.z, 1.5, 1.1, 0, 2.7); w.city.statics.push(stall); w.add(stall);
-  const attilio = freeSpot(w, dx + BLOCK_X / 2 + 3, dz + BLOCK_Z - 5, Math.PI, 2.1, 0.9), heap = freeSpot(w, mx + 27, mz + BLOCK_Z - 6, 0.5 + Math.PI, 2.1, 0.9);
+  // Ines nel gabbiotto dell'area di servizio, accanto all'attività; Attilio davanti al deposito; il rottame tra le macerie
+  const ines = { x: px + 24.5, z: pz + 7.1, yaw: 0 }, stall = box(ines.x, ines.z, 1.5, 1.1, 0, 2.7); w.city.statics.push(stall); w.add(stall);
+  const attilio = freeSpot(w, dx + BLOCK_X / 2 + 2.51, dz + BLOCK_Z - 3.18, Math.PI, 2.1, 0.9), heap = freeSpot(w, mx + 27, mz + BLOCK_Z - 6, 0.5 + Math.PI, 2.1, 0.9);
   park(w, w.chaser, attilio); park(w, w.heap, heap);
   // la banca e gli indirizzi si aggiungono dopo: chi c'era già non si sposta
   const [bx, bz] = lot(3, 1), booth = freeBooth(w, bx + 34, bz), desk = box(booth.x, booth.z, 1, 0.8, 0, 2.4); w.city.statics.push(desk); w.add(desk);
   const stops = ADDRESSES.map(({ lot: [i, k], dx, ...a }): Stop => { const [x, z] = lot(i, k), p = freeStop(w, x + dx, z - 1.25, [ines, booth]), post = box(p.x, p.z, 0.4, 0.2, 0, 1.5); w.city.statics.push(post); w.add(post); return { ...a, ...p }; });
-  const { garage } = w.city, hulks = w.city.wrecks.filter((o) => w.city.lots.some((l) => o.x > l.x0 + 9 && o.x < l.x1 - 9 && o.z > l.z0 + 9 && o.z < l.z1 - 9)).sort((a, b) => a.x + a.z - b.x - b.z).slice(0, FOUND.length);
-  return {
+  const hulks = w.city.wrecks.filter((o) => w.city.lots.some((l) => o.x > l.x0 + 9 && o.x < l.x1 - 9 && o.z > l.z0 + 9 && o.z < l.z1 - 9)).sort((a, b) => a.x + a.z - b.x - b.z).slice(0, FOUND.length);
+  return blank(w, { ines, attilio, heap }, booth, stops, hulks);
+}
+/** Con una pianta vera i posti sono già decisi: si controlla solo che siano liberi. */
+function placed(w: World): Job {
+  const p = w.city.plan!, put = (b: Body) => { w.city.statics.push(b); w.add(b); return b; }, ines = { x: p.sites.ines[0], z: w.city.station ? w.city.station.z + 7.1 : p.sites.ines[1] + 3, yaw: 0 }, booth = { x: p.sites.banca[0], z: p.sites.banca[1] + 3, yaw: 0 }; put(box(ines.x, ines.z, 1.5, 1.1, 0, 2.7)); put(box(booth.x, booth.z, 1, 0.8, 0, 2.4));
+  const stops = p.stops.map(([x, z, yaw], i): Stop => { const { lot: _, dx: __, ...a } = ADDRESSES[i]!; put(box(x, z, 0.4, 0.2, yaw, 1.5)); return { ...a, x, z, yaw }; });
+  const attilio = freeSpot(w, ...p.boss, Math.PI, 2.1, 0.9), heap = freeSpot(w, ...p.heap, 0.5, 2.1, 0.9); park(w, w.chaser, attilio); park(w, w.heap, heap);
+  return blank(w, { ines, attilio, heap }, booth, stops, [...w.city.hulks].sort((a, b) => a.x + a.z - b.x - b.z).filter((_, i, l) => i % Math.max(1, Math.floor(l.length / FOUND.length)) === 0).slice(0, FOUND.length));
+}
+/** Una partita ancora da giocare. */
+function blank(w: World, { ines, attilio, heap }: Job['places'], booth: { x: number; z: number }, stops: Stop[], hulks: Body[]): Job {
+  const { garage } = w.city; return {
     ...createTrade(), garage: workshop(garage), hulks, stripped: [], city: 0, boom: false, blast: -1, grades: { motore: 0, gomme: 0, ammortizzatori: 0 }, extras: { turbo: false, rollbar: false, grate: false, davanti: false, dietro: false }, dents: 0, breath: { boost: 0, heat: 0, boiled: false }, heists: 0, told: [], open: false, prologue: false, driven: 0, drop: -1, hole: null, daze: 0, met: false, stops, bank: driveIn(booth), cash: 100, have: { batteria: false, carburatore: false }, mounted: { batteria: false, carburatore: false }, runs: false,
     places: { ines, attilio, heap }, loot: null, phase: 'calma', clock: 0, lost: 0, pinned: 0, seen: true, escapes: 0, caught: 0, best: 0, last: { x: 0, z: 0, vx: 0, vz: 0 }, crank: null, nav: createNav(w), shop: driveIn(ines), serve: null, mail: [], post: WELCOME(0, w.city.name, 0).map(([from, text, at]) => ({ from, text, at })), bumps: { hero: 0, heap: 0 }, den: createDen(), shelf: createShelf(), door: createDoor(), desk: '', shine: { hero: 0, heap: 0 },
   };
@@ -92,7 +104,8 @@ export function createJob(w: World): Job {
 
 /** Davanti a questi ingressi si passa con l'auto: niente cassette, niente cartelli. `desks` sono gli sportelli su strada. */
 export function blocks(w: World, p: { x: number; z: number }, desks: { x: number; z: number }[]): boolean {
-  const { wash, home, garage, exit } = w.city, at = (o: { x: number; z: number }, half: number, z0: number, z1: number) => Math.abs(p.x - o.x) < half && p.z > o.z + z0 && p.z < o.z + z1;
+  const { wash, home, garage, exit, station } = w.city, at = (o: { x: number; z: number }, half: number, z0: number, z1: number) => Math.abs(p.x - o.x) < half && p.z > o.z + z0 && p.z < o.z + z1;
+  if (station && p.x > station.x + 5 && p.x < station.x + 44 && p.z > station.z - 4 && p.z < station.z + 14) return true;
   return at(wash, 6, -15, 13) || at(home, 5, -13, 10) || at(garage, 5, -13, 10) || at(exit, 12, -7, 7) || desks.some((d) => at(d, 5.5, -7, 2));
 }
 /** La cassetta di un indirizzo: resta sul suo lato di strada, il più vicino possibile a dove dovrebbe stare. */
