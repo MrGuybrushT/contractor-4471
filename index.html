@@ -9,12 +9,12 @@
 </head>
 <body>
 <canvas id="gioco" tabindex="0" aria-label="Il gioco"></canvas>
-<div id="hud" hidden><p id="vel"><b>0</b><span>km/h</span></p><p id="avviso" role="status"></p><p id="fps" hidden></p>
+<div id="hud" hidden><canvas id="cruscotto" aria-label="Cruscotto: velocità, chilometri, benzina e spie"></canvas><p id="avviso" role="status"></p><p id="fps" hidden></p>
   <canvas id="telefono" aria-label="Telefono: mappa, lavori, stato dell'auto e messaggi"></canvas>
   <div id="borsa"><b id="soldi"></b><span id="roba"></span></div>
-  <div id="caccia" hidden><span></span><div id="barra"><i></i></div></div>
+  <div id="alto"><div id="caccia" hidden><span></span><div id="barra"><i></i></div></div><div id="messaggio" role="status" hidden><b></b><p></p></div><p id="lezione"></p></div>
   <div id="avvia" hidden><b id="tosse"></b><div id="colpi"><i></i><i></i><i></i></div><span id="come"></span></div>
-  <p id="lezione"></p><p id="invito"></p>
+  <p id="invito"></p>
   <div id="dialogo" hidden><h2 id="chi"></h2><p id="detto"></p><div id="scelte"></div></div>
 </div>
 <main id="menu">

@@ -19,6 +19,8 @@ import { createHookView } from './render/hookView';
 import { createPlacesView } from './render/placesView';
 import { Hud } from './ui/hud';
 import { Phone } from './ui/phone';
+import { Banner } from './ui/banner';
+import { Cluster } from './ui/cluster';
 import { createPhoneView } from './render/phoneView';
 import { pending, Saves, seedIn } from './ui/saves';
 import { Recorder } from './ui/recorder';
@@ -40,6 +42,7 @@ async function main(): Promise<void> {
   let playing = false, ready = false;
   const hud = new Hud(world, () => swapped()), input = new Input(canvas, () => playing, () => hud.talk !== null);
   const saves = new Saves(world, stored), resumed = saves.load(); if (!resumed) begin(world);
+  const banner = new Banner(world, document.getElementById('messaggio')!), cluster = new Cluster(world, document.getElementById('cruscotto') as HTMLCanvasElement);
   const phone = new Phone(world, document.getElementById('telefono') as HTMLCanvasElement);
   const forceWebGL = settings.engine === 'webgl' || query.has('gl') || !(navigator as { gpu?: unknown }).gpu;
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, forceWebGL, powerPreference: 'high-performance' });
@@ -86,7 +89,7 @@ async function main(): Promise<void> {
   function swapped(): void { hero.lend(world.car === world.hero ? hero.group : heap.group); handset.mount(world.car === world.hero ? hero.group : heap.group, world.car === world.hero ? HOLDER.hero : HOLDER.heap); camera.snap(); }
 
   /** Il mondo è cambiato di colpo: chi disegna riparte da qui. */
-  function reloaded(): void { hud.reset(); chart(); phone.reset(); swapped(); city.loose(world.car.body, true); prev = cars.map(snap); acc = 0; dirty = 6; }
+  function reloaded(): void { hud.reset(); chart(); phone.reset(); banner.reset(); swapped(); city.loose(world.car.body, true); prev = cars.map(snap); acc = 0; dirty = 6; }
 
   /** Mappa grande e legenda del menu: si ridisegnano solo quando si apre. */
   function chart(): void { phone.map.full($<HTMLCanvasElement>('pianta')); $('legenda').replaceChildren('Sulla mappa: ', ...phone.map.legend().flatMap(([l, n], i) => { const b = document.createElement('b'); b.textContent = l; return [i ? ', ' : '', b, ` ${n}`]; }), '.'); }
@@ -118,7 +121,7 @@ async function main(): Promise<void> {
       while (acc >= STEP && n++ < 14) { prev = cars.map(snap); const was = world.car, free = !hud.talk && !world.job.crank && !world.job.serve; if (!hud.talk) stepCrank(world, input.controls.gas, STEP); stepWorld(world, free ? input.controls : { ...IDLE, brake: world.car.speed > 0.5 ? 0.6 : 0, handbrake: true }, { counter: settings.counter }); if (world.car !== was) swapped(); acc -= STEP; }
       steps = n; if (n >= 14) acc = 0;
       const { car } = world, b = car.body;
-      for (const n of world.notices) { if (n.text) say(n.text, 4200); sound.cue(n.kind); if (['seminato', 'pezzo', 'acceso', 'soldi', 'tonfo', 'boom', 'crollo', 'argano', 'scoppio'].includes(n.kind)) saves.store(); if (n.kind === 'messaggio' || n.kind === 'squillo') phone.ring(); if (n.kind === 'salvato') saves.keep(); if (n.kind === 'fuga') phone.home(); if (n.kind === 'colpo' || n.kind === 'acceso' || n.kind === 'tonfo') { input.rumble(0.5, 160); camera.kick(0.3); } if (n.kind === 'boom') { const h = world.hero.body; camera.kick(1); input.rumble(1, 900); for (let i = 0; i < 26; i++) fx.smoke(h.x, 0.6 + i * 0.12, h.z, 1.6); } if (n.kind === 'scoppio') { camera.kick(0.9); input.rumble(1, 600); fx.burst(b.x, 1.2, b.z, 14); for (let i = 0; i < 16; i++) fx.smoke(b.x, 1 + i * 0.1, b.z, 1); } if (n.kind === 'sparo') camera.kick(0.15); if (n.kind === 'gancio') { camera.kick(0.75); input.rumble(1, 260); fx.burst(b.x - Math.cos(b.yaw) * 0.35, 2.3, b.z + Math.sin(b.yaw) * 0.35, 5); } if (n.kind === 'strappo') { camera.kick(0.6); input.rumble(0.8, 420); } if (n.kind === 'crollo') { const h = world.job.hole!; camera.kick(0.35); input.rumble(0.7, 300); for (let i = 0; i < 9; i++) fx.smoke(h.x, 0.3, h.z, 0.5); } if (n.kind === 'acceso') fx.burst(b.x - Math.cos(b.yaw) * 2, 0.4, b.z + Math.sin(b.yaw) * 2, 9); } world.notices.length = 0;
+      for (const n of world.notices) { if (n.text) say(n.text, 4200); sound.cue(n.kind); if (['seminato', 'pezzo', 'acceso', 'soldi', 'tonfo', 'boom', 'crollo', 'argano', 'scoppio'].includes(n.kind)) saves.store(); if (n.kind === 'messaggio' || n.kind === 'squillo') banner.ring(); if (n.kind === 'salvato') saves.keep(); if (n.kind === 'fuga') phone.home(); if (n.kind === 'colpo' || n.kind === 'acceso' || n.kind === 'tonfo') { input.rumble(0.5, 160); camera.kick(0.3); } if (n.kind === 'boom') { const h = world.hero.body; camera.kick(1); input.rumble(1, 900); for (let i = 0; i < 26; i++) fx.smoke(h.x, 0.6 + i * 0.12, h.z, 1.6); } if (n.kind === 'scoppio') { camera.kick(0.9); input.rumble(1, 600); fx.burst(b.x, 1.2, b.z, 14); for (let i = 0; i < 16; i++) fx.smoke(b.x, 1 + i * 0.1, b.z, 1); } if (n.kind === 'sparo') camera.kick(0.15); if (n.kind === 'gancio') { camera.kick(0.75); input.rumble(1, 260); fx.burst(b.x - Math.cos(b.yaw) * 0.35, 2.3, b.z + Math.sin(b.yaw) * 0.35, 5); } if (n.kind === 'strappo') { camera.kick(0.6); input.rumble(0.8, 420); } if (n.kind === 'crollo') { const h = world.job.hole!; camera.kick(0.35); input.rumble(0.7, 300); for (let i = 0; i < 9; i++) fx.smoke(h.x, 0.3, h.z, 0.5); } if (n.kind === 'acceso') fx.burst(b.x - Math.cos(b.yaw) * 2, 0.4, b.z + Math.sin(b.yaw) * 2, 9); } world.notices.length = 0;
       for (const e of world.events) { const far = Math.hypot(e.x - b.x, e.z - b.z); if (far > 9) { if (far < 60) sound.impact({ ...e, speed: e.speed * (1 - far / 60) * 0.5 }); continue; } sound.impact(e); if (e.kind === 'crash') { camera.kick(Math.min(1, e.speed / 12)); input.rumble(e.speed / 12, 180); fx.burst(e.x, e.y, e.z, e.speed); } else if (e.kind === 'land') { camera.kick(Math.min(0.8, e.speed / 9)); input.rumble(e.speed / 10, 140); } else input.rumble(e.speed / 30, 60); }
       const door = crossing(world); if (door !== null && !saves.leaving) { playing = false; sound.pause(true); $('hud').hidden = true; menu.show(true, 'Si cambia aria…'); saves.cross(door); return; }
       if (world.job.boom && !world.job.city) { const h = world.hero.body, d = Math.hypot(h.x - b.x, h.z - b.z), t = world.job.blast; if (d < 70 && Math.random() < dt * (t >= 0 ? 9 : 2.2)) fx.smoke(h.x, 1.1, h.z, t >= 0 ? 0.9 : 0.25); }
@@ -141,7 +144,7 @@ async function main(): Promise<void> {
       void gpu?.then((ms) => box.gpu(i, typeof ms === 'number' ? ms : (ms?.delta ?? -1))).catch(() => undefined);
     }
     heavy = Math.max(heavy, spent); work += spent;
-    $('vel').firstElementChild!.textContent = String(Math.round(world.car.speed * 3.6)); if (now > notice) $('avviso').textContent = '';
+    if (playing) { cluster.update(dt); banner.update(dt); } /* sulla mappa il piede non serve: il telefono sta più basso, e la strada si vede */ phone.el.classList.toggle('giu', !phone.current); if (now > notice) $('avviso').textContent = '';
     if (now - since > 1000) { $('fps').textContent = `${webgpu ? 'WebGPU' : 'WebGL 2'} · ${settings.quality} · ${renderer.domElement.width}×${renderer.domElement.height}\n${((frames * 1000) / (now - since)).toFixed(0)} fps · peggiore ${worst.toFixed(1)} ms · oltre 12,5 ms: ${missed}\ncodice ${(work / Math.max(1, frames)).toFixed(1)} ms, picco ${heavy.toFixed(1)}\n${renderer.info.render.triangles.toLocaleString('it')} triangoli · ${renderer.info.render.drawCalls} disegni`; since = now; frames = missed = worst = heavy = work = 0; }
   }
   const focus = new THREE.Vector3(), look = new THREE.Vector3();

@@ -83,15 +83,15 @@ Il titolo si chiude da sé: da 4471 a 0000.
 
 Sempre più intatti, fino ai prati di Mezzavita. L'apocalisse resta: giustifica le strade vuote e tiene il gioco lontano dal confronto con i giochi di criminalità urbana. I quartieri vecchi restano visitabili e le loro attività rendono poco rispetto ai nuovi.
 
-Ogni quartiere si riconosce da rovine, strada e luce insieme, non da una tinta soltanto. Tavole approvate da Emanuele il 30 dicembre 2026; i primi tre sono nel gioco, quarto e quinto aspettano le loro tavole.
+Ogni quartiere si riconosce da rovine, strada e luce insieme, non da una tinta soltanto. Tavole approvate da Emanuele il 30 dicembre 2026; i primi tre sono nel gioco, quarto e quinto entrano con le loro piante.
 
 | Quartiere | Edifici | Strada | Luce |
 | --- | --- | --- | --- |
 | 1 | Quasi tutti crollati | Crateri e detriti, solo disegnati: la guida non cambia | Polvere ocra |
 | 2 | Metà in piedi, ponteggi, teli, finestre murate, gru ferme | Rappezzi e cantieri mai finiti | Grigia e fredda, dopo la pioggia |
 | 3 | Capannoni, ciminiere, serbatoi, sulla pianta della Bovisa ([ADR-0006](0006-piante-da-citta-vere.md)) | Container e tubi sopra la carreggiata | Rosso ruggine e fumo |
-| 4 | Funebre, marmo | Da disegnare | Tramonto viola |
-| 5 | Perfetti e finti, prati | Da disegnare | Da pubblicità |
+| 4 | Funebre: marmo, lapidi, cipressi | Lastre di pietra e lumini | Tramonto viola |
+| 5 | Perfetti e finti, prati | Asfalto nuovo, staccionate, aiuole e cartelloni | Da pubblicità, con il sole appeso |
 
 Due luoghi hanno la stessa pianta ovunque, perché si trovino a colpo d'occhio, e cambiano solo aspetto:
 
@@ -124,6 +124,7 @@ Deciso, da fare dopo i tester insieme a carcasse e fuoristrada. La scena notturn
 | Farsi vedere | Come oggi | A fari spenti si è meno visibili, ma si vede meno |
 | Chi insegue | Come oggi | Fari sul tetto: lo si vede arrivare da lontano |
 | Fosforescenza | Solo un effetto | Si nota da lontano: l'autolavaggio di notte ha un prezzo |
+| Distributori | Aperti | Chiusi. Si fa il pieno prima del tramonto, oppure si succhia dai relitti |
 
 - **Ritmo.** Circa 20 minuti di giorno e 10 di notte. Nessuna scadenza sui soldi.
 - **Garage come rifugio.** Dormire fa passare la notte, oppure il giorno. È ciò che rende il garage fondamentale.
@@ -208,7 +209,7 @@ Dalla 0.9.0 ce n'è una diversa per quartiere: autolavaggio, Pony Pizzo e ricamb
 
 ## Ordine dei lavori
 
-1. Giudizio di Emanuele sulla 0.9.0, poi i tester.
+1. Giudizio di Emanuele sulla 0.11.0, poi i tester.
 2. Carcasse, ritorno del fuoristrada con il secondo posto auto, ciclo giorno e notte. Prima, la prova isolata del traino.
 3. Radio della polizia.
 4. Terzo quartiere: prova isolata dell'arpione, poi sabotaggio e rapina.

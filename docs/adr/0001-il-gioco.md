@@ -142,6 +142,28 @@ Il rottame parte lento e cresce. Ogni pezzo montato si vede sulla carrozzeria e 
 | Turbo da macchina per espresso | Allungo in ritardo. Manometro da bar |
 | Rollbar, grate, paraurti davanti e dietro | Rigidità, meno contanti persi, meno danni subiti e più danni fatti |
 
+### Benzina
+
+Restare in un quartiere costa, ma non lascia mai a piedi. Le cifre stanno in `src/sim/fuel.ts`.
+
+| Situazione | Regola |
+| --- | --- |
+| Pieno | Dura 15-20 minuti di guida normale. Meno correndo, molto meno con il V8 e il turbo |
+| Prezzo | Mezza consegna, circa $55 nel primo quartiere, e cresce con le paghe. Da Ines, in contanti o dal conto, senza commissione. Se i soldi non bastano si mette ciò che c'è |
+| Riserva | Sotto il 20%: spia e messaggio di Mezzavita. Basta per un lavoro e per arrivare al distributore |
+| Serbatoio vuoto | L'auto procede piano e tossendo, ma non si ferma. Durante una fuga il vuoto non ha effetto |
+| Senza soldi | Con il tubo si succhia gratis dai relitti, solo in riserva e una volta per relitto |
+| Cambio di quartiere | Si arriva sempre in riserva, in entrambi i versi: tornare al primo quartiere per il pieno a poco prezzo non conviene |
+| Fuoristrada | Nel primo quartiere la benzina è di Mezzavita. Quello rubato consuma come le altre auto |
+
+Una partita salvata prima di questa regola riparte con il pieno.
+
+### Cruscotto e messaggi
+
+- Il cruscotto sostituisce la velocità in cifre, in basso a destra: lancetta della velocità, contachilometri, benzina e tre spie. Il contagiri resta nell'abitacolo, con il V8.
+- Le spie seguono le ammaccature: carrozzeria dal 30%, gomme dal 55%, motore dall'80%. Quella del motore lampeggia se il V6 è surriscaldato. Le gomme non hanno un'usura propria.
+- I messaggi compaiono in alto al centro, uno alla volta. Non coprono la mappa e durante una fuga aspettano. Lo storico è nel telefono.
+
 I motori e il turbo si montano solo dalla Dottoressa Bielle, ex veterinaria. Tutte le combinazioni devono restare guidabili: lo controlla un test.
 
 ## Ricettatori

@@ -17,7 +17,7 @@ import { contact } from './body';
 export const FORMAT = 2;
 type Place = [x: number, z: number, yaw: number];
 /** Parte del lavoro che sopravvive alla chiusura. Il resto (fuga, avviamento, servizio al banco) non si salva a metà. */
-const KEPT = ['cash', 'have', 'mounted', 'runs', 'escapes', 'caught', 'best', 'mail', 'post', 'bumps', 'account', 'debt', 'rep', 'offers', 'contract', 'round', 'done', 'city', 'boom', 'grades', 'extras', 'dents', 'heists', 'stripped', 'told', 'open', 'prologue', 'driven', 'hole', 'home', 'stash', 'wash', 'till', 'spare', 'finds', 'books', 'ride', 'deals', 'latest', 'den', 'shelf'] as const satisfies readonly (keyof Job)[];
+const KEPT = ['cash', 'have', 'mounted', 'runs', 'escapes', 'caught', 'best', 'mail', 'post', 'bumps', 'account', 'debt', 'rep', 'offers', 'contract', 'round', 'done', 'city', 'boom', 'grades', 'extras', 'dents', 'heists', 'stripped', 'fuel', 'dry', 'told', 'open', 'prologue', 'driven', 'hole', 'home', 'stash', 'wash', 'till', 'spare', 'finds', 'books', 'ride', 'deals', 'latest', 'den', 'shelf'] as const satisfies readonly (keyof Job)[];
 /** Un quartiere con tutto quello che ci si è lasciato. */
 export interface Local {
   gioco: 'contractor-4471'; format: number; seed: number; time: number; driving: 'hero' | 'heap';

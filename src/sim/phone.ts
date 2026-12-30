@@ -51,5 +51,5 @@ export function diagnosis(w: World): [string, string][] {
   if (car === w.hero && j.city) return [['Motore', 'lo stesso di prima, ma di un altro'], ['Proprietario', 'Mezzavita. Non lo sa, o finge'], ['Stato civile', 'ufficialmente esploso'], ['Carico', load], ['Antifurto', 'conta sotto i 30 all’ora']];
   if (car === w.hero) return [['Motore', 'in ottima forma. Non è suo'], ['Proprietario', 'Mezzavita, che non dimentica'], ['Rumori', 'un ticchettio. Non è la cassa'], ['Carico', load], ['Urti', `${j.bumps.hero}. Garanzia: 0`]];
   const on = EXTRA_LIST.filter((e) => j.extras[e]).map((e) => EXTRAS[e].what.replace(/ cattivo| ai finestrini| da macchina per espresso/, '').toLowerCase());
-  return [...GEAR_LIST.map((g): [string, string] => [PARTS[g].what, PARTS[g].names[j.grades[g]]!]), ['Carrozzeria', j.dents < 1 ? 'brutta ma intera' : `ammaccata al ${Math.round(j.dents)}%`], ['Accessori', on.join(', ') || 'nessuno, si vede']];
+  return [...GEAR_LIST.map((g): [string, string] => [PARTS[g].what, PARTS[g].names[j.grades[g]]!]), ['Carrozzeria', j.dents < 1 ? 'brutta ma intera' : `ammaccata al ${Math.round(j.dents)}%`], ['Serbatoio', `${Math.round(j.fuel.heap * 100)}%. ${(j.driven / 1000).toFixed(1).replace('.', ',')} km fatti`], ['Accessori', on.join(', ') || 'nessuno, si vede']];
 }

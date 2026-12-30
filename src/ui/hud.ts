@@ -11,7 +11,7 @@ import type { World } from '../sim/world';
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
 const set = (el: HTMLElement, t: string): void => { if (el.textContent !== t) el.textContent = t; };
-const NAMES = { ines: 'suona a Ines', attilio: 'parla con ', rottame: 'guarda il rottame', auto: 'guarda il fuoristrada', banca: 'usa lo sportello', sosta: 'ritira o consegna', officina: 'chiama la Dottoressa Bielle', carcassa: 'guarda la carcassa', guardia: 'parla con la guardia', casa: 'guarda il garage', lavaggio: 'guarda ', debitore: 'parla col debitore', preda: 'guarda il fuoristrada' } as const;
+const NAMES = { ines: 'suona a Ines', attilio: 'parla con ', rottame: 'guarda il rottame', auto: 'guarda il fuoristrada', banca: 'usa lo sportello', sosta: 'ritira o consegna', officina: 'chiama la Dottoressa Bielle', carcassa: 'guarda la carcassa', guardia: 'parla con la guardia', casa: 'guarda il garage', lavaggio: 'guarda ', debitore: 'parla col debitore', preda: 'guarda il fuoristrada', tubo: 'tira fuori il tubo' } as const;
 
 /** Tutto ciò che si legge guidando: soldi, direzioni, dialoghi, fuga e avviamento. */
 export class Hud {

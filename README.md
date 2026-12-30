@@ -68,6 +68,9 @@ Il pacco si può anche vendere a Ines: rende quasi il doppio e costa mezza stell
 cima alla scala ci sono clienti che si fidano, in fondo clienti che non esistono. Pagano bene entrambi. La mappa intera, con i nomi delle
 vie, è nel menu di pausa. Un indirizzo non lo troverà: non insista.
 
+La benzina finisce. Si compra da Ines, alla I, in contanti o dal conto. Chi non ha né gli uni né l'altro ha comunque un tubo e dei
+relitti che non protestano. A ogni cambio di quartiere si arriva in riserva: la strada in mezzo è più lunga di quanto Mezzavita ammetta.
+
 Il traverso si fa così: freno a mano, sterzo, gas. Se finisce contro un lampione, il lampione cede. Il muro no.
 
 **F** mostra il contatore e registra in memoria. **F** di nuovo salva gli ultimi 30 secondi, fotogramma per fotogramma, nei

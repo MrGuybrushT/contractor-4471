@@ -19,7 +19,7 @@ function star(c: CanvasRenderingContext2D, x: number, y: number, r: number, on: 
 /** Schermo del telefono aziendale. Lo stesso disegno va nell'angolo dell'interfaccia e sul cruscotto. */
 export class Phone {
   /** Cambia a ogni ridisegno: chi copia lo schermo sul cruscotto sa quando rifarlo. */
-  frame = 0; private page = 0; /** Voce scelta nella pagina, -1 se nessuna. */ private at = -1; private read = 0; private banner = 0; private key = ''; private tick = 0;
+  frame = 0; private page = 0; /** Voce scelta nella pagina, -1 se nessuna. */ private at = -1; private read = 0; private key = ''; private tick = 0;
   private readonly c: CanvasRenderingContext2D; private readonly u: number; readonly map: MiniMap;
 
   constructor(private readonly w: World, readonly el: HTMLCanvasElement) {
@@ -45,18 +45,17 @@ export class Phone {
   /** Durante una fuga serve la mappa, non la posta. */
   home(): void { this.at = -1; if (this.page) { this.page = 0; this.key = ''; } }
   /** Dopo un caricamento: niente avvisi arretrati, quello che c'era era già stato letto. */
-  reset(): void { this.page = 0; this.at = -1; this.key = ''; this.banner = -1; this.read = this.w.job.mail[0]?.at ?? 0; }
-  ring(): void { this.banner = this.w.time + 6; }
+  reset(): void { this.page = 0; this.at = -1; this.key = ''; this.read = this.w.job.mail[0]?.at ?? 0; }
 
   update(device: Device): void {
     if (this.page === POST) this.read = this.w.job.mail[0]?.at ?? 0;
-    const { c, u, w } = this, j = w.job, news = !this.page && w.time < this.banner ? j.mail[0] : undefined, fresh = (j.mail[0]?.at ?? 0) > this.read;
+    const { c, u, w } = this, j = w.job, fresh = (j.mail[0]?.at ?? 0) > this.read;
     // la mappa si muove a fotogrammi alterni, il resto solo quando cambia qualcosa
-    const key = [this.page, stars(j.rep), j.city, w.car === w.hero, j.cash, news?.at ?? 0, fresh, goal(j), meter(w)?.text ?? '', device, j.mail.length, this.at, j.contract && target(j)?.name, this.page === 1 || this.page === 2 ? this.items().map((i) => i.label + i.note).join() + tasks(j).map((t) => +t.done).join('') + (j.contract ? worth(j.contract) : '') + [j.debt, j.account, j.rep, j.home, j.stash, vault(j), j.wash, ledger(w).join()].join() : '', this.page === 3 ? diagnosis(w).join() : ''].join('|'), changed = key !== this.key;
+    const key = [this.page, stars(j.rep), j.city, w.car === w.hero, j.cash, fresh, goal(j), meter(w)?.text ?? '', device, j.mail.length, this.at, j.contract && target(j)?.name, this.page === 1 || this.page === 2 ? this.items().map((i) => i.label + i.note).join() + tasks(j).map((t) => +t.done).join('') + (j.contract ? worth(j.contract) : '') + [j.debt, j.account, j.rep, j.home, j.stash, vault(j), j.wash, ledger(w).join()].join() : '', this.page === 3 ? diagnosis(w).join() : ''].join('|'), changed = key !== this.key;
     this.tick ^= 1; if (!changed && (this.page || this.tick)) return; this.key = key; this.frame++;
     c.setTransform(1, 0, 0, 1, 0, 0);
     if (this.page === 0) this.map.draw(c, 0, TOP * u, W * u, (H - TOP - FOOT - 46) * u, u);
-    c.setTransform(u, 0, 0, u, 0, 0); if (news) this.notify(news.from, news.text);
+    c.setTransform(u, 0, 0, u, 0, 0);
     if (!changed) return;
     c.textBaseline = 'alphabetic'; c.fillStyle = GOLD; c.fillRect(0, 0, W, TOP); c.fillStyle = INK; c.textAlign = 'left'; c.font = '400 15px "Saira Stencil One"'; c.fillText('MEZZAVITA', 10, 19); c.textAlign = 'right'; c.font = '500 12px Oswald'; c.fillText('3%', W - 28, 18);
     c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(W - 25, 8, 15, 9); c.fillRect(W - 10, 10.5, 2.5, 4); c.fillRect(W - 23, 10, 2, 5);
@@ -81,13 +80,10 @@ export class Phone {
     if (this.page === 3) { c.fillStyle = FAINT; c.font = '400 13px Oswald'; c.fillText(w.car === w.hero ? (w.job.city ? 'Fuoristrada aziendale, in prestito' : 'Fuoristrada aziendale, in preavviso') : 'Il tuo rottame', 10, y - 2); y += 22; for (const [k, v] of diagnosis(w)) { c.fillStyle = FAINT; c.font = '400 12px Oswald'; c.fillText(k, 10, y); c.fillStyle = PAPER; c.font = '400 14px Oswald'; y = this.wrap(v, 10, y + 17, W - 20, 17, 2) + 21; } }
     if (this.page === POST) { if (!w.job.mail.length) { c.fillStyle = FAINT; c.font = '400 14px Oswald'; c.fillText('Nessuno. Si goda il silenzio.', 10, y); } for (const m of w.job.mail) { if (y > H - FOOT - 40) break; c.fillStyle = GOLD; c.font = '500 12px Oswald'; c.fillText(m.from, 10, y); c.fillStyle = PAPER; c.font = '400 13px Oswald'; y = this.wrap(m.text, 10, y + 16, W - 20, 16, 4) + 24; } }
   }
-  private notify(from: string, text: string): void {
-    const { c } = this; c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.font = '400 13px Oswald'; const rows = this.wrap(text, 0, 0, W - 28, 1, 8, false) + 1; c.fillStyle = PAPER; c.fillRect(6, TOP + 6, W - 12, 30 + rows * 16); c.fillStyle = '#7a1e12'; c.font = '600 12px Oswald'; c.fillText(from, 14, TOP + 23); c.fillStyle = INK; c.font = '400 13px Oswald'; this.wrap(text, 14, TOP + 40, W - 28, 16, 8);
-  }
   /** Scrive a capo e restituisce la quota dell'ultima riga. */
-  private wrap(t: string, x: number, y: number, max: number, step: number, lines: number, ink = true): number {
+  private wrap(t: string, x: number, y: number, max: number, step: number, lines: number): number {
     const { c } = this; let l = '', n = 1;
-    for (const word of t.split(' ')) { const q = l ? `${l} ${word}` : word; if (c.measureText(q).width > max && l && n < lines) { if (ink) c.fillText(l, x, y); y += step; n++; l = word; } else l = q; }
-    if (ink) c.fillText(l, x, y); return y;
+    for (const word of t.split(' ')) { const q = l ? `${l} ${word}` : word; if (c.measureText(q).width > max && l && n < lines) { c.fillText(l, x, y); y += step; n++; l = word; } else l = q; }
+    c.fillText(l, x, y); return y;
   }
 }

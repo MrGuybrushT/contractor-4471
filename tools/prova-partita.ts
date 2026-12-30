@@ -7,6 +7,7 @@ import { crossing, travel } from '../src/sim/exit';
 import { restore } from '../src/sim/save';
 import { GEAR_LIST } from '../src/sim/parts';
 import { openShop } from '../src/sim/shop';
+import { RESERVE } from '../src/sim/fuel';
 import { begin, NOWHERE } from '../src/sim/prologue';
 import { accept, homePrice, money, stars, toll, washFull, washPrice } from '../src/sim/trade';
 import { createWorld, rescue, stepWorld, type World } from '../src/sim/world';
@@ -32,7 +33,7 @@ function escape(): void { const { chaser } = w; let n = 0; const pts = [[0, 0], 
 function steal(): void { if (!go(w.chaser.body, 6)) return; if (nearby(w) !== 'attilio') return; const l = talk(w, 'attilio'); if (l.choices.some((c) => c.act === 'ruba')) { choose(w, 'ruba'); escape(); } }
 function parcel(): void { const j = w.job; if (!j.contract) { accept(w, Math.min(j.offers.length - 1, Math.floor(r() * 3))); } for (const act of ['carica', 'contanti'] as const) { if (act === 'contanti' && j.contract?.kind) tally[j.contract.kind] = (tally[j.contract.kind] ?? 0) + 1; if (!j.contract || !go(target(j)!, 6)) { return; } if (nearby(w) === 'sosta') choose(w, act === 'contanti' && j.contract?.kind === 'fidato' ? 'conto' : act); if (j.phase === 'fuga') escape(); } }
 
-log('inizio'); begin(w); while (w.job.prologue && w.time < 300) go(NOWHERE, 4, 8); still(35); log(`buco a ${w.job.hole!.x.toFixed(0)},${w.job.hole!.z.toFixed(0)} dopo ${w.job.driven.toFixed(0)} m`); let tries = 0; while (!w.job.have.batteria && !w.job.mounted.batteria && tries++ < 40) { steal(); still(5); while (w.job.phase !== 'calma' && w.time < 7000) still(5); } log(`batteria dopo ${tries} tentativi`);
+let fills = 0; log('inizio'); begin(w); while (w.job.prologue && w.time < 300) go(NOWHERE, 4, 8); still(35); log(`buco a ${w.job.hole!.x.toFixed(0)},${w.job.hole!.z.toFixed(0)} dopo ${w.job.driven.toFixed(0)} m`); let tries = 0; while (!w.job.have.batteria && !w.job.mounted.batteria && tries++ < 40) { steal(); still(5); while (w.job.phase !== 'calma' && w.time < 7000) still(5); } log(`batteria dopo ${tries} tentativi`);
 while (!w.job.have.carburatore && w.time < 9000) { if (w.job.cash < 90) parcel(); else shop(w.job.shop, ['compra']); still(3); } log('carburatore');
 while (!w.job.runs && w.time < 9000) { if (!go(w.heap.body, 6)) continue; choose(w, 'monta'); choose(w, 'avvia'); for (let i = 0; i < 6000 && w.job.crank; i++) stepCrank(w, w.job.crank.window > 0 && r() < 0.02 ? 1 : 0, D); if (w.job.crank) leaveCrank(w); }
 while (!w.job.boom && w.time < 9000) go({ x: 62, z: 100 }, 6); log(`debito ${money(w.job.debt)}`);
@@ -40,6 +41,7 @@ for (let day = 0; w.time < 4 * 3600 && !w.job.open; day++) {
   const j = w.job; if (j.phase === 'fuga') escape();
   if (j.phase === 'calma' && j.cash > 250 && (j.grades.motore < 2 || j.grades.gomme < 2)) { shop(j.garage, [j.grades.motore <= j.grades.gomme ? 'motore' : 'gomme']); }
   if (j.dents > 60 && j.cash > 40) shop(j.garage, ['ripara']);
+  if (j.fuel.heap < RESERVE && j.phase === 'calma') { const was = j.fuel.heap; shop(j.shop, [j.cash >= 20 ? 'pieno' : 'pienoconto']); if (j.fuel.heap > was) { log(`benzina dal ${(was * 100).toFixed(0)}% al ${(j.fuel.heap * 100).toFixed(0)}%, ${(j.driven / 1000).toFixed(1)} km`); fills++; } }
   if (BUSINESS && !j.wash && j.done > 3 && j.cash + j.account >= washPrice(j) * 1.12) { shop(j.bank, ['versa']); if (go(w.city.wash, 3)) { choose(w, 'lavaggio'); if (j.wash) log('autolavaggio comprato'); } rescue(w); }
   if (BUSINESS && j.wash && !j.home && j.cash > homePrice(j) * 1.15) { shop(j.bank, ['versa']); if (go({ x: w.city.home.x, z: w.city.home.z - 3 }, 3)) { choose(w, 'casa'); if (j.home) log('garage comprato'); } rescue(w); }
   if (j.wash && j.till > washFull(j) * 0.7) { if (go(w.city.wash, 3) && nearby(w) === 'lavaggio') choose(w, 'incassa'); }
@@ -49,4 +51,4 @@ for (let day = 0; w.time < 4 * 3600 && !w.job.open; day++) {
   parcel(); if (day % 12 === 0) log(`conto ${money(j.account)} divano ${money(j.stash)} presi ${j.caught}, consegne ${j.done}, pezzi ${GEAR_LIST.map((g) => j.grades[g]).join('')}, ammaccature ${j.dents.toFixed(0)}, giri a vuoto ${stuck}, recuperi ${rescues}`);
 }
 log(`${w.job.done} consegne`); log(w.job.open ? 'cancello aperto' : 'NON È USCITO'); if (w.job.open) { const from = w.time; while (crossing(w) === null && w.time - from < 90) step({ ...chaseControls(w, nav, w.car, { ...w.car.body, x: w.city.exit.x + 40, z: w.city.exit.z, vx: 0, vz: 0 }, false, D) , gas: 0.6, steer: Math.max(-1, Math.min(1, (w.city.exit.z - w.car.body.z) * 0.12 + Math.sin(w.car.body.yaw) * 1.5)) }); log(crossing(w) !== null ? 'fuori' : `non passa: ${w.car.body.x.toFixed(0)},${w.car.body.z.toFixed(0)}`); const s = travel(w, 1), z = createWorld(seedOf(1)); restore(z, s); console.log('secondo quartiere:', z.city.name, money(z.job.cash), 'conto', z.job.account, 'debito', z.job.debt, 'stelle', stars(z.job.rep), JSON.stringify(z.job.grades)); const back = travel(z, 0), y = createWorld(seedOf(0)); restore(y, back); console.log('ritorno:', y.city.name, money(y.job.cash), 'stelle', stars(y.job.rep), 'varco aperto', y.job.open, 'altrove', Object.keys(y.elsewhere).join()); }
-console.log(`bravura ${SKILL}: giri a vuoto ${stuck}, recuperi ${rescues}`, JSON.stringify(tally));
+console.log(`bravura ${SKILL}: giri a vuoto ${stuck}, recuperi ${rescues}, pieni ${fills}`, JSON.stringify(tally));

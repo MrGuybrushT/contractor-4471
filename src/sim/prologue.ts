@@ -20,8 +20,8 @@ export function begin(w: World): void {
 }
 
 export function stepPrologue(w: World, dt: number): void {
-  const j = w.job, b = w.hero.body;
-  if (j.prologue) j.driven += Math.hypot(b.vx, b.vz) * dt;
+  const j = w.job, b = w.car.body;
+  j.driven += Math.hypot(b.vx, b.vz) * dt;
   const h = stepRaid(w, dt, FALL, NOWHERE);
   if (j.drop >= 0) { j.drop += dt; if (j.drop >= FALL) { j.drop = -1; w.notices.push({ kind: 'crollo', text: '' }); } return; }
   if (!j.prologue || !h) return;

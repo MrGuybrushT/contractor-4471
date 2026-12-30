@@ -8,8 +8,7 @@ html, body { height: 100%; background: var(--nero); color: var(--carta); font: 4
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: 0; }
 #hud { position: fixed; inset: 0; pointer-events: none; }
 #hud:has(~ #menu:not([hidden])) { visibility: hidden; }
-#vel { position: absolute; right: 28px; bottom: 20px; display: flex; align-items: baseline; gap: 8px; text-shadow: 0 1px 6px #000a; }
-#vel b { font: 400 54px/1 'Saira Stencil One'; font-variant-numeric: tabular-nums; } #vel span { opacity: .8; }
+#cruscotto { inset: auto 24px 20px auto; width: 172px; height: 92px; }
 #avviso { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); font-size: 20px; text-shadow: 0 1px 6px #000; transition: opacity .3s; }
 #fps { position: absolute; left: 12px; top: 10px; font-size: 14px; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #000; white-space: pre; }
 #menu { position: fixed; inset: 0; overflow: auto; background: linear-gradient(90deg, #14110cf2 0, #14110ccc 420px, #14110c00 820px); }
@@ -25,21 +24,23 @@ h1 { font: 400 42px/.95 'Saira Stencil One'; color: var(--giallo); margin-bottom
 #aiuto { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; font-size: 15px; } dt { color: var(--giallo); }
 #legenda { font-size: 15px; } #legenda b { color: var(--giallo); font-weight: 500; }
 #pad { font-size: 14px; opacity: .85; } footer { margin-top: auto; font-size: 13px; } a { color: inherit; }
-#telefono { inset: auto; left: 24px; bottom: 20px; width: 180px; height: 340px; border: 6px solid #0b0a08; border-top-width: 12px; border-bottom-width: 12px; border-radius: 16px; box-sizing: content-box; box-shadow: 0 4px 18px #0009; }
+#telefono { inset: auto; left: 24px; bottom: 20px; width: 180px; height: 340px; border: 6px solid #0b0a08; border-top-width: 12px; border-bottom-width: 12px; border-radius: 16px; box-sizing: content-box; box-shadow: 0 4px 18px #0009; } #telefono { transition: bottom .18s; } #telefono.giu { bottom: -36px; }
 #borsa { position: absolute; left: 236px; bottom: 22px; display: flex; align-items: baseline; gap: 14px; text-shadow: 0 1px 6px #000a; }
 #soldi { font: 400 34px/1 'Saira Stencil One'; color: var(--giallo); } #roba { font-size: 18px; }
-#caccia { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); width: 220px; text-align: center; font-size: 20px; text-shadow: 0 1px 5px #000; }
+#alto { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(620px, 80vw); }
+#messaggio { max-width: 100%; padding: 8px 18px 10px; background: #14110cd0; border-left: 4px solid var(--giallo); font-size: 21px; line-height: 1.3; text-wrap: pretty; } #messaggio b { font-weight: 500; font-size: 16px; color: var(--giallo); }
+#caccia { width: 220px; text-align: center; font-size: 20px; text-shadow: 0 1px 5px #000; }
 #barra { height: 6px; margin-top: 4px; background: #14110cb0; } #barra i { display: block; height: 100%; background: var(--giallo); transform: scaleX(0); transform-origin: left; } #caccia.male #barra i { background: var(--rosso); }
 #avvia { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); text-align: center; text-shadow: 0 1px 6px #000; }
 #tosse { display: block; font: 400 52px/1.1 'Saira Stencil One'; opacity: .55; } #avvia.ora #tosse { opacity: 1; color: var(--giallo); }
 #colpi { display: flex; justify-content: center; gap: 10px; margin: 8px 0; } #colpi i { width: 34px; height: 8px; background: #14110cb0; } #colpi i.si { background: var(--giallo); }
 #invito { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); font-size: 20px; color: var(--giallo); text-shadow: 0 1px 6px #000; }
 #dialogo { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); width: min(560px, 92vw); padding: 20px 24px; background: #14110cee; pointer-events: auto; }
-#dialogo.sportello { left: auto; right: 28px; bottom: 96px; transform: none; width: min(440px, 92vw); }
+#dialogo.sportello { left: auto; right: 28px; bottom: 126px; transform: none; width: min(440px, 92vw); }
 #dialogo h2 { font: 500 17px/1.2 Oswald; color: var(--giallo); } #detto { font-size: 21px; margin: 6px 0 14px; text-wrap: pretty; }
 #scelte { display: grid; gap: 4px; } #scelte button { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 40px; padding: 4px 12px; border: 0; background: #e9dfc614; color: var(--carta); font: 400 18px Oswald; text-align: left; cursor: pointer; }
 #scelte button.qui { background: var(--giallo); color: var(--nero); } #scelte button:disabled { opacity: .55; cursor: default; } #scelte small { font-size: 14px; }
-#lezione { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); max-width: min(620px, 80vw); padding: 6px 16px; background: #14110cb8; font-size: 19px; text-align: center; text-wrap: balance; } #lezione:empty { display: none; } #caccia:not([hidden]) ~ #lezione { top: 74px; }
+#lezione { padding: 6px 16px; background: #14110cb8; font-size: 19px; text-align: center; text-wrap: balance; } #lezione:empty, #messaggio:not([hidden]) ~ #lezione { display: none; }
 #pianta { inset: 50% 28px auto auto; transform: translateY(-50%); width: min(calc(100vw - 540px), 1000px, calc((100vh - 130px) * 1.18)); height: auto; } @media (max-width: 1000px) { #pianta { display: none; } }
 
 @media (min-width: 1001px) { #legenda { position: fixed; right: 28px; bottom: 10px; width: min(calc(100vw - 540px), 1000px); max-width: none; margin: 0; text-align: right; } }
