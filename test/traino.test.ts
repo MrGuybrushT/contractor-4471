@@ -10,7 +10,8 @@ import { travel } from '../src/sim/exit';
 import { begin } from '../src/sim/prologue';
 import { parse, restore, save } from '../src/sim/save';
 import { openShop } from '../src/sim/shop';
-import { bounty, hook, hookable, ruin, unhook } from '../src/sim/tow';
+import { duty } from '../src/sim/route';
+import { bounty, charred, hook, hookable, ruin, unhook } from '../src/sim/tow';
 import { keep, restoreHulk, sellHulk, stepWard } from '../src/sim/ward';
 import { note, short, toll } from '../src/sim/trade';
 import { tryClaw, tryTow } from '../src/sim/tryout';
@@ -25,7 +26,10 @@ describe('fuoristrada recuperato', () => {
     const w = createWorld(seedOf(0)), j = w.job; Object.assign(j, { runs: true, boom: true, prologue: false, home: true, cash: 850, done: 5 }); Object.assign(w.hero.body, { x: 62, z: 99 }); w.car = w.heap; refit(w); expect(ruin(w)).toBe(true);
     openShop(w, j.garage, 0); j.serve!.slide = 1; choose(w, 'mulo'); for (const p of ['motore', 'ruote', 'impianto'] as const) { j.serve!.step = 'parla'; choose(w, `mulo-${p}`); } expect([j.cash, j.mule.motore, j.mule.ruote, j.mule.impianto]).toEqual([0, 1, 1, 1]); j.serve = null;
     Object.assign(w.heap.body, { x: 66, z: 99, vx: 0, vz: 0 }); w.heap.speed = 0; w.chaser.body.x = -300; expect(nearby(w)).toBe('resti'); expect(talk(w, 'resti').choices[0]!.act).toBe('innesta'); choose(w, 'innesta'); expect(talk(w, 'resti').choices[0]!.act).toBe('resuscita'); choose(w, 'resuscita');
-    expect(w.car).toBe(w.hero); expect(ruin(w)).toBe(false); expect(w.heap.body.x).toBeLessThan(-300); const x = w.hero.body.x, z = w.hero.body.z; go(w, { gas: 1 }, 1.5); expect(Math.hypot(w.hero.body.x - x, w.hero.body.z - z)).toBeGreaterThan(3);
+    expect(w.car).toBe(w.hero); expect(ruin(w)).toBe(false); expect(w.heap.body.x).toBeLessThan(-300); const x = w.hero.body.x, z = w.hero.body.z; go(w, { gas: 1 }, 1.5); expect(Math.hypot(w.hero.body.x - x, w.hero.body.z - z)).toBeGreaterThan(1);
+    // brucia ancora: lento, senza gancio, e il navigatore dice Bielle
+    expect(charred(w)).toBe(true); expect(hookable(w)).toBeNull(); go(w, { gas: 1 }, 4); expect(w.hero.speed).toBeLessThan(18); expect(duty(w)!.letter).toBe('O'); { const h = parse(JSON.stringify(save(w))); if (typeof h === 'string') throw new Error(h); expect(h.job.mule.rotto).toBe(true); delete (h.job.mule as { rotto?: boolean }).rotto; const o = parse(JSON.stringify(h)); expect(typeof o === 'string' ? o : o.job.mule.rotto).toBe(false); }
+    Object.assign(w.hero.body, { x: w.desk.x, z: w.desk.z, vx: 0, vz: 0, r: 0 }); w.hero.speed = 0; expect(nearby(w)).toBe('accettazione'); expect(talk(w, 'accettazione').choices[0]!.no).toBeTruthy(); j.account = 500; choose(w, 'rinnova'); expect([j.account, j.mule.rotto]).toEqual([100, false]); go(w, {}, 0.1); expect(w.hero.spec.power).toBeGreaterThan(200_000);
     // si salva, si ricarica, si cambia auto in garage e si ritorna
     const s = parse(JSON.stringify(save(w))); if (typeof s === 'string') throw new Error(s); const n = createWorld(seedOf(0)); restore(n, s); expect(n.car).toBe(n.hero); expect(n.job.mule.fatto).toBe(true); expect(ruin(n)).toBe(false); expect(n.heap.body.x).toBeLessThan(-300);
     change(n); expect(n.car).toBe(n.heap); expect(n.hero.body.x).toBeLessThan(-300); const t = parse(JSON.stringify(save(n))); if (typeof t === 'string') throw new Error(t); restore(w, t); expect(w.car).toBe(w.heap); expect(ruin(w)).toBe(false); change(w); expect(w.car).toBe(w.hero);

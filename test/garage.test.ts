@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seedOf } from '../src/sim/city';
-import { bench, DECOR, improve, next, vault, WORK_LIST } from '../src/sim/den';
+import { hidden, bench, DECOR, improve, next, vault, WORK_LIST } from '../src/sim/den';
 import { travel } from '../src/sim/exit';
 import { boss, SPARES, wares } from '../src/sim/fence';
 import { choose, mend, nearby, PRICE, refit, swap, tag, talk } from '../src/sim/job';
@@ -48,7 +48,12 @@ describe('migliorie', () => {
 
 describe('saracinesca', () => {
   const chase = (back: number, good: boolean) => { const w = owner(), j = w.job, { home } = w.city; j.den.saracinesca = good; j.cash = 300; j.escapes = 1; const at = { ...w.car.body }; Object.assign(w.car.body, { x: j.places.attilio.x, z: j.places.attilio.z + 5 }); choose(w, 'ruba'); Object.assign(w.car.body, at); Object.assign(w.chaser.body, { x: home.x - back, z: home.z - 7.5, yaw: 0, vx: 15, vz: 0 }); j.clock = 5; return w; };
-  it('con un buon vantaggio chi insegue resta fuori a bussare, e poi se ne va', () => { const w = chase(50, true); wait(w, 2); expect(w.job.door.shut).toBe(1); wait(w, 20); expect([w.job.escapes, w.job.caught]).toEqual([2, 0]); expect(w.chaser.body.z).toBeLessThan(w.city.home.z + 0.5); wait(w, 25); expect(w.job.door.shut).toBe(0); expect(w.city.home.door.top).toBe(-1); expect(nearby(w)).toBe('casa'); });
+  it('con un buon vantaggio chi insegue resta fuori a bussare, e poi se ne va', () => { const w = chase(50, true); wait(w, 2); expect(w.job.door.shut).toBe(1); wait(w, 20); expect([w.job.escapes, w.job.caught]).toEqual([2, 0]); expect(w.chaser.body.z).toBeLessThan(w.city.home.z + 0.5); wait(w, 25); expect(w.job.door.shut).toBe(1); expect(nearby(w)).toBe('casa'); expect(hidden(w)).toBe(true);
+    for (let i = 0; i < 240; i++) stepWorld(w, { ...IDLE, brake: 1 }, { counter: 0.75 }); expect(w.job.door.shut).toBe(0); expect(w.city.home.door.top).toBe(-1); });
+  it('da calmi si chiude alle spalle di chi si ferma, con qualunque serranda, e si riapre con un pedale', () => {
+    const w = owner(); expect(w.job.den.saracinesca).toBe(false); wait(w, 0.3); expect(w.job.door.shut).toBe(0); wait(w, 2); expect(w.job.door.shut).toBe(1); expect(hidden(w)).toBe(true); expect(w.job.told).toContain('serranda');
+    for (let i = 0; i < 20; i++) stepWorld(w, { ...IDLE, gas: 1 }, { counter: 0.75 }); expect(hidden(w)).toBe(false); expect(w.job.door.shut).toBeLessThan(1);
+  });
   it('con chi insegue alle calcagna non chiude, e il garage è una trappola', () => { const w = chase(12, true); wait(w, 25); expect([w.job.escapes, w.job.caught]).toEqual([1, 1]); });
   it('senza la miglioria non chiude mai', () => { const w = chase(50, false); wait(w, 40); expect([w.job.escapes, w.job.caught]).toEqual([1, 1]); });
 });

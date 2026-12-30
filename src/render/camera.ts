@@ -10,7 +10,7 @@ export interface Pose { x: number; y: number; z: number; yaw: number; pitch: num
 /** Terza persona elastica che guarda dove va l'auto, non dove punta il muso; prima persona al posto di guida. */
 export function createCamera() {
   const cam = new THREE.PerspectiveCamera(58, 16 / 9, 0.08, 700);
-  let haul = 0, yaw = 0, ox = 0, oy = 0, idle = 9, dist = 6.6, shake = 0, height = 0, slide = 0, first = false, t = 0, fresh = true, aim: { x: number; y: number; z: number } | null = null, turn = 0, was = false, windows: THREE.Vector3[] = [];
+  let haul = 0, yaw = 0, ox = 0, oy = 0, idle = 9, dist = 6.6, shake = 0, height = 0, slide = 0, first = false, t = 0, fresh = true, aim: { x: number; y: number; z: number } | null = null, turn = 0, was = false, windows: THREE.Vector3[] = [], further = 0;
   const look = new THREE.Vector3(), goal = new THREE.Vector3(), pane = new THREE.Vector3(), lean = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YZX');
   return {
     cam,
@@ -18,7 +18,7 @@ export function createCamera() {
     toggle() { first = !first; ox = oy = 0; fresh = true; },
     snap() { fresh = true; },
     /** Al volante e con la testa girata verso un punto; con `null` si torna alla visuale di prima. */
-    visit(p: { x: number; y: number; z: number } | null, panes: THREE.Vector3[] = []) { if (p && !aim) { was = first; first = true; ox = oy = 0; fresh = true; } if (!p && aim) { first = was; ox = oy = 0; fresh = true; if (!was) turn = 0; } aim = p ? { ...p } : null; if (p) { goal.set(p.x, p.y, p.z); windows = panes; } },
+    visit(p: { x: number; y: number; z: number } | null, panes: THREE.Vector3[] = [], out = 0) { further = out; if (p && !aim) { was = first; first = true; ox = oy = 0; fresh = true; } if (!p && aim) { first = was; ox = oy = 0; fresh = true; if (!was) turn = 0; } aim = p ? { ...p } : null; if (p) { goal.set(p.x, p.y, p.z); windows = panes; } },
     kick(v: number) { shake = Math.min(1, shake + v); },
     update(world: World, p: Pose, input: { x: number; y: number }, recentre: boolean, strength: number, dt: number) {
       const { car } = world, b = car.body, v = car.speed; t += dt; shake = damp(shake, 0, 5, dt);
@@ -33,7 +33,7 @@ export function createCamera() {
         // ci si sporge: l'occhio va dietro al finestrino giusto, in linea con lo sportello, così nessun montante copre la vista
         if (turn > 0.001 && windows.length) {
           let near = Infinity; for (const o of windows) { look.copy(o).applyQuaternion(q).add(pane.set(p.x, p.y, p.z)); const d = look.distanceTo(goal); if (d < near) { near = d; lean.copy(look); } }
-          pane.copy(lean).sub(goal).setY(0).normalize(); const low = world.car !== world.hero; lean.addScaledVector(pane, low ? 0.26 : 0.42); lean.y += low ? 0.04 : 0.1; cam.position.lerp(lean, turn);
+          pane.copy(lean).sub(goal).setY(0).normalize(); const low = world.car !== world.hero; lean.addScaledVector(pane, (low ? 0.26 : 0.42) + further); lean.y += low ? 0.04 : 0.1; cam.position.lerp(lean, turn);
         }
         const dx = goal.x - cam.position.x, dz = goal.z - cam.position.z, far = Math.hypot(dx, dz) || 1;
         const base = p.yaw + slide, a = base + wrap(Math.atan2(-dz, dx) - base) * turn + ox * (1 - turn * 0.7), d = -0.1 * (1 - turn) + Math.atan2(goal.y - cam.position.y, far) * turn + oy * (1 - turn * 0.7); look.set(Math.cos(a) * Math.cos(d), Math.sin(d) + p.pitch * 0.7, -Math.sin(a) * Math.cos(d)).add(cam.position);

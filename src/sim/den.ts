@@ -10,10 +10,10 @@ export interface Den { saracinesca: boolean; ponte: boolean; cassaforte: boolean
 /** Pezzi smontati, sullo scaffale di questo garage. */
 export type Shelf = Record<Gear, number[]> & { extras: Extra[] };
 /** Saracinesca durante una fuga. `shut` va da 0, aperta, a 1; `siege` conta i secondi da quando è chiusa, -1 se non lo è. */
-export interface Door { shut: number; siege: number; knocks: number; /** Secondi in cui resta incastrata aperta. */ jam: number }
+export interface Door { shut: number; siege: number; knocks: number; /** Secondi in cui resta incastrata aperta. */ jam: number; /** Secondi da fermi, lì dentro e senza toccare i pedali: dopo mezzo secondo la serranda scende. */ rest: number }
 export const createDen = (): Den => ({ saracinesca: false, ponte: false, cassaforte: false, arredo: 0 });
 export const createShelf = (): Shelf => ({ motore: [], gomme: [], ammortizzatori: [], extras: [] });
-export const createDoor = (): Door => ({ shut: 0, siege: -1, knocks: 0, jam: 0 });
+export const createDoor = (): Door => ({ shut: 0, siege: -1, knocks: 0, jam: 0, rest: 0 });
 
 export const DECOR = [
   { what: 'Un divano vero', gain: 'non serve a niente, ma ha i braccioli', price: 300, done: 'Il divano è entrato. Delle scale non chiedere.' },
@@ -75,15 +75,20 @@ const say = (w: World, kind: Notice['kind'], text: string): void => { w.notices.
 /** Dove va chi insegue quando la preda è in garage: sulla soglia, a fare da tappo o a bussare col paraurti. */
 export const threshold = (w: World): { x: number; z: number } => ({ x: w.city.home.x, z: w.city.home.z + (w.job.door.siege >= 0 ? -1.6 : 0.4) });
 
-/** La saracinesca, un passo alla volta. Vero quando chi insegue si è stancato di bussare. */
-export function stepDoor(w: World, dt: number): boolean {
+/** Chiusi in garage, e senza nessuna intenzione di uscire: è il momento di guardare il monitor. */
+export const hidden = (w: World): boolean => inside(w) && w.job.door.shut > 0.6 && (w.job.door.siege >= 0 || w.job.door.rest > 0);
+/** La saracinesca, un passo alla volta. Da calmi scende da sola alle spalle di chi si ferma, e risale appena si tocca un pedale. Vero quando chi insegue si è stancato di bussare. */
+export function stepDoor(w: World, dt: number, pedal = false): boolean {
   const j = w.job, d = j.door, { home } = w.city, c = w.chaser.body, gap = Math.hypot(c.x - home.x, c.z - home.z), run = j.phase === 'fuga', was = d.shut; d.jam = Math.max(0, d.jam - dt);
-  if (!j.home || (!run && !d.shut)) return false;
+  d.rest = j.home && !pedal && w.car.speed < 0.5 && inside(w) ? d.rest + dt : 0; if (!j.home || (!run && !d.shut && d.rest < 0.5)) return false;
   // chi è già sotto non resta fuori: la lamiera gli si appoggia sul cofano e risale
   if (run && j.den.saracinesca && d.siege < 0 && !d.jam && d.shut < 0.7 && inside(w) && gap < (d.shut > 0 ? 5 : LEAD)) { d.jam = 8; say(w, 'colpo', d.shut > 0 ? 'La saracinesca si è appoggiata su un cofano. Non era il tuo.' : 'Troppo vicino: la saracinesca non chiude in faccia agli ospiti.'); }
-  const close = run ? j.den.saracinesca && !d.jam && inside(w) && (d.siege >= 0 || w.car.speed < 9) : d.shut > 0 && gap < 16 && inside(w) && d.siege < SIEGE + 9;
+  if (run && d.shut >= 1 && d.siege < 0 && j.den.saracinesca && inside(w)) { d.siege = 0; d.knocks = 0; } // era già chiusa: chi arriva trova la porta
+  const close = run ? j.den.saracinesca && !d.jam && inside(w) && (d.siege >= 0 || w.car.speed < 9) : d.rest > (d.shut > 0 ? 0 : 0.5);
   d.shut = Math.max(0, Math.min(1, d.shut + (close ? dt : -dt) / SHUT)); home.door.top = d.shut > 0.7 ? 2.9 : -1;
-  if (d.shut >= 1 && was < 1) { d.siege = 0; d.knocks = 0; say(w, 'tonfo', 'Chiuso. Fuori qualcuno ha appena trovato la porta.'); }
+  if (!run) d.siege = -1;
+  if (!run && d.shut >= 1 && was < 1) { const first = !j.told.includes('serranda'); if (first) j.told.push('serranda'); say(w, 'tonfo', first ? 'Chiuso. Fuori ci guarda la telecamera, dentro guardi tu. Un pedale, e si riapre.' : ''); }
+  if (run && d.shut >= 1 && was < 1) { d.siege = 0; d.knocks = 0; say(w, 'tonfo', 'Chiuso. Fuori qualcuno ha appena trovato la porta.'); }
   if (d.siege >= 0) { if (d.shut < 0.7) d.siege = -1; else if (!run || gap < 9 || d.siege > SIEGE - 4) d.siege += dt; else d.siege += dt * 0.4; }
   if (!run || d.siege < 0) return false;
   if (d.knocks < KNOCKS.length && d.siege > 1.5 + d.knocks * 3) say(w, 'tonfo', KNOCKS[d.knocks++]!);

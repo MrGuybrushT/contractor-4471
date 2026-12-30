@@ -5,6 +5,7 @@ import { target, wanted } from './job';
 import { HOOKED } from './missions';
 import { AROUND, col, createNav, cx, cz, FAR, mark, row, spread, WALLED } from './nav';
 import { NOWHERE } from './prologue';
+import { charred } from './tow';
 import type { World } from './world';
 
 /** Dove si sta andando. Una meta sola alla volta: la decide il lavoro in corso, o chi guida se non ne ha. */
@@ -28,6 +29,7 @@ export function duty(w: World): Heading | null {
   if (j.phase === 'fuga') return null; if (j.tow) return place(j.garage.bay, 'O', 'Officina Bielle');
   if (c && HOOKED(c.kind)) { if (c.stage === 'consegna') return j.home ? home : boss(w); if (j.ride !== 'fuori') return j.home ? home : vet; }
   if (c?.kind === 'ordine' && c.stage === 'consegna') return boss(w);
+  if (charred(w)) return vet;
   const d = c ? wanted(w) : null; if (d && d.x > -300) return place(d, 'D', 'la D', true);
   const got = (k: 'batteria' | 'carburatore') => j.have[k] || j.mounted[k]; return !j.runs && got('batteria') && got('carburatore') ? place(w.heap.body, 'R', 'il rottame') : null;
 }

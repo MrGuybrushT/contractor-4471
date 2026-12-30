@@ -90,6 +90,7 @@ Si pagano dal conto, una alla volta, senza scendere dall'auto, e si vedono tutte
 | Saracinesca blindata | $1.800 | In fuga si chiude da sola alle spalle e chi insegue resta fuori a bussare | Da lamiera storta a porta blindata |
 
 - **La saracinesca non vince da sola.** Comincia a scendere solo se chi insegue è ad almeno 10 metri e impiega poco più di un secondo. Se arriva prima si blocca aperta, e il garage diventa una trappola. Fuori dal garage gli inseguitori non cambiano.
+- **Da calmi si chiude sempre.** Con qualunque serranda, mezzo secondo dopo essersi fermati lì dentro; un pedale la riapre. Da chiusi si guarda un monitor: una telecamera a infrarossi sopra l'ingresso mostra la strada vera, disturbata e a sei fotogrammi al secondo, con le auto che spiccano. Serve a non uscire mentre passa qualcuno. Con la serranda di serie, se comincia una fuga, si riapre: la sicurezza è solo un'impressione. La ripresa si disegna solo da chiusi, con un materiale solo e senza luci.
 - **La cassaforte non blocca nessuno.** Un test verifica, per ogni quartiere, che con la cassaforte ci stiano almeno il prezzo del varco e quello di qualunque acquisto in contanti. Un salvataggio con più contanti del limite non perde niente: non ne entrano altri.
 
 **Misure.** Con `tools/prova-fuga.ts` le fughe vinte sono 18 e 15 su 60 nelle due prove di riferimento, contro 17 e 16 della 0.7.0: la differenza viene da una rampa spostata in piazza, non dal garage. Con `tools/prova-porta.ts` la porta si chiude nella maggior parte degli ingressi con più di 14 metri di vantaggio e quasi mai sotto i 10.
@@ -178,6 +179,7 @@ La prova isolata del traino è stata approvata da Emanuele il 30 dicembre 2026.
 | Regola | Valore |
 | --- | --- |
 | Recupero | Nel primo quartiere, dopo l'acquisto del garage. Tre pezzi da Bielle, $850 in tutto (motore $450, ruote $250, impianto $150), da montare dove il fuoristrada è esploso |
+| Appena resuscitato | Resta bruciato e fumante, va intorno ai 60 km/h e non ha il gancio. Bielle lo ripara in accettazione per $400 (nel primo quartiere), contanti o conto, e il gancio lo monta lei. Il navigatore porta lì da solo |
 | Aspetto | Hardtop segato alla linea di cintura, rollbar, lamiera cotta, gancio |
 | Aggancio | Un tasto, da quasi fermi e di coda, entro circa tre metri da una carcassa. Lo stesso tasto sgancia, anche in corsa |
 | Guida | La carcassa è un rimorchio vero: pesa, spinge in frenata, si piega in retromarcia, urta. Velocità massima circa 110 km/h contro 158 |

@@ -5,7 +5,7 @@ import { owns } from './den';
 import { cap, type Job } from './job';
 import { type Extra, EXTRA_LIST, EXTRAS, GEAR_LIST, PARTS, TOP_GRADE } from './parts';
 import { money, toll } from './trade';
-import { muling } from './tow';
+import { charred, muling, revamp } from './tow';
 import type { World } from './world';
 
 /** Il telefono aziendale che Mezzavita ha dimenticato di disattivare. Qui i contenuti, in `ui/phone.ts` lo schermo. */
@@ -50,6 +50,7 @@ export function goal(j: Job): string {
 /** Diagnosi dell'auto che si guida. Riporta solo quello che il gioco simula davvero. */
 export function diagnosis(w: World): [string, string][] {
   const { car, job: j } = w, load = j.contract?.stage === 'consegna' ? j.contract.cargo : j.prologue ? 'una cassa di scorie, legata da altri' : 'polvere';
+  if (charred(w)) return [['Motore', 'da trattore, e fuma'], ['Proprietario', 'tu, purtroppo'], ['Carrozzeria', 'cottura media'], ['Gancio', 'non ancora'], ['Bielle', `lo sistema per ${money(revamp(w))}`]];
   if (muling(w)) return [['Motore', 'da trattore. Non corre, insiste'], ['Proprietario', 'tu, per $4.000'], ['Tetto', 'segato. Aria condizionata inclusa'], ['Gancio', j.tow ? 'una carcassa, poco convinta' : 'libero'], ['Serbatoio', `${Math.round(j.fuel.hero * 100)}%`]];
   if (car === w.hero && j.city) return [['Motore', 'lo stesso di prima, ma di un altro'], ['Proprietario', 'Mezzavita. Non lo sa, o finge'], ['Stato civile', 'ufficialmente esploso'], ['Carico', load], ['Antifurto', 'conta sotto i 30 all’ora']];
   if (car === w.hero) return [['Motore', 'in ottima forma. Non è suo'], ['Proprietario', 'Mezzavita, che non dimentica'], ['Rumori', 'un ticchettio. Non è la cassa'], ['Carico', load], ['Urti', `${j.bumps.hero}. Garanzia: 0`]];
@@ -62,7 +63,7 @@ export function build(w: World): { title: string; gear: { what: string; name: st
   const shelf = GEAR_LIST.find((g) => j.shelf[g].some((n) => n > j.grades[g])), spare = EXTRA_LIST.find((e) => j.shelf.extras.includes(e));
   const buy = [...GEAR_LIST.filter((g) => j.grades[g] + 1 <= cap(j, g)).map((g) => ({ name: `${PARTS[g].what} ${PARTS[g].names[j.grades[g] + 1]}`, price: PARTS[g].price[j.grades[g] + 1]! })), ...EXTRA_LIST.filter((e) => !owns(j, e)).map((e) => ({ name: EXTRAS[e].what, price: EXTRAS[e].price }))].sort((a, b) => a.price - b.price)[0];
   const next = shelf ? `Hai di meglio sullo scaffale: ${PARTS[shelf].what.toLowerCase()} ${PARTS[shelf].names[Math.max(...j.shelf[shelf])]}` : buy ? `Prossimo: ${buy.name}, ${money(buy.price)} da Bielle` : spare ? `Sullo scaffale: ${EXTRAS[spare].what}` : GEAR_LIST.every((g) => j.grades[g] === TOP_GRADE) ? 'Non le manca niente. Tranne il libretto' : 'Qui non arriva di meglio. Nel prossimo quartiere sì';
-  const mule = muling(w), title = car === w.heap ? 'Il tuo rottame' : `Il rottame. Ora guidi ${mule ? 'il fuoristrada' : 'altro'}`;
+  const mule = muling(w), title = car === w.heap ? 'Il tuo rottame' : `Il rottame. Ora guidi ${mule ? 'il fuoristrada' : charred(w) ? 'un incendio' : 'altro'}`;
   const rest: [string, string][] = mule ? [['Gancio', j.tow ? 'una carcassa' : 'libero'], ['Benzina', `${Math.round(j.fuel.hero * 100)}% nel fuoristrada`]] : [['Carrozzeria', j.dents < 1 ? 'brutta ma intera' : `ammaccata al ${Math.round(j.dents)}%`], ['Serbatoio', `${Math.round(j.fuel.heap * 100)}%. ${(j.driven / 1000).toFixed(1).replace('.', ',')} km fatti`]];
   return { title, rest, gear: GEAR_LIST.map((g) => ({ what: PARTS[g].what, name: PARTS[g].names[j.grades[g]]!, grade: j.grades[g] })), extras: EXTRA_LIST.map((e) => ({ what: SHORT[e], on: j.extras[e] })), next };
 }

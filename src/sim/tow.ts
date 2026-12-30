@@ -1,24 +1,33 @@
 import { toLocal, type Body } from './body';
 import { send } from './phone';
-import { rate } from './trade';
+import { money, rate } from './trade';
 import { listed } from './ward';
 import type { World } from './world';
 
 /** Il ritorno del fuoristrada esploso: pezzi grossi da comprare, poi da montare dove è saltato in aria. Zero manca, uno è in auto, due è montato. */
 export type Bulk = 'motore' | 'ruote' | 'impianto';
-export type Mule = Record<Bulk, number> & { /** Va in moto, senza tetto e con il gancio. */ fatto: boolean };
+export type Mule = Record<Bulk, number> & { /** Va in moto, senza tetto e con il gancio. */ fatto: boolean; /** Va, ma è ancora quello esploso: bruciato, lento, e senza gancio finché Bielle non lo sistema. */ rotto: boolean };
 export const PART_LIST = ['motore', 'ruote', 'impianto'] as const;
 export const BIG: Record<Bulk, { what: string; price: number; note: string }> = {
   motore: { what: 'Motore da trattore', price: 450, note: 'non corre, insiste' },
   ruote: { what: 'Quattro ruote da rimorchio', price: 250, note: 'tre uguali' },
   impianto: { what: 'Impianto da muletto', price: 150, note: 'compreso il cicalino' },
 };
-export const createMule = (): Mule => ({ motore: 0, ruote: 0, impianto: 0, fatto: false });
+export const createMule = (): Mule => ({ motore: 0, ruote: 0, impianto: 0, fatto: false, rotto: false });
 
 /** I resti ci sono ancora, e qualcuno si è accorto che sono già pagati. */
 export const ruin = (w: World): boolean => w.job.boom && !w.job.city && !w.job.mule.fatto && w.hero.body.x > -300;
+/** Alla guida del fuoristrada bruciato, tra la strada dov'è esploso e l'officina. */
+export const charred = (w: World): boolean => w.job.mule.fatto && w.job.mule.rotto && w.car === w.hero && w.job.contract?.kind !== 'ordine';
+/** Quanto chiede Bielle per farne un'auto. Il gancio lo monta lei. */
+export const revamp = (w: World): number => 400 * rate(w.job);
+export function renew(w: World): void {
+  const j = w.job, n = revamp(w), from = j.cash >= n ? 'cash' : 'account'; if (!charred(w) || j[from] < n) return; j[from] -= n; j.mule.rotto = false;
+  w.notices.push({ kind: 'argano', text: `Meno ${money(n)}${from === 'account' ? ' dal conto' : ''}. Spento, raddrizzato e col gancio dietro. La puzza è di serie.` });
+  send(w, 'Dott.ssa Bielle', 'Dietro ti ho lasciato un gancio. Mettiti col sedere vicino a una carcassa, e portamela. La compro, o la rimettiamo in vendita: riparata, o solo truccata.', 6);
+}
 /** Alla guida del fuoristrada recuperato: solo lui ha il gancio. */
-export const muling = (w: World): boolean => w.job.mule.fatto && w.car === w.hero && w.job.contract?.kind !== 'ordine';
+export const muling = (w: World): boolean => w.job.mule.fatto && !w.job.mule.rotto && w.car === w.hero && w.job.contract?.kind !== 'ordine';
 
 export interface Tow { body: Body; /** Quale capo della carcassa è agganciato. */ end: 1 | -1; /** Cavo ancora da recuperare, m. */ slack: number; from: { x: number; z: number } }
 /** Attacco dietro il fuoristrada, lunghezza della barra, portata del gancio. */
@@ -67,8 +76,8 @@ export function graft(w: World): void {
 }
 /** Primo avviamento: si sale e si va. Il rottame aspetta in garage. `board` mette alla guida del fuoristrada. */
 export function revive(w: World, board: () => void): void {
-  const j = w.job; if (!ruin(w) || !PART_LIST.every((p) => j.mule[p] === 2)) return; j.mule.fatto = true; j.ride = 'fuori'; j.fuel.hero = 0.6; board();
-  w.notices.push({ kind: 'acceso', text: 'È vivo. Il tetto no: lo hai segato via, tanto ormai pioveva dentro.' });
+  const j = w.job; if (!ruin(w) || !PART_LIST.every((p) => j.mule[p] === 2)) return; j.mule.fatto = j.mule.rotto = true; j.ride = 'fuori'; j.fuel.hero = 0.6; board();
+  w.notices.push({ kind: 'acceso', text: 'È vivo, più o meno. Fuma, va piano e il tetto lo hai segato via: portalo da Bielle prima che cambi idea.' });
   send(w, 'Mezzavita Flotta', 'Anomalia: un veicolo deceduto risulta in movimento. Ti preghiamo di non resuscitare i beni aziendali. Questo però lo hai pagato tu, quindi buon viaggio.', 5);
-  send(w, 'Dott.ssa Bielle', 'Dietro ti ho lasciato un gancio. Mettiti col sedere vicino a una carcassa, e portamela. La compro, o la rimettiamo in vendita: riparata, o solo truccata.', 16);
+  send(w, 'Dott.ssa Bielle', `Vedo il fumo da qui. Portamelo in accettazione, davanti all’officina: per ${money(revamp(w))} torna un’auto. Così com’è, è una cremazione in corso.`, 14);
 }

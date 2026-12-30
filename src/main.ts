@@ -17,7 +17,7 @@ import { boss, FENCES } from './sim/fence';
 import { createSedanView } from './render/sedanView';
 import { createHookView } from './render/hookView';
 import { createTowView } from './render/towView';
-import { ruin } from './sim/tow';
+import { charred, ruin } from './sim/tow';
 import { MARK, tryClaw, YARD } from './sim/tryout'; // TEMPORANEO
 import { HUNT } from './sim/claw';
 import { createClawView } from './render/clawView';
@@ -37,6 +37,7 @@ import { lookOf } from './render/look';
 import { createAtmosphere } from './render/atmosphere';
 import { createEffects } from './render/effects';
 import { createPipeline, QUALITY } from './render/pipeline';
+import { createWatchView } from './render/watchView';
 import { createFlareView } from './render/flareView';
 import { warmUp } from './render/warmup';
 import { createCamera, type Pose } from './render/camera';
@@ -75,7 +76,7 @@ async function main(): Promise<void> {
   const thugs = FENCES[2]!, first = world.job.city === 0, mark = first ? createSedanView(assets, mats, thugs.paint, 1.7, true, false, thugs.badge, true) : createSedanView(assets, mats, [0.09, 0.11, 0.1], 2.6), hook = first ? createHookView(scene, mats, mark.group) : null; if (first) mark.tune(1);
   const tail = createSedanView(assets, mats, [0.035, 0.033, 0.036], 3.9);
   const towing = createTowView(scene, mats), ward = createWardView(scene, world, assets, mats), claw = world.job.city >= HUNT && world.city.plan ? createClawView(scene, assets, mats, hero) : null;
-  const flare = createFlareView(scene);
+  const flare = createFlareView(scene), watch = createWatchView(scene, world, mats);
   handset.mount(hero.group, HOLDER.hero); gauges.mount(heap.group, { x: 0.52, y: 0.965, z: -0.36, yaw: -Math.PI / 2, tilt: -0.12 });
   scene.add(hero.group, heap.group, chaser.group, mark.group, tail.group);
 
@@ -136,6 +137,7 @@ async function main(): Promise<void> {
       for (const e of world.events) { const far = Math.hypot(e.x - b.x, e.z - b.z); if (far > 9) { if (far < 60) sound.impact({ ...e, speed: e.speed * (1 - far / 60) * 0.5 }); continue; } sound.impact(e); if (e.kind === 'crash') { camera.kick(Math.min(1, e.speed / 12)); input.rumble(e.speed / 12, 180); fx.burst(e.x, e.y, e.z, e.speed); } else if (e.kind === 'land') { camera.kick(Math.min(0.8, e.speed / 9)); input.rumble(e.speed / 10, 140); } else input.rumble(e.speed / 30, 60); }
       const door = crossing(world); if (door !== null && !saves.leaving) { playing = false; sound.pause(true); $('hud').hidden = true; menu.show(true, 'Si cambia aria…'); saves.cross(door); return; }
       if (ruin(world)) { const h = world.hero.body, d = Math.hypot(h.x - b.x, h.z - b.z), t = world.job.blast; if (d < 70 && Math.random() < dt * (t >= 0 ? 9 : 2.2)) fx.smoke(h.x, 1.1, h.z, t >= 0 ? 0.9 : 0.25); }
+      if (charred(world) && Math.random() < dt * 7) fx.fume(b.x + Math.cos(b.yaw) * 1.5, world.car.y + 1.25, b.z - Math.sin(b.yaw) * 1.5);
       saves.tick(dt); world.events.length = 0; car.hit = 0; sound.update(world.job.crank ? { ...car, rpm: world.job.crank.rev, load: world.job.crank.rev / 4000 } : world.job.serve?.off ? { ...car, rpm: 0, load: 0 } : car, camera.first, 0.5); { const raid = !['attesa', 'finita'].includes(world.raid.phase), o = raid ? world.mark : world.chaser; sound.extras(!raid && world.job.phase === 'calma' ? 0 : o.rpm, o.load, Math.hypot(o.body.x - b.x, o.body.z - b.z), world.job.crank !== null); }
       // piantata col gas aperto: suggerisce come uscirne
       slow = input.controls.gas > 0.5 && car.speed < 0.5 && !world.job.crank && !world.job.serve && !hud.talk ? slow + dt : 0; if (slow > 2.5) { say(input.device === 'pad' ? 'Incastrato? Tasto Vista e torni in strada.' : 'Incastrato? R e torni in strada.'); slow = 0; }
@@ -143,12 +145,13 @@ async function main(): Promise<void> {
     else dirty--;
     const stepped = performance.now(), t = playing ? acc / STEP : 1, { car } = world, poses = cars.map((c, i) => between(c, prev[i]!, t)); pose = poses[cars.indexOf(car)]!;
     if (world.job.phase === 'calma') chaser.tune(level(world.job)); places.live(playing ? dt : 0, camera.cam.position, hero.cargo); heap.wear(world, now / 1000); /* a tre metri dal muro di casa gli abbaglianti accecano */ hero.head.intensity = settings.night ? (inside(world) ? 60 : 2600) : 0; { const { shine } = world.job, k = (s: number) => Math.min(1, s / 35) ** 1.5 * (settings.night ? 0.9 : 1.1) * (0.92 + 0.08 * Math.sin(now / 420)); hero.shine(k(shine.hero)); heap.shine(k(shine.heap)); } const lifted = world.job.serve?.shop === world.job.garage || places.raised > 0 ? places.raised : 0; if (lifted && car === world.heap) pose = { ...pose, y: pose.y + lifted };
-    const serve = world.job.serve, mine = car === world.hero ? hero : heap; if (serve || camera.visiting) camera.visit(serve ? hung ?? (serve.step === 'cassetto' ? { ...serve.shop.hatch, y: 1.12 } : serve.shop.hatch) : null, mine.windows);
-    window_ = damp(window_, serve ? 1 : 0, 4, playing ? dt : 0); mine.panes(window_);
+    const serve = world.job.serve, mine = car === world.hero ? hero : heap, spy = serve ? null : watch.spot; if (serve || spy || camera.visiting) camera.visit(spy ?? (serve ? hung ?? (serve.step === 'cassetto' ? { ...serve.shop.hatch, y: 1.12 } : serve.shop.hatch) : null), mine.windows, spy ? -0.55 : 0);
+    window_ = damp(window_, serve || spy ? 1 : 0, 4, playing ? dt : 0); mine.panes(window_);
     camera.update(world, pose, input.look, settings.recentre, settings.shake, playing ? dt : 0.016);
     const braking = !hud.talk && !world.job.crank && !world.job.serve && (input.controls.brake > 0 || input.controls.handbrake);
-    hero.group.visible = !ruin(world); hero.revived(world.job.mule.fatto && world.job.contract?.kind !== 'ordine'); towing.update(world, poses[0]!); hero.update(world.hero, poses[0]!, braking && car === world.hero, car === world.hero); heap.update(world.heap, poses[1]!, braking && car === world.heap, world.job.runs || (world.job.crank?.rev ?? 0) > 700, lifted); if (car === world.heap) hero.tail(braking); chaser.update(world.chaser, poses[2]!, false, world.job.phase !== 'calma'); { const on = world.job.contract?.stage === 'caccia' && world.job.contract.hits < 3; mark.update(world.mark, poses[3]!, world.mark.load < 0, on || world.job.contract?.kind === 'estinto' || !['attesa', 'finita'].includes(world.raid.phase)); hook?.update(world, hero.cargo.children[0]!); tail.update(world.tail, poses[4]!, false, world.job.contract?.kind === 'estinto'); mark.group.visible = !claw || !world.job.claw || world.job.claw.mode === 'fermo'; claw?.update(world, poses[3]!, poses.slice(5)); ward.update(world); if (world.job.client) { tail.update(world.chaser, poses[2]!, false, true); chaser.group.visible = false; } else chaser.group.visible = true; } hung = places.update(camera.cam.position, now / 1000, serve?.shop === world.job.shop ? serve : null); hud.page = phone.current; if (playing) { gauges.update(world, camera.first && car === world.heap, dt); hud.update(input.device); phone.update(input.device); handset.update(phone.frame, camera.first, dt); } city.loose(camera.cam.position); fx.update(camera.cam, playing ? dt : 0);
+    hero.group.visible = !ruin(world); hero.revived(world.job.mule.fatto && world.job.contract?.kind !== 'ordine', world.job.mule.rotto); towing.update(world, poses[0]!); hero.update(world.hero, poses[0]!, braking && car === world.hero, car === world.hero); heap.update(world.heap, poses[1]!, braking && car === world.heap, world.job.runs || (world.job.crank?.rev ?? 0) > 700, lifted); if (car === world.heap) hero.tail(braking); chaser.update(world.chaser, poses[2]!, false, world.job.phase !== 'calma'); { const on = world.job.contract?.stage === 'caccia' && world.job.contract.hits < 3; mark.update(world.mark, poses[3]!, world.mark.load < 0, on || world.job.contract?.kind === 'estinto' || !['attesa', 'finita'].includes(world.raid.phase)); hook?.update(world, hero.cargo.children[0]!); tail.update(world.tail, poses[4]!, false, world.job.contract?.kind === 'estinto'); mark.group.visible = !claw || !world.job.claw || world.job.claw.mode === 'fermo'; claw?.update(world, poses[3]!, poses.slice(5)); ward.update(world); if (world.job.client) { tail.update(world.chaser, poses[2]!, false, true); chaser.group.visible = false; } else chaser.group.visible = true; } hung = places.update(camera.cam.position, now / 1000, serve?.shop === world.job.shop ? serve : null); hud.page = phone.current; if (playing) { gauges.update(world, camera.first && car === world.heap, dt); hud.update(input.device); phone.update(input.device); handset.update(phone.frame, camera.first, dt); } city.loose(camera.cam.position); fx.update(camera.cam, playing ? dt : 0);
     phone.map.guide.update(); flare.update(phone.map.guide.to, pose, playing ? dt : 0);
+    if (playing) watch.update(renderer, dt);
     const rebuilt = city.update(camera.cam.position); focus.set(Math.cos(pose.yaw), 0, -Math.sin(pose.yaw)).multiplyScalar(14).add(look.set(pose.x, pose.y, pose.z)); air.follow(focus);
     const ready4 = performance.now(), timer = box.on && gpuTime ? new THREE.GPUTimer(renderer) : null; timer?.begin(); pipe!.render(); frames++; const done = performance.now(), spent = done - begun, gpu = timer?.end();
     if (box.on && playing) {
@@ -172,8 +175,8 @@ async function main(): Promise<void> {
   hud.hints = settings.hints; chart(); if (resumed) reloaded(); mood(); quality(); camera.update(world, pose, { x: 0, y: 0 }, true, 0, 0.016); hero.update(world.hero, pose, false); heap.update(world.heap, snap(world.heap), false, false); chaser.update(world.chaser, snap(world.chaser), false, false); mark.update(world.mark, snap(world.mark), false, false); tail.update(world.tail, snap(world.tail), false, false); city.loose(camera.cam.position); city.update(camera.cam.position); air.follow(hero.group.position);
   $('nota').textContent = 'La prima volta la scheda video deve digerire tutto: può metterci un po’. Poi se lo ricorda.';
   await warmUp(renderer, scene, pipe, (p) => { go.textContent = `Sveglio la scheda video… ${Math.round(p * 100)}%`; });
-  menu.status = saves.status; $('nota').textContent = menu.status;
-  if (import.meta.env.DEV || query.has('prova')) Object.assign(window, { partita: { get pipe() { return pipe; }, avanza: (n: number, c = IDLE) => { for (let i = 0; i < n; i++) { prev = cars.map(snap); stepCrank(world, world.job.crank !== null && world.job.crank.window > 0 && world.job.crank.window < 0.6 ? 1 : 0, STEP); stepWorld(world, c, { counter: 0.75 }); } }, world, camera, input, settings, scene, renderer, start, mood, quality } });
+  watch.warm(renderer); menu.status = saves.status; $('nota').textContent = menu.status;
+  if (import.meta.env.DEV || query.has('prova')) Object.assign(window, { partita: { get pipe() { return pipe; }, avanza: (n: number, c = IDLE) => { for (let i = 0; i < n; i++) { prev = cars.map(snap); stepCrank(world, world.job.crank !== null && world.job.crank.window > 0 && world.job.crank.window < 0.6 ? 1 : 0, STEP); stepWorld(world, c, { counter: 0.75 }); } }, world, camera, watch, input, settings, scene, renderer, start, mood, quality } });
   ready = true; go.disabled = false; go.textContent = resumed ? 'Continua' : 'Guida'; places.live(0, camera.cam.position, hero.cargo); go.focus(); requestAnimationFrame(frame);
 }
 

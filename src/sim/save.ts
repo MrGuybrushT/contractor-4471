@@ -63,7 +63,7 @@ export function parse(text: string, alone = true): Save | string {
   if (!num(s.seed) || !(CITIES as readonly number[]).includes(s.seed) || !num(s.time)) return 'Il salvataggio è rovinato.';
   const model = original(s.seed), blank = { ...save(model) } as unknown as Record<string, unknown>, job = s.job as Record<string, unknown> | undefined;
   // i campi aggiunti dopo prendono il valore di una partita nuova; quelli presenti devono avere il tipo giusto
-  const old = !!job && job.books === undefined; s.job = { ...(blank.job as object), ...job }; const places = [s.hero, s.heap].every((p) => Array.isArray(p) && p.length === 3 && p.every(num));
+  const old = !!job && job.books === undefined; s.job = { ...(blank.job as object), ...job }; if (job?.mule && typeof job.mule === 'object') (s.job as Save['job']).mule = { ...model.job.mule, ...(job.mule as object) }; const places = [s.hero, s.heap].every((p) => Array.isArray(p) && p.length === 3 && p.every(num));
   const moved = resettle(s, model);
   const mail = (l: unknown) => Array.isArray(l) && l.every((m) => m && typeof m.from === 'string' && typeof m.text === 'string' && num(m.at)), rows = (l: unknown, n: number, count: number) => Array.isArray(l) && l.every((r) => Array.isArray(r) && r.length === n && r.flat().every(num) && r[0] >= 0 && r[0] < count);
   const n = model.job.stops.length, order = (o: unknown): boolean => { const q = o as Record<string, unknown> | null; return !!q && [q.from, q.to].every((i) => num(i) && Number.isInteger(i) && i >= 0 && i < n) && num(q.pay) && num(q.limit) && typeof q.cargo === 'string' && typeof q.house === 'boolean' && (q.kind === undefined || (KINDS as readonly unknown[]).includes(q.kind)); };

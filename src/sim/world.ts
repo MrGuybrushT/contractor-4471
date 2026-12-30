@@ -88,7 +88,7 @@ export function stepWorld(w: World, c: Controls, assist: Assist, dt = STEP): voi
   stepCar(car, c, assist, ground, dt);
   if (car.landed) { w.events.push({ kind: 'land', speed: car.landed, x: car.body.x, y: car.y, z: car.body.z }); car.landed = 0; }
   collide(w, car);
-  const hunt = stepJob(w, dt);
+  const hunt = stepJob(w, dt, c.gas > 0.2 || c.brake > 0.2);
   if (hunt) {
     stepCar(chaser, hunt, { counter: 1 }, ground, dt); chaser.landed = 0; collide(w, chaser);
     const k = Math.abs(chaser.y - car.y) < 1.3 ? contact(car.body, chaser.body) : null;

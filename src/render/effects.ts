@@ -40,6 +40,8 @@ export function createEffects(scene: THREE.Scene, world: World) {
     },
     /** Colonna di fumo nero, uno sbuffo alla volta. */
     smoke(x: number, y: number, z: number, big: number) { puff({ x: x + (Math.random() - 0.5) * 1.4, y, z: z + (Math.random() - 0.5) * 1.4, vx: 0.5, vy: 1.6 + big * 1.5, vz: 0.2, size: 0.9 + big, grow: 1.3 + big, a: 0.32 + big * 0.2, smoke: -0.6, max: 2.6 + big }); },
+    /** Fumo sottile da un cofano: sale in fretta, o chi guida non vede più la strada. */
+    fume(x: number, y: number, z: number) { puff({ x: x + (Math.random() - 0.5) * 0.6, y, z: z + (Math.random() - 0.5) * 0.6, vx: 0.3, vy: 3.4, vz: 0.2, size: 0.35, grow: 1.1, a: 0.6, smoke: -1.9, max: 1.7 }); },
     burst(x: number, y: number, z: number, power: number) { for (let i = 0; i < Math.min(12, 2 + power); i++) puff({ x, y, z, vx: (Math.random() - 0.5) * 4, vy: Math.random() * 2, vz: (Math.random() - 0.5) * 4, size: 0.35, grow: 2.2, a: Math.min(0.4, 0.08 + power * 0.03), smoke: 0.15, max: 0.9 }); },
   };
 }

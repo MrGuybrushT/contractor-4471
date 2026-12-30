@@ -46,7 +46,9 @@ export function starve(w: World, power: number): number {
   if (level(w) > 0 || w.job.phase === 'fuga' || !paid(w)) return power;
   return Math.min(power, DRY * (Math.sin(w.time * 9) + Math.sin(w.time * 23) > -0.5 ? 1 : 0.1));
 }
-export function starveHero(w: World): void { const p = starve(w, OFFROADER.power); if (w.hero.spec.power !== p) w.hero.spec = { ...w.hero.spec, power: p }; }
+/** Potenza del fuoristrada appena resuscitato: sui sessanta all'ora, in discesa e con fiducia. */
+const CHARRED = 17_000;
+export function starveHero(w: World): void { const p = starve(w, w.job.mule.rotto && w.job.contract?.kind !== 'ordine' ? CHARRED : OFFROADER.power); if (w.hero.spec.power !== p) w.hero.spec = { ...w.hero.spec, power: p }; }
 
 /** Il pieno, o quanto ne viene con i soldi che ci sono. Contanti o conto: Ines non fa differenza, la banca sì, ma non sulla benzina. */
 export function refuel(w: World, from: 'cash' | 'account'): void {
