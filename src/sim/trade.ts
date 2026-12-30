@@ -125,6 +125,8 @@ export function deliver(w: World, how: 'contanti' | 'conto', second = false): vo
   if (c.kind === 'funebre' || c.kind === 'estinto') { send(w, c.kind === 'funebre' ? 'Pompe Funebri Rapide' : 'I parenti', c.kind === 'funebre' ? ((c.care ?? 0) > 70 ? 'Il perito ha scritto: distrazione. Ha anche pianto. Lavorare con te è un privilegio, carissimo.' : 'Non è un rimprovero, carissimo, ma il perito ha contato i segni del tuo paraurti. Abbiamo dovuto assumere il perito.') : (c.care ?? 0) > 70 ? 'Una cerimonia sobria. Il defunto avrebbe approvato, ma non era tipo da dirlo.' : 'Lo zio ha il collare, la zia ha l’avvocato. Il defunto sta come prima.', 5); return; }
   if (!clean) send(w, j.stops[c.to]!.name, !late(c) ? 'Arrivato in orario. A pezzi, ma in orario.' : 'Era urgente ieri. Oggi è un soprammobile.', 4);
 }
+/** Le stelle si muovono anche fuori dai lavori del telefono: mezza alla volta. */
+export function repute(w: World, sign: 1 | -1): void { const was = circle(w.job); esteem(w.job, sign); moved(w, was); }
 /** Lavoro concluso: le stelle si muovono, il telefono ne propone altri. Zero se nessuno ha di che recensire. */
 export function close(w: World, sign: 1 | 0 | -1): void { const j = w.job, c = j.contract!, was = circle(j); j.done++; if (sign) { esteem(j, sign, c.kind); moved(w, was); } if (DEALS.includes(c.kind)) j.deals++; j.latest = c.kind ?? ''; j.contract = null; cleared(w); refresh(w); jobDone(w); }
 /** Fregare chi spedisce: rende quasi il doppio, e si viene a sapere. */

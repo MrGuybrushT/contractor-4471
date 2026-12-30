@@ -3,6 +3,10 @@ import { swap, choose, target } from '../src/sim/job';
 import { accept, sellParcel, stars, TITLES } from '../src/sim/trade';
 import { createWorld, type World } from '../src/sim/world';
 import { Phone } from '../src/ui/phone';
+import { build } from '../src/sim/phone';
+import { EXTRA_LIST } from '../src/sim/parts';
+import { KINDS } from '../src/sim/missions';
+import { jobIcon } from '../src/ui/jobIcons';
 
 /** Una tela finta che si ricorda che cosa ci hanno disegnato. */
 const ops: string[] = [];
@@ -24,5 +28,26 @@ describe('stelle sul telefono', () => {
     const now: number[] = [], step = (honest: boolean) => { if (!j.offers.length) j.offers = [1, 1, 1].map(() => ({ from: 1, to: 3, cargo: 'x', pay: 190, limit: 50, house: false })); job(w); if (honest) choose(w, 'contanti'); else sellParcel(w); const s = seen(p); expect(s.n).toBe(stars(j.rep)); now.push(s.n); };
     expect(seen(p)).toEqual({ n: 2.5, title: 'Incensurato sospetto' }); for (const h of [true, true, true, false, false, true]) step(h); expect(now).toEqual([3, 3.5, 4, 3.5, 3, 3.5]);
     j.rep = 100; expect(seen(p)).toEqual({ n: 5, title: 'Cittadino modello' }); step(false); expect(now.at(-1)).toBe(4.5); j.rep = 0; expect(seen(p)).toEqual({ n: 0.5, title: 'Pericolo pubblico' });
+  });
+});
+
+describe('la scheda dell’auto', () => {
+  const rides = (): World => { const w = createWorld(5); w.job.boom = true; w.car = w.heap; return w; };
+  it('dice a che gradino è ogni impianto e che cosa comprare dopo', () => {
+    const w = rides(), j = w.job; j.grades = { motore: 1, gomme: 0, ammortizzatori: 2 }; j.extras.rollbar = true;
+    const b = build(w)!; expect(b.gear.map((g) => g.grade)).toEqual([1, 0, 2]); expect(b.extras.filter((e) => e.on).map((e) => e.what)).toEqual(['Rollbar']);
+    expect(b.next).toContain('spaiate, $120');
+  });
+  it('non consiglia quello che è già sullo scaffale, né quello che nel quartiere non arriva', () => {
+    const w = rides(), j = w.job; j.grades = { motore: 3, gomme: 2, ammortizzatori: 2 }; for (const e of EXTRA_LIST) j.extras[e] = true;
+    expect(build(w)!.next).toContain('prossimo quartiere'); j.shelf.gomme = [3]; expect(build(w)!.next).toContain('scaffale: gomme morbide');
+    j.shelf.gomme = []; j.grades = { motore: 3, gomme: 3, ammortizzatori: 3 }; expect(build(w)!.next).toContain('Non le manca niente');
+  });
+  it('sul fuoristrada non c’è', () => { const w = rides(); w.car = w.hero; expect(build(w)).toBeNull(); });
+});
+describe('le icone dei lavori', () => {
+  it('sono una per tipo, tutte diverse', () => {
+    const drawn = [undefined, ...KINDS].map((k) => { ops.length = 0; const q = paper(), seenAt: string[] = []; const c = new Proxy(q, { get: (o, n: string) => (n in o ? (o as Record<string, unknown>)[n] : (...a: unknown[]) => { seenAt.push(`${n}(${a.join()})`); }) }); jobIcon(c as unknown as CanvasRenderingContext2D, k, 0, 0, 16, '#fff', '#000'); return seenAt.join(); });
+    expect(new Set(drawn).size).toBe(KINDS.length + 1);
   });
 });

@@ -19,13 +19,13 @@ export function crossing(w: World): number | null {
 }
 
 /** Quello che si porta sempre addosso: auto, pezzi, contanti, conto e debito. Stelle, garage, attività, lavori e furti restano al loro quartiere. */
-const OWN = ['cash', 'account', 'debt', 'have', 'mounted', 'runs', 'boom', 'grades', 'extras', 'dents', 'escapes', 'caught', 'best', 'bumps', 'driven'] as const;
+const OWN = ['cash', 'account', 'debt', 'have', 'mounted', 'runs', 'boom', 'grades', 'extras', 'dents', 'escapes', 'caught', 'best', 'bumps', 'driven', 'mule', 'kennel'] as const;
 /** Episodi che si raccontano di nuovo in ogni quartiere. */
 const LOCAL = ['varco', 'indietro', 'pronto', 'agguato', 'carcasse', 'garage', 'lavaggio', 'pizzo', 'ricambi', 'daparte', 'migliorie'];
 export function travel(w: World, to: number): Save {
   const j = w.job, { elsewhere: _, ...here } = save(w), others: Record<string, Local> = { ...w.elsewhere, [j.city]: here }, known = others[to]; delete others[to];
   const n = createWorld(seedOf(to)), k = n.job; if (known) { restore(n, { ...known, elsewhere: {} }); } // le attività hanno lavorato anche senza nessuno intorno: vedi `business.ts`
   else { k.city = to; k.den.arredo = Math.min(to, 2); /* si riparte, ma da un posto migliore */ k.told = j.told.filter((t) => !LOCAL.includes(t)); k.post = WELCOME(to, n.city.name, j.debt).map(([from, text, at]) => ({ from, text, at })); }
-  Object.assign(k, structuredClone(Object.fromEntries(OWN.map((o) => [o, j[o]])))); k.fuel.heap = RESERVE; /* quanto è lunga la strada tra due quartieri non lo dice nessuno: finisce la benzina */ n.elsewhere = others;
+  Object.assign(k, structuredClone(Object.fromEntries(OWN.map((o) => [o, j[o]])))); if (k.mule.fatto) { k.ride = 'casa'; if (!known) k.post.push({ from: 'Dott.ssa Bielle', text: 'Il fuoristrada non è venuto con te. Se ti serve anche qui, passa in accettazione, davanti all’officina: te lo porto in ambulanza. Con un garage tuo sarebbe gratis.', at: 40 }); } k.fuel.heap = RESERVE; /* quanto è lunga la strada tra due quartieri non lo dice nessuno: finisce la benzina */ n.elsewhere = others;
   Object.assign(n.heap.body, to > j.city ? { x: n.city.entry!.x + 9, z: n.city.entry!.z, yaw: 0 } : { x: n.city.exit.x - 9, z: n.city.exit.z, yaw: Math.PI }); n.car = n.heap; return save(n);
 }

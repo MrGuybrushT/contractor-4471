@@ -1,5 +1,6 @@
-// TEMPORANEO, solo per le prove: da togliere prima dei tester. Cerca "traino" in menu.ts e main.ts, poi elimina questo file e il suo test.
-import { change } from './missions';
+// TEMPORANEO, solo per le prove: da togliere prima dei tester. Cerca "prova" in menu.ts e main.ts, poi elimina questo file e il suo test.
+import { createClaw } from './claw';
+import { change, stow } from './missions';
 import { createRaid } from './raid';
 import { DEBT, setHome } from './trade';
 import type { World } from './world';
@@ -11,3 +12,7 @@ export function tryTow(w: World): void {
   w.raid = createRaid(); setHome(w, true); j.fuel.hero = 1; if (w.car === w.hero && j.ride === 'fuori') return;
   if (w.car === w.hero) { const { x, z, yaw } = w.hero.body; w.car = w.heap; Object.assign(w.heap.body, { x, z, yaw }); } j.ride = 'casa'; change(w);
 }
+/** Il quartiere degli Sbrega, e il segno che lì si sta provando il gancio. */
+export const YARD = 2, MARK = 'prova-gancio';
+/** Il gancio montato e un corriere in giro, senza passare da nessuno. */
+export function tryClaw(w: World): void { tryTow(w); stow(w, w.mark); if (!w.job.told.includes(MARK)) w.job.told.push(MARK); w.job.claw = createClaw(w); }

@@ -1,6 +1,7 @@
 import { toLocal, type Body } from './body';
 import { send } from './phone';
-import { money, rate } from './trade';
+import { rate } from './trade';
+import { listed } from './ward';
 import type { World } from './world';
 
 /** Il ritorno del fuoristrada esploso: pezzi grossi da comprare, poi da montare dove è saltato in aria. Zero manca, uno è in auto, due è montato. */
@@ -29,7 +30,7 @@ const point = (b: Body, l: number): [number, number] => [b.x + Math.cos(b.yaw) *
 /** La carcassa a portata di gancio, dietro l'auto. */
 export function hookable(w: World): Omit<Tow, 'from'> | null {
   if (!muling(w) || w.job.tow || w.car.speed > 2.5) return null; const [x, z] = point(w.car.body, HITCH); let best: Omit<Tow, 'from'> | null = null;
-  for (const body of w.city.wrecks) if (Math.abs(body.x - x) < 9 && Math.abs(body.z - z) < 9 && toLocal(w.car.body, body.x, body.z)[0] < HITCH) for (const end of [1, -1] as const) { const [px, pz] = point(body, end * (body.hl + BAR)), slack = Math.hypot(px - x, pz - z); if (slack < (best?.slack ?? REACH)) best = { body, end, slack }; }
+  for (const body of w.city.wrecks) if (!listed(w, body) && Math.abs(body.x - x) < 9 && Math.abs(body.z - z) < 9 && toLocal(w.car.body, body.x, body.z)[0] < HITCH) for (const end of [1, -1] as const) { const [px, pz] = point(body, end * (body.hl + BAR)), slack = Math.hypot(px - x, pz - z); if (slack < (best?.slack ?? REACH)) best = { body, end, slack }; }
   return best;
 }
 export function hook(w: World): void { const t = hookable(w); if (!t) return; w.job.tow = { ...t, from: { x: t.body.x, z: t.body.z } }; w.notices.push({ kind: 'argano', text: 'Agganciata. Da qui in poi le curve le fate in due.' }); }
@@ -56,13 +57,9 @@ export function joint(w: World, dt: number): void {
 
 // ---------- da Bielle
 /** Davanti all'officina con qualcosa attaccato dietro. */
-export const unloading = (w: World): boolean => !!w.job.tow && w.car.speed < 2.5 && [w.car.body, w.job.tow.body].some((b) => Math.hypot(b.x - w.job.garage.bay.x, b.z - w.job.garage.bay.z) < 16);
+export const unloading = (w: World): boolean => !!w.job.tow && w.car.speed < 2.5 && [w.car.body, w.job.tow.body].some((b) => Math.hypot(b.x - w.job.garage.bay.x, b.z - w.job.garage.bay.z) < 16 || Math.hypot(b.x - w.desk.x, b.z - w.desk.z) < 7);
 /** Paga la distanza da cui arriva, non quella percorsa: girare in tondo non rende. Già svuotata vale poco più della metà. */
 export function bounty(w: World): number { const { job: j } = w, t = j.tow; if (!t) return 0; const i = j.hulks.indexOf(t.body), k = i >= 0 && !j.stripped.includes(i) ? 1 : 0.6; return Math.round(((50 + 0.8 * Math.hypot(t.from.x - j.garage.bay.x, t.from.z - j.garage.bay.z)) * k * rate(j)) / 5) * 5; }
-export function handOver(w: World): void {
-  const j = w.job, t = j.tow; if (!t || !unloading(w)) return; const n = bounty(w), i = j.hulks.indexOf(t.body); j.tow = null; j.cash += n; if (i >= 0 && !j.stripped.includes(i)) j.stripped.push(i);
-  Object.assign(t.body, { x: -420 - w.city.wrecks.indexOf(t.body) * 6, z: -420, vx: 0, vz: 0, r: 0 }); w.notices.push({ kind: 'soldi', text: `Ricoverata. +${money(n)}. Prognosi riservata, anche a lei.` });
-}
 
 // ---------- dove è esploso
 export function graft(w: World): void {
@@ -73,5 +70,5 @@ export function revive(w: World, board: () => void): void {
   const j = w.job; if (!ruin(w) || !PART_LIST.every((p) => j.mule[p] === 2)) return; j.mule.fatto = true; j.ride = 'fuori'; j.fuel.hero = 0.6; board();
   w.notices.push({ kind: 'acceso', text: 'È vivo. Il tetto no: lo hai segato via, tanto ormai pioveva dentro.' });
   send(w, 'Mezzavita Flotta', 'Anomalia: un veicolo deceduto risulta in movimento. Ti preghiamo di non resuscitare i beni aziendali. Questo però lo hai pagato tu, quindi buon viaggio.', 5);
-  send(w, 'Dott.ssa Bielle', 'Dietro ti ho lasciato un gancio. Mettiti col sedere vicino a una carcassa, e portamela. Pago di più chi viene da lontano.', 16);
+  send(w, 'Dott.ssa Bielle', 'Dietro ti ho lasciato un gancio. Mettiti col sedere vicino a una carcassa, e portamela. La compro, o la rimettiamo in vendita: riparata, o solo truccata.', 16);
 }

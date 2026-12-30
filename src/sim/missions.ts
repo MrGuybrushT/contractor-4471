@@ -3,6 +3,7 @@ import { NX, NZ, PITCH_X, PITCH_Z } from './city';
 import { along } from './plan';
 import { boss } from './fence';
 import type { Job } from './job';
+import { strain } from './claw';
 import { chaseControls, createNav, freeSpot, type Nav } from './nav';
 import { send } from './phone';
 import { circle, close, late, money, rate, refresh, type Contract, type Offer } from './trade';
@@ -45,7 +46,7 @@ export const createMission = (w: World): Mission => ({ nav: createNav(w), way: n
 const say = (w: World, kind: World['notices'][number]['kind'], text: string): void => { w.notices.push({ kind, text }); };
 /** Toglie un'auto dal quartiere senza toglierla dal gioco. */
 export function stow(w: World, c: Car): void { Object.assign(c.body, { x: AWAY, z: AWAY, vx: 0, vz: 0, r: 0 }); c.speed = 0; const i = w.loose.indexOf(c.body); if (i >= 0) w.loose.splice(i, 1); }
-const set = (w: World, c: Car, x: number, z: number, yaw: number): void => { const i = w.loose.indexOf(c.body); if (i >= 0) w.loose.splice(i, 1); Object.assign(c.body, { x, z, yaw, vx: 0, vz: 0, r: 0, top: 1.8, invMass: 1 / c.spec.mass, invInertia: 1 / (c.spec.mass * 1.75) }); Object.assign(c, { y: w.ground(x, z), vy: 0, pitch: 0, roll: 0, vp: 0, vr: 0, steer: 0, speed: 0, hit: 0 }); };
+export const set = (w: World, c: Car, x: number, z: number, yaw: number): void => { const i = w.loose.indexOf(c.body); if (i >= 0) w.loose.splice(i, 1); Object.assign(c.body, { x, z, yaw, vx: 0, vz: 0, r: 0, top: 1.8, invMass: 1 / c.spec.mass, invInertia: 1 / (c.spec.mass * 1.75) }); Object.assign(c, { y: w.ground(x, z), vy: 0, pitch: 0, roll: 0, vp: 0, vr: 0, steer: 0, speed: 0, hit: 0 }); };
 /** Ferma un'auto dov'è: da qui in poi pesa e basta. */
 export function rest(w: World, c: Car): void { const b = c.body, m = c.spec.mass; Object.assign(b, { vx: 0, vz: 0, r: 0, top: 1.4, invMass: 1 / m, invInertia: 3 / (m * (b.hl * b.hl + b.hw * b.hw)) }); Object.assign(c, { speed: 0, load: 0, steer: 0, slip: [0, 0] }); if (!w.loose.includes(b)) w.loose.push(b); }
 const far = (a: { x: number; z: number }, b: { x: number; z: number }): number => Math.hypot(a.x - b.x, a.z - b.z);
@@ -90,7 +91,7 @@ export function label(j: Job, o: Offer): [string, string] | null {
 
 // ---------- vita di un lavoro
 /** Un incrocio lontano da chi guida, con l'auto dritta sulla strada. */
-function crossroad(w: World, from: { x: number; z: number }, min: number, k: number): { x: number; z: number } {
+export function crossroad(w: World, from: { x: number; z: number }, min: number, k: number): { x: number; z: number } {
   const { plan } = w.city, l: { x: number; z: number }[] = plan ? plan.nodes.map(([x, z]) => ({ x, z })).filter((p) => far(p, from) > min) : []; if (!plan) for (let i = 0; i <= NX; i++) for (let n = 0; n <= NZ; n++) { const p = { x: i * PITCH_X, z: n * PITCH_Z }; if (far(p, from) > min) l.push(p); }
   return l[Math.abs(Math.floor(k)) % l.length]!;
 }
@@ -201,7 +202,7 @@ export function dispose(w: World, how: 'cedi' | 'organi' | 'tieni'): void {
 }
 export const organs = (c: Contract): number => Math.round((c.pay * 0.55) / 5) * 5;
 /** In garage si cambia auto. Quella che non si usa resta sotto il telo. */
-export function change(w: World): void { const j = w.job, { x, z, yaw } = w.car.body; if (j.ride === 'no' || !j.home) return; if (w.car === w.heap) { stow(w, w.heap); set(w, w.hero, x, z, yaw); w.car = w.hero; j.ride = 'fuori'; } else { bring(w, { x, z, yaw }); j.ride = 'casa'; } w.car.rpm = 800; w.car.gear = 1; say(w, 'acceso', j.ride === 'fuori' ? 'Il vecchio fuoristrada. Ti riconosce, e non ti saluta.' : 'Di nuovo il rottame. Casa.'); }
+export function change(w: World, lodged = false): void { const j = w.job, { x, z, yaw } = w.car.body; if (j.ride === 'no' || (!j.home && !lodged)) return; if (w.car === w.heap) { stow(w, w.heap); set(w, w.hero, x, z, yaw); w.car = w.hero; j.ride = 'fuori'; } else { bring(w, { x, z, yaw }); j.ride = 'casa'; } j.kennel = j.city; w.car.rpm = 800; w.car.gear = 1; say(w, 'acceso', j.ride === 'fuori' ? 'Il vecchio fuoristrada. Ti riconosce, e non ti saluta.' : 'Di nuovo il rottame. Casa.'); }
 
 /** Recupero crediti: tre modi di chiudere, e nessuno pulito. */
 export function settle(w: World, how: 'riscuoti' | 'mancia' | 'grazia'): void {
@@ -223,7 +224,7 @@ export function aim(w: World | { job: Job }): string | null {
 }
 /** L'unica barra da guardare: nome, quanto ne resta, e se va male. */
 export function meter(w: World): { text: string; value: number; bad: boolean } | null {
-  const c = w.job.contract, m = w.mission; if (!c?.kind || c.stage === 'ritiro') return null; const k = (c.care ?? 100) / 100, pc = `${Math.round(k * 100)}%`;
+  const c = w.job.contract, m = w.mission, s = strain(w); if (s) return s; if (!c?.kind || c.stage === 'ritiro') return null; const k = (c.care ?? 100) / 100, pc = `${Math.round(k * 100)}%`;
   if (c.kind === 'fragile') return { text: m.sway > CALM ? 'Troppo forte!' : `${nitro(c) ? 'Nitroglicerina calma al' : 'Torta intera'} ${pc}`, value: k, bad: m.sway > CALM || k < 0.35 };
   if (c.kind === 'estinto') return { text: w.car.speed > MARCH + 0.4 ? 'Il corteo non ti sta dietro' : `Dignità ${pc}`, value: k, bad: w.car.speed > MARCH + 0.4 || k < 0.35 };
   if (c.kind === 'funebre' && c.stage === 'caccia') return { text: `Credibilità ${pc}`, value: k, bad: k < 0.5 };

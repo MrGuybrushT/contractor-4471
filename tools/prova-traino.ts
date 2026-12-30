@@ -2,7 +2,8 @@
 // Uso: npx vite-node tools/prova-traino.ts [quartiere]
 import { chaseControls, createNav } from '../src/sim/nav';
 import { seedOf } from '../src/sim/city';
-import { bounty, handOver, hook, unloading } from '../src/sim/tow';
+import { sellHulk } from '../src/sim/ward';
+import { bounty, hook, unloading } from '../src/sim/tow';
 import { createWorld, stepWorld } from '../src/sim/world';
 
 const CITY = Number(process.argv[2] ?? 0), D = 1 / 120, n = createWorld(seedOf(CITY)).job.hulks.length, row: string[] = []; let ok = 0;
@@ -16,7 +17,7 @@ for (let i = 0; i < n; i++) {
   for (; t < 150 && !pay; t += D) {
     if (!j.tow && (++lost > 8 || !place())) break;
     const near = Math.hypot(goal.x - b.x, goal.z - b.z) < 9, c = near ? { steer: 0, gas: 0, brake: w.car.speed > 1 ? 1 : 0, handbrake: false } : chaseControls(w, nav, w.car, goal, false, D);
-    stepWorld(w, c, { counter: 0.75 }); crash += w.events.filter((e) => e.kind === 'crash').length; w.events.length = w.notices.length = 0; if (near && unloading(w)) { pay = bounty(w); handOver(w); }
+    stepWorld(w, c, { counter: 0.75 }); crash += w.events.filter((e) => e.kind === 'crash').length; w.events.length = w.notices.length = 0; if (near && unloading(w)) { pay = bounty(w); sellHulk(w); }
   }
   if (pay) ok++; row.push(`${i}: ${pay ? `${t.toFixed(0)}s $${pay}` : `perso a ${t.toFixed(0)}s`}${lost ? `, sganci ${lost}` : ''}, botte ${crash}`);
 }

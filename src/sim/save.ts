@@ -1,4 +1,5 @@
 import type { Car } from './car';
+import { sound } from './ward';
 import { CITIES, seedOf } from './city';
 import { setGate } from './exit';
 import { refit } from './job';
@@ -18,7 +19,7 @@ import { PART_LIST, ruin } from './tow';
 export const FORMAT = 2;
 type Place = [x: number, z: number, yaw: number];
 /** Parte del lavoro che sopravvive alla chiusura. Il resto (fuga, avviamento, servizio al banco) non si salva a metà. */
-const KEPT = ['cash', 'have', 'mounted', 'runs', 'escapes', 'caught', 'best', 'mail', 'post', 'bumps', 'account', 'debt', 'rep', 'offers', 'contract', 'round', 'done', 'city', 'boom', 'grades', 'extras', 'dents', 'heists', 'stripped', 'fuel', 'dry', 'told', 'open', 'prologue', 'driven', 'hole', 'home', 'stash', 'wash', 'till', 'spare', 'finds', 'books', 'ride', 'deals', 'latest', 'den', 'shelf', 'mule'] as const satisfies readonly (keyof Job)[];
+const KEPT = ['cash', 'have', 'mounted', 'runs', 'escapes', 'caught', 'best', 'mail', 'post', 'bumps', 'account', 'debt', 'rep', 'offers', 'contract', 'round', 'done', 'city', 'boom', 'grades', 'extras', 'dents', 'heists', 'stripped', 'fuel', 'dry', 'told', 'open', 'prologue', 'driven', 'hole', 'home', 'stash', 'wash', 'till', 'spare', 'finds', 'books', 'ride', 'deals', 'latest', 'den', 'shelf', 'mule', 'ward', 'kennel'] as const satisfies readonly (keyof Job)[];
 /** Un quartiere con tutto quello che ci si è lasciato. */
 export interface Local {
   gioco: 'contractor-4471'; format: number; seed: number; time: number; driving: 'hero' | 'heap';
@@ -70,6 +71,7 @@ export function parse(text: string, alone = true): Save | string {
   if (!same(q, blank.job) || !GEAR_LIST.every((g) => within(q.grades[g], TOP_GRADE) && Number.isInteger(q.grades[g])) || !EXTRA_LIST.every((e) => typeof q.extras[e] === 'boolean') || !GEAR_LIST.every((g) => q.shelf[g].every((n) => within(n, TOP_GRADE) && Number.isInteger(n))) || !q.shelf.extras.every((e) => EXTRA_LIST.includes(e)) || !(within(q.den.arredo, DECOR.length) && Number.isInteger(q.den.arredo)) || !within(q.dents, 100) || !PART_LIST.every((p) => within(q.mule[p], 2) && Number.isInteger(q.mule[p])) || !['no', 'casa', 'fuori'].includes(q.ride) || !within(q.stash, 1e12) || !within(q.till, 1e9) || !within(q.spare, 1e6) || !within(q.finds, 1e9) || !within(q.cash, 1e12) || !within(q.account, 1e12) || !within(q.city, 1e4) || !q.stripped.every((i) => within(i, 99)) || !q.told.every((t) => typeof t === 'string')) return 'Il salvataggio è rovinato.';
   const c = (s.job as Save['job']).contract as unknown as Record<string, unknown> | null, l = (s.job as Save['job']).offers as unknown; if (!Array.isArray(l) || !l.every(order) || (c !== null && (!order(c) || !num(c.left) || !num(c.hits) || !['ritiro', 'consegna', 'caccia'].includes(c.stage as string) || (c.stage === 'caccia' && !c.kind) || (c.care !== undefined && !within(c.care, 100)) || (c.bid !== undefined && !bidder(c.bid))))) return 'Il salvataggio è rovinato.';
   if (!places || !same(s.job, blank.job) || !mail((s.job as Save['job']).mail) || !mail((s.job as Save['job']).post) || !rows(s.loose, 4, junk(model).length) || !rows(s.lamps, 2, model.city.lamps.length) || !rows(s.props, 5, model.props.length) || (s.driving !== 'hero' && s.driving !== 'heap')) return 'Il salvataggio è rovinato.';
+  if (!within(q.kennel, 99) || !Number.isInteger(q.kennel) || !sound(q.ward, model.city.wrecks.length)) return 'Il salvataggio è rovinato.';
   if (q.hole !== null && !(num(q.hole?.x) && num(q.hole.z))) return 'Il salvataggio è rovinato.';
   if (seedOf(q.city) !== s.seed) return 'Il salvataggio è rovinato.';
   // ogni quartiere lasciato alle spalle passa gli stessi controlli

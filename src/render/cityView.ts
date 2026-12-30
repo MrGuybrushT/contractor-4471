@@ -1,4 +1,5 @@
 // @ts-nocheck: vedi materials.ts
+import { listed } from '../sim/ward';
 import * as THREE from 'three/webgpu';
 import * as T from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -248,9 +249,10 @@ function createLoose(scene, world: World, A: Assets, M: Mats, lit: THREE.Materia
   return (cam, all = false) => {
     const moved = all || hypot(cam.x - cx, cam.z - cz) > 6; if (moved) { cx = cam.x; cz = cam.z; }
     for (const g of groups) {
-      if (!moved && !g.live) { g.live = g.mine.some((o) => (g.lamp ? o.fall > 0 && o.fall < 1.5 : g.body ? o.vx || o.vz || o.r : o.awake)); if (!g.live) continue; }
+      if (!moved && !g.live) { g.live = g.mine.some((o) => (g.lamp ? o.fall > 0 && o.fall < 1.5 : g.body ? o.vx || o.vz || o.r || o.x !== o.drawn || listed(world, o) !== !!o.away : o.awake)); if (!g.live) continue; }
       let n = 0; g.live = false;
       for (const o of g.mine) {
+        if (g.body) { o.drawn = o.x; if ((o.away = listed(world, o))) continue; }
         if ((o.x - cx) ** 2 + (o.z - cz) ** 2 > REACH) continue;
         if (g.lamp) { q.copy(Q(o.lean, o.yaw, 0)); if (o.fall) { q.premultiply(tilt.setFromAxisAngle(axis.set(-sin(o.dir), 0, -cos(o.dir)), o.fall)); if (o.fall < 1.5) g.live = true; } mx.compose(p.set(o.x, CURB, o.z), q, one); }
         else if (g.body) { const ax = cos(o.yaw), az = -sin(o.yaw), f = world.ground(o.x + ax, o.z + az), b = world.ground(o.x - ax, o.z - az); mx.compose(p.set(o.x, (f + b) / 2 + g.lift, o.z), Q(0, o.yaw, Math.atan2(f - b, 2)), one); if (o.vx || o.vz || o.r) g.live = true; }

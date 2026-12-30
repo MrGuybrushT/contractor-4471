@@ -1,6 +1,6 @@
 import { box, contact, movable, type Body } from './body';
 import { SEDAN, type Car, type Controls } from './car';
-import { PITCH_X, PITCH_Z, ROAD, WALL, BLOCK_X, BLOCK_Z } from './city';
+import { PITCH_X, PITCH_Z, ROAD, WALL, BLOCK_X, BLOCK_Z, town } from './city';
 import { chaseControls, createNav, freeSpot, sees, type Nav } from './nav';
 import { closeShop, driveIn, parked, stepShop, workshop, type Serve, type Shop } from './shop';
 import { boss, GRIEF, NEED, spares, wares, type Goods } from './fence';
@@ -12,7 +12,9 @@ import { business, offer, take } from './business';
 import { donor, fillPrice, level as fuelLevel, refuel, siphon, starve, starveHero, stepFuel, type Tank } from './fuel';
 import { bench, best, createDen, createDoor, createShelf, fit, improve, inside, owns, room, SIEGE, stepDoor, threshold, vault, works, wrench, type Den, type Door, type Shelf, type Work } from './den';
 import { stepStory } from './story';
-import { BIG, bounty, createMule, graft, handOver, hookable, PART_LIST, revive, ruin, unhook, unloading, type Mule, type Bulk, type Tow } from './tow';
+import type { Claw } from './claw';
+import { admitted, cost, createWard, elsewhere, keep, lodge, price as asking, restoreHulk, sellHulk, stepWard, type Ward } from './ward';
+import { BIG, bounty, createMule, graft, hookable, PART_LIST, revive, ruin, unhook, unloading, type Mule, type Bulk, type Tow } from './tow';
 import { EXTRA_LIST, EXTRAS, FOUND, GEAR_LIST, breathe, heapSpec, PARTS, shield, type Breath, TOP_GRADE, type Extra, type Extras, type Gear, type Grades } from './parts';
 import { send, stepPhone, WELCOME, type Mail } from './phone';
 import { ADDRESSES, circle, createTrade, DEBT, HOT, knock, late, toll, deliver, deposit, fence, money, net, note, pay, pickUp, RATE, refresh, sellParcel, short, stepTrade, withdraw, worth, type Contract, type Stop, type Trade } from './trade';
@@ -20,7 +22,7 @@ import type { World } from './world';
 
 /** Il giro del quartiere: un pezzo si ruba, l'altro si paga, poi si rimette in moto il rottame e si lavora per andarsene. */
 export type Part = 'batteria' | 'carburatore';
-export type Spot = 'ines' | 'attilio' | 'rottame' | 'auto' | 'banca' | 'sosta' | 'officina' | 'carcassa' | 'guardia' | 'casa' | 'lavaggio' | 'debitore' | 'preda' | 'tubo' | 'resti' | 'gancio' | 'ricovero';
+export type Spot = 'ines' | 'attilio' | 'rottame' | 'auto' | 'banca' | 'sosta' | 'officina' | 'carcassa' | 'guardia' | 'casa' | 'lavaggio' | 'debitore' | 'preda' | 'tubo' | 'resti' | 'gancio' | 'ricovero' | 'accettazione';
 export interface Notice { kind: 'avviso' | 'preso' | 'seminato' | 'fuga' | 'pezzo' | 'colpo' | 'vuoto' | 'ingolfato' | 'acceso' | 'vetro' | 'citofono' | 'soldi' | 'argano' | 'tonfo' | 'riavvio' | 'messaggio' | 'boom' | 'crollo' | 'squillo' | 'salvato' | 'scoppio' | 'sparo' | 'gancio' | 'strappo'; text: string }
 export interface Crank { /** Solo nel prologo: secondi da quando lo scoppio ha spento il motore. */ stall?: number; hits: number; beat: number; window: number; gas: boolean; time: number; /** Giri del motore che ci prova, per il suono. */ rev: number }
 export interface Job extends Trade {
@@ -32,7 +34,7 @@ export interface Job extends Trade {
   /** Pressione del turbo e temperatura del motore. */ breath: Breath;
   /** Prima corsa, con le scorie sul tetto; strada fatta in tutto (m), caduta in corso (secondi, o -1) e buco rimasto. */ prologue: boolean; driven: number; drop: number; hole: { x: number; z: number } | null;
   /** Furti riusciti a chi comanda in questo quartiere. */ heists: number;
-  /** Carcasse da cui si può smontare qualcosa, e quelle già svuotate. */ hulks: Body[]; stripped: number[]; /** Il fuoristrada da recuperare, e quello che sta trainando: il traino non si salva. */ mule: Mule; tow: Tow | null;
+  /** Carcasse da cui si può smontare qualcosa, e quelle già svuotate. */ hulks: Body[]; stripped: number[]; /** Il fuoristrada da recuperare, e quello che sta trainando: il traino non si salva. */ mule: Mule; tow: Tow | null; /** Carcasse rimesse in vendita, e quelle che tornano. */ ward: Ward; /** Quartiere in cui si trova l'auto che non si usa. */ kennel: number; /** Prova del gancio: c'è solo mentre la si prova. */ claw: Claw | null; /** Chi insegue è un cliente truffato, non chi comanda nel quartiere. */ client: boolean;
   /** Benzina, da 0 a 1, e relitti già svuotati. */ fuel: Tank; dry: number[];
   /** Episodi della storia già raccontati. */ told: string[];
   /** La guardia è stata pagata. */ open: boolean;
@@ -54,7 +56,7 @@ export interface Job extends Trade {
   /** Messaggi arrivati, dal più recente, e in viaggio. */
   mail: Mail[]; post: Mail[]; bumps: { hero: number; heap: number };
 }
-export type Act = 'mulo' | `mulo-${Bulk}` | 'innesta' | 'resuscita' | 'ricovera' | 'sgancia' | 'pieno' | 'pienoconto' | 'succhia' | `gira-${Gear | Extra}` | `lavoro-${Work}` | 'lavori' | 'ponte' | 'chiudi' | 'riscuoti' | 'mancia' | 'grazia' | 'furto' | 'cedi' | 'organi' | 'tieni' | 'cambia' | 'doppio' | 'doppioconto' | 'casa' | 'lavaggio' | 'montararo' | 'vendiraro' | 'nascondi' | 'riprendi' | 'segna' | 'incassa' | 'paga2' | 'ruba2' | 'pezzo' | Gear | Extra | 'ripara' | 'meccanica' | 'carrozzeria' | 'indietro' | 'smonta' | 'corrompi' | 'compra' | 'spegni' | 'offri' | 'ruba' | 'paga' | 'monta' | 'avvia' | 'via' | 'carica' | 'contanti' | 'conto' | 'vendi' | 'versa' | 'preleva' | 'varco' | 'tutto' | 'rata' | 'salda';
+export type Act = 'mulo' | `mulo-${Bulk}` | 'innesta' | 'resuscita' | 'ricovera' | 'scambio' | 'sana' | 'trucco' | 'sgancia' | 'pieno' | 'pienoconto' | 'succhia' | `gira-${Gear | Extra}` | `lavoro-${Work}` | 'lavori' | 'ponte' | 'chiudi' | 'riscuoti' | 'mancia' | 'grazia' | 'furto' | 'cedi' | 'organi' | 'tieni' | 'cambia' | 'doppio' | 'doppioconto' | 'casa' | 'lavaggio' | 'montararo' | 'vendiraro' | 'nascondi' | 'riprendi' | 'segna' | 'incassa' | 'paga2' | 'ruba2' | 'pezzo' | Gear | Extra | 'ripara' | 'meccanica' | 'carrozzeria' | 'indietro' | 'smonta' | 'corrompi' | 'compra' | 'spegni' | 'offri' | 'ruba' | 'paga' | 'monta' | 'avvia' | 'via' | 'carica' | 'contanti' | 'conto' | 'vendi' | 'versa' | 'preleva' | 'varco' | 'tutto' | 'rata' | 'salda';
 export interface Choice { act: Act; label: string; no?: string }
 export interface Talk { spot: Spot; who: string; text: string; choices: Choice[] }
 
@@ -77,6 +79,8 @@ const FEAR = 4;
 export const fear = (j: Job): number => (j.city ? Math.max(0, Math.min(FEAR, j.grades.motore + j.grades.gomme + (j.extras.turbo ? 1 : 0) - NEED[level(j)]!)) : 0);
 export function rivalTune(j: Job, step = level(j)): Tune { const t = TUNES[step]!, e = fear(j); return e ? { head: t.head - 0.1 * e, top: t.top + 0.7 * e, close: Math.min(0.92, t.close + 0.025 * e), mid: Math.min(1, t.mid + 0.02 * e), hunch: t.hunch + 0.05 * e, power: t.power + 0.07 * e } : t; }
 export const level = (j: Job): number => (j.city || j.runs ? Math.min(boss(j).from + j.heists + (j.city ? 0 : 1), boss(j).to) : 0);
+/** Il cliente truffato non è del mestiere: ha ragione, che di solito non basta. */
+const irate = (j: Job): Tune => ({ head: 2.6, top: 22 + Math.min(j.city, 3), close: 0.55, mid: 0.78, hunch: 0.9, power: 0.45 + 0.1 * Math.min(j.city, 3) });
 /** Il rottame è abbastanza preparato per provarci? Il fuoristrada non fa testo: serve solo per il primo furto. */
 export const ready = (j: Job): boolean => j.grades.motore + j.grades.gomme + (j.extras.turbo ? 1 : 0) >= NEED[level(j)]!;
 
@@ -104,7 +108,7 @@ function placed(w: World): Job {
 /** Una partita ancora da giocare. */
 function blank(w: World, { ines, attilio, heap }: Job['places'], booth: { x: number; z: number }, stops: Stop[], hulks: Body[]): Job {
   const { garage } = w.city; return {
-    ...createTrade(), garage: workshop(garage), hulks, stripped: [], mule: createMule(), tow: null, fuel: { hero: 1, heap: 1 }, dry: [], city: 0, boom: false, blast: -1, grades: { motore: 0, gomme: 0, ammortizzatori: 0 }, extras: { turbo: false, rollbar: false, grate: false, davanti: false, dietro: false }, dents: 0, breath: { boost: 0, heat: 0, boiled: false }, heists: 0, told: [], open: false, prologue: false, driven: 0, drop: -1, hole: null, daze: 0, met: false, stops, bank: driveIn(booth), cash: 100, have: { batteria: false, carburatore: false }, mounted: { batteria: false, carburatore: false }, runs: false,
+    ...createTrade(), garage: workshop(garage), hulks, stripped: [], mule: createMule(), tow: null, ward: createWard(), kennel: 0, claw: null, client: false, fuel: { hero: 1, heap: 1 }, dry: [], city: 0, boom: false, blast: -1, grades: { motore: 0, gomme: 0, ammortizzatori: 0 }, extras: { turbo: false, rollbar: false, grate: false, davanti: false, dietro: false }, dents: 0, breath: { boost: 0, heat: 0, boiled: false }, heists: 0, told: [], open: false, prologue: false, driven: 0, drop: -1, hole: null, daze: 0, met: false, stops, bank: driveIn(booth), cash: 100, have: { batteria: false, carburatore: false }, mounted: { batteria: false, carburatore: false }, runs: false,
     places: { ines, attilio, heap }, loot: null, phase: 'calma', clock: 0, lost: 0, pinned: 0, seen: true, escapes: 0, caught: 0, best: 0, last: { x: 0, z: 0, vx: 0, vz: 0 }, crank: null, nav: createNav(w), shop: driveIn(ines), serve: null, mail: [], post: WELCOME(0, w.city.name, 0).map(([from, text, at]) => ({ from, text, at })), bumps: { hero: 0, heap: 0 }, den: createDen(), shelf: createShelf(), door: createDoor(), desk: '', shine: { hero: 0, heap: 0 },
   };
 }
@@ -156,7 +160,7 @@ export function jolt(w: World, v: number, along: number): void {
 /** Chi insegue si è preso un paraurti cattivo: per un attimo ha altro a cui pensare. */
 export function ram(w: World, v: number, along: number): void {
   const { extras: x } = w.job; if (w.car !== w.heap || v < 3 || w.job.daze > 0 || !(along > 1.5 ? x.davanti : along < -1.5 && x.dietro)) return;
-  const c = w.chaser.body; c.vx *= 0.4; c.vz *= 0.4; w.job.daze = 1.6; say(w, 'colpo', `${boss(w.job).name} ha conosciuto il tuo paraurti.`);
+  const c = w.chaser.body; c.vx *= 0.4; c.vz *= 0.4; w.job.daze = 1.6; say(w, 'colpo', `${w.job.client ? 'Il cliente' : boss(w.job).name} ha conosciuto il tuo paraurti.`);
 }
 /** Fine del preavviso: Mezzavita si riprende il fuoristrada, nel senso che nessuno lo avrà più. */
 function blow(w: World): void {
@@ -174,13 +178,13 @@ export function target(j: Job): Stop | null { const c = j.contract; return !c ||
 /** L'altro indirizzo, quello di chi paga il doppio. */
 export function rival(j: Job): Stop | null { const b = j.contract?.bid; return b ? j.stops[b.to]! : null; }
 /** L'auto cercata dal lavoro in corso, la D sulla mappa. */
-export function wanted(w: World): Body | null { const c = w.job.contract; return c?.stage !== 'caccia' ? null : (c.kind === 'ordine' ? w.hero : w.mark).body; }
+export function wanted(w: World): Body | null { const c = w.job.contract; return c?.stage !== 'caccia' ? (w.job.claw && w.mark.body.x > -300 ? w.mark.body : null) : (c.kind === 'ordine' ? w.hero : w.mark).body; }
 
 /** Chi o che cosa c'è a portata di finestrino. Bisogna essere quasi fermi. */
 export function nearby(w: World): Spot | null {
   const j = w.job, { exit } = w.city, hulk = w.car === w.heap ? j.hulks.findIndex((h, i) => !j.stripped.includes(i) && away(w, h) < 5.5) : -1;
   if (w.car.speed > 2.5 || j.prologue || j.drop >= 0 || j.phase === 'fuga' || j.crank || j.serve) return null;
-  const l: [Spot, number][] = [['ricovero', unloading(w) ? -1 : 99], ['gancio', hookable(w) ? 1 : 99], ['resti', ruin(w) && w.car === w.heap && j.home && j.told.includes('fattura') ? away(w, w.hero.body) : 99], ['ines', parked(w, j.shop) === 'dentro' ? 0 : 99], ['banca', parked(w, j.bank) === 'dentro' ? 0 : 99], ['sosta', Math.min(target(j) ? away(w, target(j)!) : 99, rival(j) ? away(w, rival(j)!) : 99)], ['debitore', j.contract?.kind === 'credito' && j.contract.hits >= BLOWS ? away(w, w.mark.body) : 99], ['preda', j.contract?.kind === 'ordine' && j.contract.stage === 'caccia' && w.car === w.heap ? away(w, w.hero.body) : 99], ['officina', parked(w, j.garage) === 'dentro' ? 0 : 99], ['guardia', j.open ? 99 : away(w, { x: exit.x - 4.5, z: exit.z })], ['tubo', donor(w) < 0 ? 99 : 6.5], ['carcassa', hulk < 0 ? 99 : away(w, j.hulks[hulk]!)], ['rottame', j.runs ? 99 : away(w, w.heap.body)], ['auto', j.runs && !j.boom ? away(w, w.hero.body) + 1 : 99], ['casa', j.home ? (away(w, { x: w.city.home.x, z: w.city.home.z + 4.4 }) < 3 ? 0 : 99) : away(w, { x: w.city.home.x, z: w.city.home.z - 2.5 })], ['lavaggio', business(j) && away(w, w.city.wash) < 4 ? 0 : 99], ['attilio', j.phase === 'calma' ? away(w, w.chaser.body) : 99]];
+  const l: [Spot, number][] = [['ricovero', unloading(w) ? -1 : 99], ['gancio', hookable(w) ? 1 : 99], ['accettazione', j.mule.fatto && !j.tow && admitted(w) ? 2 : 99], ['resti', ruin(w) && w.car === w.heap && j.home && j.told.includes('fattura') ? away(w, w.hero.body) : 99], ['ines', parked(w, j.shop) === 'dentro' ? 0 : 99], ['banca', parked(w, j.bank) === 'dentro' ? 0 : 99], ['sosta', Math.min(target(j) ? away(w, target(j)!) : 99, rival(j) ? away(w, rival(j)!) : 99)], ['debitore', j.contract?.kind === 'credito' && j.contract.hits >= BLOWS ? away(w, w.mark.body) : 99], ['preda', j.contract?.kind === 'ordine' && j.contract.stage === 'caccia' && w.car === w.heap ? away(w, w.hero.body) : 99], ['officina', parked(w, j.garage) === 'dentro' ? 0 : 99], ['guardia', j.open ? 99 : away(w, { x: exit.x - 4.5, z: exit.z })], ['tubo', donor(w) < 0 ? 99 : 6.5], ['carcassa', hulk < 0 ? 99 : away(w, j.hulks[hulk]!)], ['rottame', j.runs ? 99 : away(w, w.heap.body)], ['auto', j.runs && !j.boom ? away(w, w.hero.body) + 1 : 99], ['casa', j.home ? (away(w, { x: w.city.home.x, z: w.city.home.z + 4.4 }) < 3 ? 0 : 99) : away(w, { x: w.city.home.x, z: w.city.home.z - 2.5 })], ['lavaggio', business(j) && away(w, w.city.wash) < 4 ? 0 : 99], ['attilio', j.phase === 'calma' ? away(w, w.chaser.body) : 99]];
   const [s, d] = l.sort((a, b) => a[1] - b[1])[0]!; return d < 7 ? s : null;
 }
 
@@ -188,7 +192,7 @@ export function nearby(w: World): Spot | null {
 export const tag = (j: Job, g: Goods): number => Math.round((g.value * (circle(j) === 'basso' ? 0.8 : 1.1)) / 5) * 5;
 export const mend = (j: Job): number => (j.dents < 1 ? 0 : Math.max(5, Math.round((j.dents * 1.2) / 5) * 5));
 /** Gomme e ammortizzatori migliori arrivano dal secondo quartiere, o da chi li ha rubati prima. */
-const cap = (j: Job, g: Gear): number => (g === 'motore' ? TOP_GRADE : Math.min(TOP_GRADE, 2 + j.city));
+export const cap = (j: Job, g: Gear): number => (g === 'motore' ? TOP_GRADE : Math.min(TOP_GRADE, 2 + j.city));
 const scrap = (f: { gear: Gear; grade: number }): number => Math.round((PARTS[f.gear].price[f.grade]! * 0.4) / 5) * 5;
 
 /** Si sta guidando l'auto ordinata da qualcun altro. */
@@ -255,7 +259,7 @@ export function talk(w: World, spot: Spot): Talk {
   if (spot === 'officina') {
     const who = 'Dottoressa Bielle, ex veterinaria', go: Choice = { act: 'via', label: 'Esci' }, back: Choice = { act: 'indietro', label: 'Altro' }, dear = (n: number) => (j.cash < n ? { no: 'Contanti insufficienti' } : {});
     if (stolen(w)) return { spot, who, text: 'Oh, un donatore. Non ha i documenti, vero? Meglio: i documenti piangono.', choices: [{ act: 'organi', label: `Donazione degli organi, ${money(organs(j.contract!))}: qui le ammaccature non contano` }, go] };
-    if (w.car === w.hero) return { spot, who, text: j.mule.fatto ? 'Lui è già morto una volta: non ho altro da insegnargli. Le carcasse lasciale qui davanti.' : 'Questo paziente è di Mezzavita, e ticchetta. Non lo tocco. Torna con un’auto tua, anche brutta.', choices: [go] };
+    if (w.car === w.hero) return { spot, who, text: j.mule.fatto ? 'Lui è già morto una volta: non ho altro da insegnargli. Carcasse e cambi d’auto: in accettazione, qui davanti.' : 'Questo paziente è di Mezzavita, e ticchetta. Non lo tocco. Torna con un’auto tua, anche brutta.', choices: [go] };
     const page = j.serve?.page ?? 'menu', extra = (e: Extra): Choice => ({ act: e, label: `${EXTRAS[e].what}, ${money(EXTRAS[e].price)}: ${EXTRAS[e].gain}`, ...(j.extras[e] ? { no: 'Già montato' } : owns(j, e) ? { no: 'Ce l’hai già, sullo scaffale' } : dear(EXTRAS[e].price)) });
     if (page === 'meccanica') return { spot, who, text: 'Trapianti e protesi. Il donatore non era un’auto, ma l’organo è compatibile. Quasi.', choices: [...GEAR_LIST.map((g): Choice => { const p = PARTS[g], n = j.grades[g] + 1; return n > cap(j, g) ? { act: g, label: `${p.what}: ${p.names[j.grades[g]]}`, no: n > TOP_GRADE ? 'Non esiste di meglio' : 'Di meglio, in questo quartiere, non arriva' } : j.shelf[g].includes(n) ? { act: g, label: `${p.what} ${p.names[n]}`, no: 'Ce l’hai già, sullo scaffale' } : { act: g, label: `${p.what} ${p.names[n]}, ${money(p.price[n]!)}: ${p.gains?.[n] ?? p.gain}`, ...dear(p.price[n]!) }; }), extra('turbo'), back] };
     if (page === 'carrozzeria') return { spot, who, text: 'Sembra chirurgia estetica. Non lo è. Va bene, un po’ lo è.', choices: [...EXTRA_LIST.filter((e) => e !== 'turbo').map(extra), back] };
@@ -263,7 +267,15 @@ export function talk(w: World, spot: Spot): Talk {
     const fix = mend(j);
     return { spot, who, text: j.serve?.worked ? 'L’intervento è riuscito. Il paziente scalcia.' : j.dents > 60 ? 'Dimmi che chi hai investito sta peggio. Bene. Cominciamo.' : 'Tienilo fermo. L’ultimo mordeva. Che cosa facciamo a questa povera bestia?', choices: [{ act: 'meccanica', label: 'Motore, gomme, ammortizzatori, turbo' }, { act: 'carrozzeria', label: 'Rollbar, grate, paraurti' }, ...(ruin(w) && j.home ? [{ act: 'mulo' as const, label: 'Pezzi per il fuoristrada esploso' }] : []), { act: 'ripara', label: fix ? `Raddrizza la carrozzeria, ${money(fix)}` : 'Raddrizza la carrozzeria', ...(fix ? dear(Math.min(5, fix)) : { no: 'È già dritta, per i suoi standard' }) }, go] };
   }
-  if (spot === 'ricovero') return { spot, who: 'Dottoressa Bielle, dalla porta', text: 'Barella! No, scherzo. Lasciala lì, che tanto non scappa.', choices: [{ act: 'ricovera', label: `Lascia la carcassa, ${money(bounty(w))}` }, { act: 'sgancia', label: 'Sgancia e basta' }, bye] };
+  if (spot === 'accettazione') {
+    const n = keep(w), what = w.car === w.heap ? 'il fuoristrada' : 'il rottame';
+    const away = elsewhere(w), text = `${away ? `${w.car === w.heap ? 'Il fuoristrada' : 'Il rottame'} è rimasto a ${town(j.kennel)}. Lo porto qui in ambulanza: costa doppio, ma una volta sola.` : `${w.car === w.heap ? 'Il fuoristrada' : 'Il rottame'} è qui in degenza. Ha chiesto di te, a modo suo.`} ${j.home ? 'Nel tuo garage il cambio è gratis: io lo dico, poi vedi tu.' : 'Con un garage tuo sarebbe gratis.'}`;
+    return { spot, who: 'Dottoressa Bielle, accettazione', text, choices: [{ act: 'scambio', label: `${away ? 'Fatti portare' : 'Prendi'} ${what}, ${money(n)}`, ...(j.contract ? { no: 'Prima finisci il lavoro' } : j.cash < n && j.account < n ? { no: 'Non bastano né contanti né conto' } : {}) }, bye] };
+  }
+  if (spot === 'ricovero') {
+    const busy = j.ward.stall, v = asking(w), fix = (how: 'sana' | 'trucco', label: string, star: string): Choice => ({ act: how, label: `${label}, ${money(cost(w, how))}: si vende a ${money(v)}, mezza stella ${star}`, ...(busy ? { no: 'C’è già un’auto col cartello' } : j.cash < cost(w, how) ? { no: 'Contanti insufficienti' } : {}) });
+    return { spot, who: 'Dottoressa Bielle, dalla porta', text: busy ? 'Un cartello solo, un’auto alla volta. Questa me la prendo io, se vuoi.' : 'La riparo sul serio, o le faccio solo la faccia? Da fuori non si distingue. Da dentro sì, ma dopo.', choices: [{ act: 'ricovera', label: `Lasciala a Bielle, ${money(bounty(w))}` }, fix('sana', 'Riparala tutta', 'in più'), fix('trucco', 'Solo stucco e vernice', 'in meno'), { act: 'sgancia', label: 'Sgancia e basta' }, bye] };
+  }
   if (spot === 'resti') {
     const m = j.mule, lack = PART_LIST.filter((p) => !m[p]), ready = PART_LIST.filter((p) => m[p] === 1);
     return { spot, who: 'Quello che resta del fuoristrada', text: lack.length ? `In fattura c’è: veicolo, $4.000. Quindi è tuo. Mancano ${lack.map((p) => BIG[p].what.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' e $1')}: li ha Bielle, la O.` : ready.length ? 'I pezzi ci sono. Manca solo la vergogna.' : 'Tutto montato. Il tetto è l’unica cosa che non si salva.', choices: [...(ready.length ? [{ act: 'innesta' as const, label: `Monta ${ready.length > 1 ? 'i pezzi' : 'il pezzo'}` }] : []), ...(!lack.length && !ready.length ? [{ act: 'resuscita' as const, label: 'Sega via il tetto e metti in moto' }] : []), bye] };
@@ -287,7 +299,7 @@ export function talk(w: World, spot: Spot): Talk {
 export function choose(w: World, act: Choice['act']): void {
   const j = w.job, s = j.serve;
   if (act === 'organi') { closeShop(w); dispose(w, act); return; } if (act === 'cedi' || act === 'tieni') { dispose(w, act); return; }
-  if (act === 'innesta') { graft(w); return; } if (act === 'resuscita') { revive(w, () => { stow(w, w.heap); wake(w, w.hero); w.hero.rpm = 800; w.hero.gear = 1; w.car = w.hero; }); return; } if (act === 'ricovera') { handOver(w); return; } if (act === 'sgancia') { unhook(w); return; }
+  if (act === 'innesta') { graft(w); return; } if (act === 'resuscita') { revive(w, () => { stow(w, w.heap); wake(w, w.hero); w.hero.rpm = 800; w.hero.gear = 1; w.car = w.hero; }); return; } if (act === 'ricovera') { sellHulk(w); return; } if (act === 'scambio') { lodge(w, () => change(w, true)); return; } if (act === 'sana' || act === 'trucco') { restoreHulk(w, act); return; } if (act === 'sgancia') { unhook(w); return; }
   if (act === 'furto') { hijack(w, () => swap(w)); return; } if (act === 'cambia') { change(w); return; } if (act === 'riscuoti' || act === 'mancia' || act === 'grazia') { settle(w, act); return; }
   if (act === 'doppio' || act === 'doppioconto') { deliver(w, act === 'doppio' ? 'contanti' : 'conto', true); return; }
   if (s?.shop === j.garage) { service(w, act); if (act !== 'via') return; }
@@ -316,7 +328,7 @@ export function choose(w: World, act: Choice['act']): void {
 }
 /** Chi comanda nel quartiere si mette in moto. */
 /** Per un pacco conteso ci mette meno impegno che per la sua roba: deve potersi seminare anche con il rottame com'è. */
-function hunt(w: World, lazy = false): void { const j = w.job, tune = rivalTune(j, lazy ? Math.min(level(j), 1 + Math.min(j.city, 2)) : level(j)); w.chaser.spec = { ...SEDAN, power: SEDAN.power * tune.power }; j.phase = 'fuga'; j.clock = 0; j.nav.top = tune.top; j.lost = 0; j.pinned = 0; j.daze = 0; j.met = false; j.nav.next = 0; j.nav.stuck = j.nav.back = 0; wake(w, w.chaser); }
+function hunt(w: World, lazy = false): void { const j = w.job, tune = rivalTune(j, lazy ? Math.min(level(j), 1 + Math.min(j.city, 2)) : level(j)); w.chaser.spec = { ...SEDAN, power: SEDAN.power * tune.power }; j.phase = 'fuga'; j.client = false; j.clock = 0; j.nav.top = tune.top; j.lost = 0; j.pinned = 0; j.daze = 0; j.met = false; j.nav.next = 0; j.nav.stuck = j.nav.back = 0; wake(w, w.chaser); }
 /** Il tavolo operatorio della Dottoressa: si sceglie il reparto, si paga in contanti, si aspetta il rumore. */
 function service(w: World, act: Act): void {
   const j = w.job, s = j.serve!; if (s.step !== 'parla') return;
@@ -367,17 +379,17 @@ function bathe(w: World, dt: number): void {
 /** Un passo della fuga. Restituisce i comandi di chi insegue, o niente se sta fermo. */
 export function stepJob(w: World, dt: number): Controls | null {
   const j = w.job, me = w.chaser, b = w.car.body;
-  stepPrologue(w, dt); stepPhone(w); stepTrade(w, dt); stepStory(w); bathe(w, dt); if (j.blast >= 0) j.blast = j.blast > 6 ? -1 : j.blast + dt;
+  stepPrologue(w, dt); stepPhone(w); stepTrade(w, dt); stepStory(w); bathe(w, dt); stepWard(w, dt, (at) => { hunt(w, true); j.client = true; w.chaser.spec = { ...SEDAN, power: SEDAN.power * irate(j).power }; Object.assign(w.chaser.body, at); w.chaser.y = w.ground(at.x, at.z); say(w, 'fuga', 'Il cliente ti ha ritrovato. Ha anche ragione. Vai!'); }); if (j.blast >= 0) j.blast = j.blast > 6 ? -1 : j.blast + dt;
   if (j.runs && !j.boom && w.car === w.heap && !j.serve && away(w, w.hero.body) > 19) blow(w);
   stepShop(w, dt, () => { j.cash -= j.serve!.price; }, () => { j.have.carburatore = true; say(w, 'tonfo', 'Hai il carburatore. Unge come un parente.'); send(w, 'Ines', 'Ricevuta: non c’è. Garanzia: neanche. Torna presto.', 6); });
   // con in tasca i soldi per la guardia si dà nell'occhio: chi è stato derubato ci prova, una volta sola
   if (j.phase === 'calma' && j.runs && !j.serve && !j.open && !j.contract?.kind && (j.heists || j.escapes) && j.cash >= toll(j) && !j.told.includes('agguato') && away(w, me.body) > 30) { j.told.push('agguato'); j.loot = null; hunt(w); say(w, 'fuga', `${boss(j).name} ha saputo quanto hai in tasca. Vai!`); }
   const weary = stepDoor(w, dt); if (j.phase === 'calma') return null;
-  const tune = rivalTune(j); j.clock += dt; const d = away(w, me.body);
+  const tune = j.client ? irate(j) : rivalTune(j); j.clock += dt; const d = away(w, me.body);
   if (j.phase === 'rientro') {
     const home = j.places.attilio, left = Math.hypot(home.x - me.body.x, home.z - me.body.z), t = { ...me.body, ...home, vx: 0, vz: 0 };
     // torna a casa guidando; se nessuno guarda, ci arriva e basta
-    if (left < 3 || (d > 30 && !sees(w, me.body.x, me.body.z, b.x, b.z) && away(w, home) > 25)) { park(w, me, home); j.phase = 'calma'; return null; }
+    if (left < (j.client ? 14 : 3) || (j.client && d > 30 && !sees(w, me.body.x, me.body.z, b.x, b.z)) || (d > 30 && !sees(w, me.body.x, me.body.z, b.x, b.z) && away(w, home) > 25)) { park(w, me, home); j.phase = 'calma'; j.client = false; return null; }
     const c = chaseControls(w, j.nav, me, t, false, dt); return { ...c, gas: me.speed > 10 ? 0 : c.gas };
   }
   if (j.daze > 0) { j.daze -= dt; return { steer: 0, gas: 0, brake: 0.5, handbrake: false }; }
@@ -388,8 +400,9 @@ export function stepJob(w: World, dt: number): Controls | null {
   const held = j.door.siege >= 0; if (held) j.lost = 0;
   j.pinned = held ? 0 : d < 5.5 && w.car.speed < 2.5 ? j.pinned + dt : Math.max(0, j.pinned - dt * 2);
   if (j.lost >= LOST_AFTER || weary) {
-    const g = j.loot, t = weary ? 'Ha smesso di bussare.' : `Seminato in ${j.clock.toFixed(0)} secondi.`.replace('Seminato', boss(j).name === 'Wanda' ? 'Seminata' : 'Seminato'); j.escapes++; if (!weary) j.best = j.best ? Math.min(j.best, j.clock) : j.clock; j.loot = null; j.phase = 'rientro'; j.nav.next = 0;
-    if (!g) say(w, 'seminato', j.contract?.kind === 'conteso' ? `${t} Il pacco è ancora tuo. Cioè, di un altro.` : `${t} I soldi sono ancora tuoi, per così dire.`);
+    const g = j.loot, t = weary ? 'Ha smesso di bussare.' : `Seminato in ${j.clock.toFixed(0)} secondi.`.replace('Seminato', !j.client && boss(j).name === 'Wanda' ? 'Seminata' : 'Seminato'); j.escapes++; if (!weary) j.best = j.best ? Math.min(j.best, j.clock) : j.clock; j.loot = null; j.phase = 'rientro'; j.nav.next = 0;
+    if (j.client) { say(w, 'seminato', `${t} L’auto che gli hai venduto è ancora lì, per strada: la C sulla mappa.`); send(w, 'Il cliente, a piedi', 'Mi arrendo. Tieniti anche l’auto: tanto a guidarla si muore. Lei, intendo.', 5); }
+    else if (!g) say(w, 'seminato', j.contract?.kind === 'conteso' ? `${t} Il pacco è ancora tuo. Cioè, di un altro.` : `${t} I soldi sono ancora tuoi, per così dire.`);
     else {
       const rant = boss(j).rants; send(w, boss(j).name, g.part ? GRIEF[g.part] : rant[Math.min(j.heists, rant.length - 1)]!, 5); if (!g.part) j.heists++;
       if (g.part) { j.have[g.part] = true; say(w, 'seminato', `${t} ${g.part === 'batteria' ? 'La batteria è tua' : 'Il carburatore è tuo'}, moralmente no.`); }
@@ -397,7 +410,7 @@ export function stepJob(w: World, dt: number): Controls | null {
       else { const v = g.gear ? Math.round(g.value / 10) * 5 : g.value; j.cash += v; say(w, 'seminato', `${t} Rivenduto: ${g.name}, +${money(v)}.`); }
     }
   } else if (j.pinned >= PINNED_AFTER) {
-    j.caught++; const lost = j.contract?.kind === 'conteso' && j.contract.stage === 'consegna', cut = lost ? 0 : j.escapes && j.runs ? Math.round(j.cash / (w.car === w.heap && j.extras.grate ? 6 : 3)) : 0, had = !!j.loot; j.cash -= cut; j.loot = null; j.phase = 'rientro'; j.nav.next = 0; send(w, boss(j).name, boss(j).caught, 4);
+    j.caught++; const lost = j.contract?.kind === 'conteso' && j.contract.stage === 'consegna', cut = lost ? 0 : j.escapes && j.runs ? Math.round(j.cash / (w.car === w.heap && j.extras.grate ? 6 : 3)) : 0, had = !!j.loot; j.cash -= cut; j.loot = null; j.phase = 'rientro'; j.nav.next = 0; send(w, j.client ? 'Il cliente, a piedi' : boss(j).name, j.client ? 'Rimborso parziale. L’auto te la lascio dov’è morta: seppelliscila tu.' : boss(j).caught, 4);
     if (lost) { j.contract = null; refresh(w); say(w, 'preso', `Preso. Il pacco cambia padrone, tu cambi strada.`); }
     else say(w, 'preso', `Preso. ${had ? 'Si riprende la roba' : 'Voleva i contanti'}${cut ? `${had ? ', più' : ':'} ${money(cut)} per il disturbo` : ', e ti ha chiamato per nome'}.`);
   }

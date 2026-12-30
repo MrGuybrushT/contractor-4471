@@ -4,6 +4,8 @@ import { createCity, createGround, NX, NZ, PITCH_X, PITCH_Z, type City, type Pro
 import { clamp } from './math';
 import { joint, trail, unhook } from './tow';
 import type { Local } from './save';
+import { clawDrive, stepClaw } from './claw';
+import { findDesk, findStand, type Place } from './ward';
 import { sink } from './prologue';
 import { createRaid, raidDrive, type Raid } from './raid';
 import { createMission, crashed, markDrive, stepMission, stow, touched, type Mission } from './missions';
@@ -26,6 +28,7 @@ export interface World {
   near: (x: number, z: number) => Body[]; events: Impact[]; time: number;
   /** Il fuoristrada di partenza, il rottame da rimettere in moto e l'auto di chi insegue. */
   hero: Car; heap: Car; chaser: Car; /** Comparse dei lavori speciali: la D sulla mappa, o le due auto del corteo. Se non servono stanno fuori dal quartiere. */ mark: Car; tail: Car; mission: Mission; /** Il colpo del prologo. */ raid: Raid; job: Job; notices: Notice[];
+  /** Dove stavano i relitti all'inizio, e dove si espongono quelli rimessi a nuovo. */ yards: Place[]; stand: Place; /** Accettazione dell'officina. */ desk: Place;
   /** Gli altri quartieri, come sono stati lasciati. */
   elsewhere: Record<string, Local>;
 }
@@ -52,7 +55,7 @@ export function createWorld(seed = 7): World {
     return { kind: p.kind, x: p.x, y: base + p.y + (lying && !flat ? r : h / 2), z: p.z, vx: 0, vy: 0, vz: 0, q, wx: 0, wy: 0, wz: 0, r, h, mass, awake: false, still: 0, lying: lying && !flat };
   });
   const hero = createCar(OFFROADER, s.x, s.z, s.yaw), w = { seed, city, ground, car: hero, hero, heap: createCar(SEDAN, 0, 0, 0), chaser: createCar(SEDAN, 0, 0, 0), mark: createCar(CIVIL, 0, 0, 0), tail: createCar(CIVIL, 0, 0, 0), loose: [...city.wrecks, ...city.barriers], props, near: (x: number, z: number) => grid.get(key(Math.floor(x / cell), Math.floor(z / cell))) ?? none, events: [], time: 0, notices: [], elsewhere: {}, add } as unknown as World;
-  w.job = createJob(w); w.mission = createMission(w); w.raid = createRaid(); stow(w, w.mark); stow(w, w.tail); w.ground = (x, z) => ground(x, z) - sink(w.job, x, z); refit(w); return w;
+  w.job = createJob(w); w.mission = createMission(w); w.raid = createRaid(); stow(w, w.mark); stow(w, w.tail); w.yards = city.wrecks.map(({ x, z, yaw }) => ({ x, z, yaw })); w.desk = findDesk(w); w.stand = findStand(w); w.ground = (x, z) => ground(x, z) - sink(w.job, x, z); refit(w); return w;
 }
 
 /** Urti di un'auto guidata con muri, relitti e lampioni. */
@@ -93,8 +96,8 @@ export function stepWorld(w: World, c: Controls, assist: Assist, dt = STEP): voi
     const k = Math.abs(chaser.y - car.y) < 1.3 ? contact(car.body, chaser.body) : null;
     if (k) { const v = resolve(car.body, chaser.body, k, 0.2, 0.15, 0.5); if (v > 0.8) { car.hit = Math.max(car.hit, v); w.events.push({ kind: 'crash', speed: v, x: k.px, y: car.y + 0.6, z: k.pz }); const [along] = toLocal(car.body, k.px, k.pz); jolt(w, v, along); ram(w, v, along); } }
   }
-  stepMission(w, dt);
-  const roam = markDrive(w, dt) ?? raidDrive(w, dt);
+  stepMission(w, dt); stepClaw(w, dt);
+  const roam = markDrive(w, dt) ?? raidDrive(w, dt) ?? clawDrive(w, dt);
   if (roam) {
     const { mark } = w; stepCar(mark, roam, { counter: 1 }, ground, dt); mark.landed = 0; collide(w, mark);
     const k = Math.abs(mark.y - car.y) < 1.3 ? contact(car.body, mark.body) : null;

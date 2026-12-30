@@ -9,14 +9,14 @@ import { BADGE, signTexture } from './signs';
 import type { World } from '../sim/world';
 
 /** Una berlina che si guida: stesso modello delle carcasse, ammaccata meno, senza i pezzi che la renderebbero riconoscibile. */
-export function createSedanView(A: Assets, M: Mats, rgb: [number, number, number], twist: number, tuned = false, mine = false, badge = '', bold = false) {
+export function createSedanView(A: Assets, M: Mats, rgb: [number, number, number], twist: number, tuned = false, mine = false, badge = '', bold = false, dirt = 0.5) {
   const g = new THREE.Group(), wheels = [], panes = [], tint = T.uniform(new THREE.Color(...rgb)), lampU = T.uniform(0), shineU = T.uniform(0), by = new Map(), mats = {};
   A.wreck.updateMatrixWorld(true);
   A.wreck.traverse((o) => {
     if (!o.isMesh || /Caliper|Suspension|Misc|Spoiler|Bumper_Front|Blinkers|Brakelights|Reverse|Hood_Inner/i.test(o.name)) return;
     const q = o.geometry.clone().applyMatrix4(o.matrixWorld), k = /Taillights|Trunk_door_inner/.test(o.name) ? 'body' : kindOf(o.material), w = o.name.match(/WheelStock_(FL|FR|RL|RR)/); for (const a of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(a)) q.deleteAttribute(a);
     // la tinta è un valore, non codice: le due berline usano gli stessi shader
-    const m = (mats[k] ||= dirty(M, o.material, k, k === 'body' ? tint : k === 'inside' ? T.vec3(1.8, 1.55, 1.2) : null, 0.5, lampU, null, shineU));
+    const m = (mats[k] ||= dirty(M, o.material, k, k === 'body' ? tint : k === 'inside' ? T.vec3(1.8, 1.55, 1.2) : null, dirt, lampU, null, shineU));
     if (/Glass_(Driver|Passenger)/.test(o.name)) { const t = new THREE.Mesh(q, m); t.receiveShadow = true; g.add(t); panes.push(t); return; }
     if (w) { q.computeBoundingBox(); const c = q.boundingBox.getCenter(new THREE.Vector3()), h = new THREE.Group(), t = new THREE.Mesh(q.translate(-c.x, -c.y, -c.z), m); t.castShadow = t.receiveShadow = true; h.position.copy(c); h.userData.y = c.y; h.add(t); g.add(h); wheels[['FL', 'FR', 'RL', 'RR'].indexOf(w[1])] = h; return; }
     const p = q.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const n = Math.sin(x * 4.1 + z * 3.3 + twist * 2) * Math.cos(z * 4.7 - y * 3.9 + twist), f = Math.max(0, x - 1.1), b = Math.max(0, -x - 1.5); x += b * b * 0.2 - f * f * (0.16 + 0.12 * n); y += f * 0.07 * n + n * 0.012; z += n * 0.018; p.setXYZ(i, x, y, z); }

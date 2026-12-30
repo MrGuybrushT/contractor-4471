@@ -149,14 +149,10 @@ Deciso, da fare dopo i tester insieme a carcasse e fuoristrada. La scena notturn
 
 ## Rimorchio e rivendita delle carcasse
 
-Deciso per il rilascio successivo ai tester, prima del terzo quartiere. È la prima strada verso i contanti del varco che non passi dalle consegne.
+Realizzato nella 0.15.0: le regole stanno in [ADR-0001](0001-il-gioco.md). Emanuele ha cambiato due punti del progetto iniziale il 30 dicembre 2026.
 
-1. **Aggancio** con un gancio da traino, versione base dell'arpione degli Sbrega: un tasto solo.
-2. **Rimorchio** fino alla Dottoressa Bielle. Si va piano, la carcassa sbanda e urta. Si può sganciare in qualsiasi momento, anche durante un inseguimento.
-3. **Rianimazione** su tre cose sole: motore, ruote, batteria. Con pezzi buoni o scadenti.
-4. **Vendita** con il cartello sull'auto. Dichiarare i difetti rende meno e alza le stelle; tacerli rende di più e le abbassa. Ogni tanto il cliente torna.
-
-Servono anche carcasse senza pezzi da smontare. Quelle già svuotate valgono meno: si sceglie tra i pezzi subito e l'auto intera dopo. Il margine è piccolo sulle carcasse comuni e buono su quelle rare e lontane. Le carcasse ricompaiono lentamente.
+1. **Riparazione completa o solo estetica** al posto di pezzi buoni o scadenti e difetti da dichiarare. La scelta si vede sull'auto invece di leggersi in un modulo.
+2. **Il karma** è l'auto stessa che muore di nuovo e il cliente che torna a cercare chi l'ha venduta, non un prelievo.
 
 ### Il ritorno del fuoristrada
 
@@ -168,7 +164,7 @@ Gancio da traino e arpione non si montano sulla berlina: solo sul fuoristrada de
 - **Aspetto.** Hardtop tagliato, più rustico, nessun segno di Mezzavita: si deve capire a colpo d'occhio che non è più un mezzo aziendale.
 - **Mestiere.** La berlina è veloce, per rubare e scappare. Il fuoristrada è lento e robusto, per rimorchiare, arpionare e sopportare le botte. Si cambia nel garage, e la scelta fa parte della missione.
 
-**Vincolo:** il traino si prova da solo, prima di costruirci il resto. Se guidare con il peso dietro annoia, si abbandona.
+**Vincolo:** il traino andava provato da solo, prima di costruirci il resto. Prova approvata il 30 dicembre 2026.
 
 ## Rampe: eliminate
 
@@ -197,7 +193,7 @@ Deciso per il terzo quartiere. Tira via i pacchi dal tetto degli altri fuoristra
 
 **Modello da procurare.** Un furgone portavalori con licenza libera (CC0 o CC BY), non riconducibile a un mezzo reale e registrato in `ASSETS.md`. Da cercare all'inizio di quel rilascio.
 
-**Vincolo:** prima di costruirci missioni, l'arpione si prova da solo su un corriere qualsiasi. Se non diverte al primo strappo, si abbandona.
+**Vincolo:** prima di costruirci missioni, l'arpione si prova da solo su un corriere qualsiasi. Se non diverte al primo strappo, si abbandona. La prova è nella 0.15.0, in attesa di giudizio.
 
 ## Attività
 

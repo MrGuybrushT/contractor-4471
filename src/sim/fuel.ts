@@ -28,8 +28,10 @@ const tankful = (j: Job): number => FULL * rate(j) * PUMP[circle(j)];
 export const fillPrice = (j: Job, fuel: number): number => Math.ceil(tankful(j) * (1 - fuel));
 
 /** Consumo di un passo, da 0 a 1 di serbatoio. */
+/** Quanto beve in più il fuoristrada con una carcassa attaccata dietro. */
+export const HAUL = 1.35;
 export function burn(j: Job, car: Car, gas: number, heap: boolean, dt: number): number {
-  const work = IDLE + (1 - IDLE) * gas * Math.min(1, car.rpm / 5200), thirst = heap ? THIRST[j.grades.motore]! * (1 + (j.extras.turbo ? TURBO * j.breath.boost : 0)) : 1.15;
+  const work = IDLE + (1 - IDLE) * gas * Math.min(1, car.rpm / 5200), thirst = heap ? THIRST[j.grades.motore]! * (1 + (j.extras.turbo ? TURBO * j.breath.boost : 0)) : 1.15 * (j.tow ? HAUL : 1);
   return (work * thirst * dt) / FLAT;
 }
 export function stepFuel(w: World, gas: number, dt: number): void {

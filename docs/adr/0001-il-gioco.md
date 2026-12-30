@@ -160,21 +160,60 @@ Restare in un quartiere costa, ma non lascia mai a piedi. Le cifre stanno in `sr
 
 Una partita salvata prima di questa regola riparte con il pieno.
 
-## Fuoristrada recuperato e traino (prova)
+## Fuoristrada recuperato, traino e carcasse
 
-Prototipo isolato, chiesto da ADR-0005: se guidare con il peso dietro annoia, si abbandona.
+La prova isolata del traino è stata approvata da Emanuele il 30 dicembre 2026.
 
 | Regola | Valore |
 | --- | --- |
 | Recupero | Nel primo quartiere, dopo l'acquisto del garage. Tre pezzi da Bielle, $850 in tutto (motore $450, ruote $250, impianto $150), da montare dove il fuoristrada è esploso |
-| Aspetto | Hardtop segato alla linea di cintura, rollbar, lamiera cotta, gancio. Si alterna al rottame nel garage |
+| Aspetto | Hardtop segato alla linea di cintura, rollbar, lamiera cotta, gancio |
 | Aggancio | Un tasto, da quasi fermi e di coda, entro circa tre metri da una carcassa. Lo stesso tasto sgancia, anche in corsa |
 | Guida | La carcassa è un rimorchio vero: pesa, spinge in frenata, si piega in retromarcia, urta. Velocità massima circa 110 km/h contro 158 |
-| Compenso | Bielle paga la distanza in linea d'aria dal punto di aggancio: $50 più $0,80 al metro, moltiplicati per il quartiere. Il 60% se la carcassa non ha pezzi |
+| Consumo | 35% in più, solo mentre si traina |
 
-- Il traino non si salva: al caricamento la carcassa è sganciata dov'era.
-- Il fuoristrada recuperato resta nel quartiere in cui è: non passa i varchi.
-- `tools/prova-traino.ts` traina ogni carcassa con pezzi fino all'officina, in tutti e cinque i quartieri.
+Il traino non si salva: al caricamento la carcassa è sganciata dov'era.
+
+### Accettazione
+
+Davanti all'officina è dipinto un rettangolo in strada. Ci si ferma lì con la carcassa dietro, senza entrare nel garage. Più avanti c'è il posto «Vendesi, causa decesso», dove l'auto riparata resta esposta. Entrambi sono calcolati dalla pianta (`findDesk` e `findStand` in `ward.ts`).
+
+| Scelta | Quanto costa | Quanto rende | Stelle |
+| --- | --- | --- | --- |
+| Lasciarla a Bielle | Niente | $50 più $0,80 per metro in linea d'aria dal punto di aggancio; il 60% se non ha pezzi da smontare | Nessun effetto |
+| Ripararla tutta | $120 | 1,6 volte quanto pagherebbe Bielle, più $120 | Mezza in più |
+| Solo stucco e vernice | $30 | Lo stesso prezzo: da fuori non si distingue | Mezza in meno |
+
+Le cifre si moltiplicano per il quartiere. Si espone un'auto alla volta. Si vende dopo circa un minuto, quando nessuno la guarda, e i contanti aspettano da Bielle senza scadenze.
+
+**Il karma.** Due o tre minuti dopo la vendita di un'auto solo truccata, appena non ci sono lavori in corso, il cliente viene a cercare chi l'ha venduta. Si semina come gli altri, con un'auto più debole di quella dei ricettatori. La sua è morta per strada: è di nuovo una carcassa, da rimorchiare e rivendere. Dal conto non si preleva niente.
+
+**Le carcasse non finiscono.** Per ognuna portata via, dopo sette minuti ne compare un'altra allo stesso posto, mai in vista e mai più di quante ce n'erano all'inizio. È l'auto di un altro corriere rovinato da Mezzavita, con la matricola sulla portiera e un messaggio che dice in che via si trova.
+
+### Cambio auto
+
+| Dove | Prezzo |
+| --- | --- |
+| Garage di proprietà | Gratis, sempre |
+| Accettazione, l'altra auto è nello stesso quartiere | $20, moltiplicati per il quartiere |
+| Accettazione, l'altra auto è in un altro quartiere | Il doppio, una volta sola: da lì in poi l'auto sta nel quartiere nuovo |
+
+Si paga in contanti o, se non bastano, dal conto. Il prezzo serve a rendere desiderabile il garage. Al varco si passa sempre con il rottame.
+
+### Gancio contro i corrieri (prova)
+
+Prototipo isolato, chiesto da ADR-0005: se il primo strappo non diverte, si abbandona. Si avvia dal menu e porta nel terzo quartiere. Non ha ancora prezzo né missioni.
+
+- Un corriere con un pacco sul tetto gira per il quartiere. Entro 17 metri, davanti o di fianco, un tasto lancia e il gancio prende da sé. Lo stesso tasto molla.
+- Il pacco si strappa guidando: una frenata o una sterzata tende la cinghia. Servono circa due secondi di tiro.
+- Poi si sceglie. Passandoci sopra si carica, e il corriere insegue finché non viene seminato. Allontanandosi, il pacco buca la strada.
+
+Strumenti: `prova-traino.ts` traina le carcasse fino all'officina, `prova-gancio.ts` prova il gancio, `prova-fuga.ts` con `CLIENTE=1` prova il cliente truffato.
+
+### Telefono: auto e lavori
+
+- La pagina «Auto» del rottame mostra tre tacche per motore, gomme e ammortizzatori, gli accessori montati o mancanti e il prossimo pezzo, con il prezzo. Consiglia il meno caro fra quelli che il quartiere vende, oppure ricorda che c'è di meglio sullo scaffale.
+- Nella pagina «Lavori» ogni offerta ha un'icona, diversa per ogni tipo e riconoscibile dalla forma: `src/ui/jobIcons.ts`.
 
 ### Cruscotto e messaggi
 
