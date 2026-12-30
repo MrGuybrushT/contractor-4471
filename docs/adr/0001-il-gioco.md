@@ -186,7 +186,7 @@ Davanti all'officina è dipinto un rettangolo in strada. Ci si ferma lì con la 
 
 Le cifre si moltiplicano per il quartiere. Si espone un'auto alla volta. Si vende dopo circa un minuto, quando nessuno la guarda, e i contanti aspettano da Bielle senza scadenze.
 
-**Il karma.** Due o tre minuti dopo la vendita di un'auto solo truccata, appena non ci sono lavori in corso, il cliente viene a cercare chi l'ha venduta. Si semina come gli altri, con un'auto più debole di quella dei ricettatori. La sua è morta per strada: è di nuovo una carcassa, da rimorchiare e rivendere. Dal conto non si preleva niente.
+**Il karma.** Due o tre minuti dopo la vendita di un'auto solo truccata, appena non ci sono lavori in corso, il cliente viene a cercare chi l'ha venduta. Sulla mappa è la K, di karma. Si semina come gli altri, con un'auto più debole di quella dei ricettatori. La sua è morta per strada: è di nuovo una carcassa, da rimorchiare e rivendere. Dal conto non si preleva niente.
 
 **Le carcasse non finiscono.** Per ognuna portata via, dopo sette minuti ne compare un'altra allo stesso posto, mai in vista e mai più di quante ce n'erano all'inizio. È l'auto di un altro corriere rovinato da Mezzavita, con la matricola sulla portiera e un messaggio che dice in che via si trova.
 
@@ -212,7 +212,7 @@ Strumenti: `prova-traino.ts` traina le carcasse fino all'officina, `prova-gancio
 
 ### Telefono: auto e lavori
 
-- La pagina «Auto» del rottame mostra tre tacche per motore, gomme e ammortizzatori, gli accessori montati o mancanti e il prossimo pezzo, con il prezzo. Consiglia il meno caro fra quelli che il quartiere vende, oppure ricorda che c'è di meglio sullo scaffale.
+- La pagina «Auto» mostra lo stato del rottame, anche mentre si guida il fuoristrada: tre tacche per motore, gomme e ammortizzatori, gli accessori montati o mancanti e il prossimo pezzo, con il prezzo. Consiglia il meno caro fra quelli che il quartiere vende, oppure ricorda che c'è di meglio sullo scaffale.
 - Nella pagina «Lavori» ogni offerta ha un'icona, diversa per ogni tipo e riconoscibile dalla forma: `src/ui/jobIcons.ts`.
 
 ### Cruscotto e messaggi

@@ -2,7 +2,7 @@ import { ruin } from '../sim/tow';
 import type { World } from '../sim/world';
 import { rival, target, wanted } from '../sim/job';
 import { NOWHERE } from '../sim/prologue';
-import { boss } from '../sim/fence';
+import { hunter } from '../sim/fence';
 import { sees } from '../sim/nav';
 import { business, NAMES } from '../sim/business';
 import { placeOf, NX, NZ, PITCH_X, PITCH_Z, ROAD, town } from '../sim/city';
@@ -54,12 +54,12 @@ export class MiniMap {
     for (let i = 0; i <= NX; i++) { c.save(); c.translate(i * PITCH_X, PITCH_Z * (i % 2 ? 2.5 : 1.5)); c.rotate(-Math.PI / 2); c.fillText(streets.ns[i]!, 0, 0, 38); c.restore(); } }
     c.font = '400 11px "Saira Stencil One"'; c.fillStyle = '#e0b322'; c.textAlign = 'left'; c.fillText(w.city.name.toUpperCase(), -8, -16);
     const dot = (p: { x: number; z: number }, t: string, colour: string) => { c.beginPath(); c.arc(p.x, p.z, 5.4, 0, 7); c.fillStyle = colour; c.fill(); c.strokeStyle = '#14110c'; c.lineWidth = 1.2; c.stroke(); c.fillStyle = '#14110c'; c.font = '600 7.6px Oswald'; c.textAlign = 'center'; c.fillText(t, p.x, p.z + 0.5); };
-    for (const [p, t, colour] of this.places()) dot(p, t, colour); if (w.job.phase === 'calma' && !w.job.prologue) dot(w.chaser.body, boss(w.job).letter, '#d8502c'); const aim = w.job.prologue ? NOWHERE : target(w.job); if (aim) dot(aim, 'P', '#ffffff'); const two = rival(w.job), D = wanted(w); if (two) dot(two, '2', '#f0b8d8'); if (D && D.x > -300) dot(D, 'D', '#ff8a3c');
+    for (const [p, t, colour] of this.places()) dot(p, t, colour); if (w.job.phase === 'calma' && !w.job.prologue) dot(w.chaser.body, hunter(w.job).letter, hunter(w.job).colour); const aim = w.job.prologue ? NOWHERE : target(w.job); if (aim) dot(aim, 'P', '#ffffff'); const two = rival(w.job), D = wanted(w); if (two) dot(two, '2', '#f0b8d8'); if (D && D.x > -300) dot(D, 'D', '#ff8a3c');
     const { x, z, yaw } = w.car.body; c.save(); c.translate(x, z); c.rotate(-yaw); c.fillStyle = '#fff'; c.strokeStyle = '#14110c'; c.lineWidth = 1; c.beginPath(); c.moveTo(6, 0); c.lineTo(-4, 4); c.lineTo(-2, 0); c.lineTo(-4, -4); c.closePath(); c.fill(); c.stroke();
     c.restore();
   }
   /** Che cosa vogliono dire le lettere, adesso. */
-  legend(): [string, string][] { const m = new Map(this.places().map(([, t, , n]) => [t, n])), f = boss(this.w.job); if (!this.w.job.prologue) m.set(f.letter, `${f.name}, ${f.role}`); m.set('P', 'Pacco da ritirare o consegnare'); if (rival(this.w.job)) m.set('2', 'Chi paga il doppio'); if (wanted(this.w)) m.set('D', 'Il tuo lavoro, su ruote'); return [...m]; }
+  legend(): [string, string][] { const m = new Map(this.places().map(([, t, , n]) => [t, n])), f = hunter(this.w.job); if (!this.w.job.prologue) m.set(f.letter, `${f.name}, ${f.role}`); m.set('P', 'Pacco da ritirare o consegnare'); if (rival(this.w.job)) m.set('2', 'Chi paga il doppio'); if (wanted(this.w)) m.set('D', 'Il tuo lavoro, su ruote'); return [...m]; }
 
   /** `u` è l'unità di misura: pixel per punto dello schermo. */
   draw(c: CanvasRenderingContext2D, x0: number, y0: number, W: number, H: number, u: number): void {
@@ -76,9 +76,9 @@ export class MiniMap {
     for (const [p, t, colour] of this.places()) if ((t !== 'C' && t !== '!') || Math.hypot(p.x - me.x, p.z - me.z) < REACH) dot(p, t, colour);
     const aim = j.prologue ? NOWHERE : target(j); if (aim) dot(aim, 'P', '#ffffff'); const two = rival(w.job), D = wanted(w); if (two) dot(two, '2', '#f0b8d8'); if (D && D.x > -300) dot(D, 'D', '#ff8a3c');
     // chi insegue si vede solo se è in vista o a un passo; poi resta l'ultimo punto noto, finché non torna a casa
-    const him = w.chaser.body, A = boss(j).letter;
-    if (j.prologue) this.seen = null; else if (j.phase === 'calma') { this.seen = null; dot(him, A, '#d8502c'); }
-    else { const near = Math.hypot(him.x - me.x, him.z - me.z) < 25 || sees(w, me.x, me.z, him.x, him.z); if (near || !this.seen) this.seen = { x: him.x, z: him.z }; dot(this.seen, A, '#d8502c', !near); }
+    const him = w.chaser.body, { letter: A, colour: red } = hunter(j);
+    if (j.prologue) this.seen = null; else if (j.phase === 'calma') { this.seen = null; dot(him, A, red); }
+    else { const near = Math.hypot(him.x - me.x, him.z - me.z) < 25 || sees(w, me.x, me.z, him.x, him.z); if (near || !this.seen) this.seen = { x: him.x, z: him.z }; dot(this.seen, A, red, !near); }
     const a = 10 * u; c.fillStyle = '#e9dfc6'; c.strokeStyle = '#14110c'; c.lineWidth = 1.6 * u; c.beginPath(); c.moveTo(X, Y - a); c.lineTo(X + a * 0.7, Y + a * 0.75); c.lineTo(X, Y + a * 0.4); c.lineTo(X - a * 0.7, Y + a * 0.75); c.closePath(); c.fill(); c.stroke();
     // la via in cui ci si trova
     const i = Math.max(0, Math.min(NX, Math.round(me.x / PITCH_X))), n = Math.max(0, Math.min(NZ, Math.round(me.z / PITCH_Z))), here = w.city.roads ? (w.city.roads(me.x, me.z, 1e9)?.street.name || w.city.name) : Math.abs(me.x - i * PITCH_X) < Math.abs(me.z - n * PITCH_Z) ? w.city.streets.ns[i]! : w.city.streets.ew[n]!;

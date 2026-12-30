@@ -1,4 +1,4 @@
-import { boss } from './fence';
+import { hunter } from './fence';
 import { CALLER, jobless, NOWHERE } from './prologue';
 import { aim } from './missions';
 import { owns } from './den';
@@ -40,7 +40,7 @@ export function tasks(j: Job): Task[] {
   ];
 }
 export function goal(j: Job): string {
-  const c = j.contract; if (j.phase === 'fuga') return `Semina ${boss(j).name}`;
+  const c = j.contract; if (j.phase === 'fuga') return `Semina ${hunter(j).the}`;
   const odd = aim({ job: j }); if (odd) return odd;
   if (c?.stage === 'ritiro') return `Ritira ${j.stops[c.from]!.from}`;
   if (c) return `Consegna ${j.stops[c.to]!.to}: ${c.left > 0 ? `${Math.ceil(c.left)} s` : 'in ritardo'}`;
@@ -55,12 +55,14 @@ export function diagnosis(w: World): [string, string][] {
   if (car === w.hero) return [['Motore', 'in ottima forma. Non è suo'], ['Proprietario', 'Mezzavita, che non dimentica'], ['Rumori', 'un ticchettio. Non è la cassa'], ['Carico', load], ['Urti', `${j.bumps.hero}. Garanzia: 0`]];
   return [...GEAR_LIST.map((g): [string, string] => [PARTS[g].what, PARTS[g].names[j.grades[g]]!]), ['Carrozzeria', j.dents < 1 ? 'brutta ma intera' : `ammaccata al ${Math.round(j.dents)}%`], ['Serbatoio', `${Math.round(j.fuel.heap * 100)}%. ${(j.driven / 1000).toFixed(1).replace('.', ',')} km fatti`]];
 }
-/** Il rottame a colpo d'occhio: gradino di ogni impianto, accessori montati e la prossima cosa da comprare. Vuoto su auto che non si elaborano. */
-export function build(w: World): { gear: { what: string; name: string; grade: number }[]; extras: { what: string; on: boolean }[]; next: string } | null {
-  const { car, job: j } = w; if (car === w.hero) return null;
+/** Il rottame a colpo d'occhio, anche mentre si guida altro: gradino di ogni impianto, accessori, le due righe in fondo e la prossima cosa da comprare. Vuoto finché il rottame non è l'auto del giocatore. */
+export function build(w: World): { title: string; gear: { what: string; name: string; grade: number }[]; extras: { what: string; on: boolean }[]; rest: [string, string][]; next: string } | null {
+  const { car, job: j } = w; if (!j.boom) return null;
   const SHORT: Record<Extra, string> = { turbo: 'Turbo', rollbar: 'Rollbar', grate: 'Grate', davanti: 'Paraurti davanti', dietro: 'Paraurti dietro' };
   const shelf = GEAR_LIST.find((g) => j.shelf[g].some((n) => n > j.grades[g])), spare = EXTRA_LIST.find((e) => j.shelf.extras.includes(e));
   const buy = [...GEAR_LIST.filter((g) => j.grades[g] + 1 <= cap(j, g)).map((g) => ({ name: `${PARTS[g].what} ${PARTS[g].names[j.grades[g] + 1]}`, price: PARTS[g].price[j.grades[g] + 1]! })), ...EXTRA_LIST.filter((e) => !owns(j, e)).map((e) => ({ name: EXTRAS[e].what, price: EXTRAS[e].price }))].sort((a, b) => a.price - b.price)[0];
   const next = shelf ? `Hai di meglio sullo scaffale: ${PARTS[shelf].what.toLowerCase()} ${PARTS[shelf].names[Math.max(...j.shelf[shelf])]}` : buy ? `Prossimo: ${buy.name}, ${money(buy.price)} da Bielle` : spare ? `Sullo scaffale: ${EXTRAS[spare].what}` : GEAR_LIST.every((g) => j.grades[g] === TOP_GRADE) ? 'Non le manca niente. Tranne il libretto' : 'Qui non arriva di meglio. Nel prossimo quartiere sì';
-  return { gear: GEAR_LIST.map((g) => ({ what: PARTS[g].what, name: PARTS[g].names[j.grades[g]]!, grade: j.grades[g] })), extras: EXTRA_LIST.map((e) => ({ what: SHORT[e], on: j.extras[e] })), next };
+  const mule = muling(w), title = car === w.heap ? 'Il tuo rottame' : `Il rottame. Ora guidi ${mule ? 'il fuoristrada' : 'altro'}`;
+  const rest: [string, string][] = mule ? [['Gancio', j.tow ? 'una carcassa' : 'libero'], ['Benzina', `${Math.round(j.fuel.hero * 100)}% nel fuoristrada`]] : [['Carrozzeria', j.dents < 1 ? 'brutta ma intera' : `ammaccata al ${Math.round(j.dents)}%`], ['Serbatoio', `${Math.round(j.fuel.heap * 100)}%. ${(j.driven / 1000).toFixed(1).replace('.', ',')} km fatti`]];
+  return { title, rest, gear: GEAR_LIST.map((g) => ({ what: PARTS[g].what, name: PARTS[g].names[j.grades[g]]!, grade: j.grades[g] })), extras: EXTRA_LIST.map((e) => ({ what: SHORT[e], on: j.extras[e] })), next };
 }

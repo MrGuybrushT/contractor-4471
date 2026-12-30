@@ -3,7 +3,7 @@ import { swap, choose, target } from '../src/sim/job';
 import { accept, sellParcel, stars, TITLES } from '../src/sim/trade';
 import { createWorld, type World } from '../src/sim/world';
 import { Phone } from '../src/ui/phone';
-import { build } from '../src/sim/phone';
+import { build, goal } from '../src/sim/phone';
 import { EXTRA_LIST } from '../src/sim/parts';
 import { KINDS } from '../src/sim/missions';
 import { jobIcon } from '../src/ui/jobIcons';
@@ -43,7 +43,14 @@ describe('la scheda dell’auto', () => {
     expect(build(w)!.next).toContain('prossimo quartiere'); j.shelf.gomme = [3]; expect(build(w)!.next).toContain('scaffale: gomme morbide');
     j.shelf.gomme = []; j.grades = { motore: 3, gomme: 3, ammortizzatori: 3 }; expect(build(w)!.next).toContain('Non le manca niente');
   });
-  it('sul fuoristrada non c’è', () => { const w = rides(); w.car = w.hero; expect(build(w)).toBeNull(); });
+  it('si legge anche dal fuoristrada, e dice di quale auto parla', () => {
+    const w = rides(), j = w.job; j.grades.motore = 2; w.car = w.hero; j.mule.fatto = true; const b = build(w)!; expect(b.gear[0]!.grade).toBe(2); expect(b.title).toContain('Ora guidi il fuoristrada'); expect(b.rest[0]).toEqual(['Gancio', 'libero']);
+    j.boom = false; expect(build(w)).toBeNull();
+  });
+  it('chi ha comprato stucco insegue col suo nome, non con quello del ricettatore', () => {
+    const w = rides(), j = w.job; j.phase = 'fuga'; const p = new Phone(w, canvas() as unknown as HTMLCanvasElement); ops.length = 0; p.update('pad'); p.update('pad'); expect(ops).toContain('testo:A'); expect(goal(j)).toBe('Semina Attilio');
+    j.client = true; ops.length = 0; for (let i = 0; i < 3; i++) p.update('pad'); expect(ops).toContain('testo:K'); expect(ops).not.toContain('testo:A'); expect(goal(j)).toBe('Semina il cliente'); expect(p.map.legend().map(([l]) => l)).toContain('K');
+  });
 });
 describe('le icone dei lavori', () => {
   it('sono una per tipo, tutte diverse', () => {

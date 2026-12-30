@@ -50,3 +50,5 @@ export const spares = (j: Job): Goods[] => (j.city || j.runs ? [] : SPARES.filte
 export const wares = (j: Job): Goods => { const g = spares(j)[0] ?? boss(j).goods[j.heists] ?? boss(j).always; return g.gear || g.part ? g : { ...g, value: Math.round((g.value * (j.city ? rate(j) : 1) * (circle(j) === 'basso' ? HOT : 1)) / 5) * 5 }; };
 /** Migliorie di motore e gomme che servono per avere una speranza, per gradino di chi insegue. Misurate con `tools/prova-fuga.ts`. */
 export const NEED = [0, 2, 3, 4, 5, 6] as const;
+/** Chi c'è alla guida dell'auto che insegue: il ricettatore del quartiere, o il cliente a cui si è venduto stucco. */
+export const hunter = (j: Job): { name: string; the: string; role: string; letter: string; colour: string } => (j.client ? { name: 'Karma', the: 'il cliente', role: 'il cliente dell’auto truccata', letter: 'K', colour: '#e88bff' } : { ...boss(j), the: boss(j).name, colour: '#d8502c' });

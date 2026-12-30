@@ -1,6 +1,6 @@
 import { CITIES } from '../sim/city';
 import { travel as carry } from '../sim/exit';
-import { boss } from '../sim/fence';
+import { hunter } from '../sim/fence';
 import { canSave, parse, restore, save, type Save } from '../sim/save';
 import { begin } from '../sim/prologue';
 import { createWorld } from '../sim/world';
@@ -53,7 +53,7 @@ export class Saves {
   fresh(): void { if (this.w.seed !== CITIES[0]) { const n = createWorld(CITIES[0]); begin(n); this.travel(save(n)); return; } restore(this.w, null); begin(this.w); this.store(); }
 
   export(): string {
-    if (!canSave(this.w)) return `Non durante una fuga. Prima semina ${boss(this.w.job).name}.`;
+    if (!canSave(this.w)) return `Non durante una fuga. Prima semina ${hunter(this.w.job).the}.`;
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(save(this.w))], { type: 'application/json' })); a.download = `contractor-4471-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return 'Salvata nei Download.';
   }

@@ -80,18 +80,18 @@ export class Phone {
     if (this.page === 2) { if (j.home) line(`In garage ${money(j.stash)} su ${money(vault(j))}`, PAPER, 13, 16); for (const t of ledger(w)) line(t, PAPER, 13, 16); line(j.debt > RATE * 365 ? `A ${money(RATE)} al giorno, ${Math.ceil(j.debt / RATE / 365)} anni.` : 'Il conto ti segue ovunque.', FAINT, 12, 15, 3); }
     if (this.page === 1 && !j.contract && j.boom) { const tell = this.items()[this.at]?.tell; line(tell || doors(j), tell ? GOLD : PAPER, 12, 15, tell ? 3 : 2); const can = ready(j), g = wares(j); line(`${boss(j).name}: ${g.name}, ${money(g.value)}. ${can ? 'Ci si può provare' : 'Serve più auto'}`, can ? PAPER : FAINT, 12, 15, 2); }
     if (this.page === 1) for (const t of tasks(w.job).filter((q) => !q.done).slice(0, 1)) { c.strokeStyle = t.done ? FAINT : GOLD; c.lineWidth = 1.5; c.strokeRect(11, y - 11, 11, 11); if (t.done) { c.beginPath(); c.moveTo(13, y - 6); c.lineTo(16, y - 2.5); c.lineTo(22, y - 12); c.stroke(); } c.fillStyle = t.done ? FAINT : PAPER; c.font = '400 14px Oswald'; y = this.wrap(t.text, 30, y, W - 40, 17, 2) + 26; }
-    if (this.page === 3) { c.fillStyle = FAINT; c.font = '400 13px Oswald'; c.fillText(w.job.mule.fatto && w.car === w.hero ? 'Il tuo fuoristrada, postumo' : w.car === w.hero ? (w.job.city ? 'Fuoristrada aziendale, in prestito' : 'Fuoristrada aziendale, in preavviso') : 'Il tuo rottame', 10, y - 2); y += 22; const b = build(w); if (b) this.sheet(b, diagnosis(w).slice(b.gear.length), y - 5); else for (const [k, v] of diagnosis(w)) { c.fillStyle = FAINT; c.font = '400 12px Oswald'; c.fillText(k, 10, y); c.fillStyle = PAPER; c.font = '400 14px Oswald'; y = this.wrap(v, 10, y + 17, W - 20, 17, 2) + 21; } }
+    if (this.page === 3) { const b = build(w); c.fillStyle = FAINT; c.font = '400 13px Oswald'; c.fillText(b ? b.title : w.job.city ? 'Fuoristrada aziendale, in prestito' : 'Fuoristrada aziendale, in preavviso', 10, y - 2, W - 20); y += 22; if (b) this.sheet(b, y - 5); else for (const [k, v] of diagnosis(w)) { c.fillStyle = FAINT; c.font = '400 12px Oswald'; c.fillText(k, 10, y); c.fillStyle = PAPER; c.font = '400 14px Oswald'; y = this.wrap(v, 10, y + 17, W - 20, 17, 2) + 21; } }
     if (this.page === POST) { if (!w.job.mail.length) { c.fillStyle = FAINT; c.font = '400 14px Oswald'; c.fillText('Nessuno. Goditi il silenzio.', 10, y); } for (const m of w.job.mail) { if (y > H - FOOT - 40) break; c.fillStyle = GOLD; c.font = '500 12px Oswald'; c.fillText(m.from, 10, y); c.fillStyle = PAPER; c.font = '400 13px Oswald'; y = this.wrap(m.text, 10, y + 16, W - 20, 16, 4) + 24; } }
   }
   /** Scheda del rottame: tre tacche per impianto, accessori con la casella, e che cosa comprare dopo. */
-  private sheet(b: NonNullable<ReturnType<typeof build>>, rest: [string, string][], y: number): void {
+  private sheet(b: NonNullable<ReturnType<typeof build>>, y: number): void {
     const { c } = this;
     for (const g of b.gear) {
       c.fillStyle = FAINT; c.font = '400 12px Oswald'; c.fillText(g.what, 10, y); c.fillStyle = PAPER; c.font = '400 13px Oswald'; c.fillText(g.name, 10, y + 15, W - 20);
       for (let i = 0; i < TOP_GRADE; i++) { const x = W - 10 - (TOP_GRADE - i) * 19; c.fillStyle = c.strokeStyle = i < g.grade ? GOLD : FAINT; c.lineWidth = 1; if (i < g.grade) c.fillRect(x, y - 8, 16, 8); else c.strokeRect(x + 0.5, y - 7.5, 15, 7); } y += 30;
     }
     b.extras.forEach((e, i) => { const x = i < 3 ? 10 : 78, q = y + (i % 3) * 16; c.fillStyle = c.strokeStyle = e.on ? GOLD : FAINT; c.lineWidth = 1; if (e.on) { c.fillRect(x, q - 9, 9, 9); } else c.strokeRect(x + 0.5, q - 8.5, 8, 8); c.fillStyle = e.on ? PAPER : FAINT; c.font = '400 12px Oswald'; c.fillText(e.what, x + 14, q, W - x - 20); }); y += 47;
-    for (const [k, v] of rest) { c.fillStyle = FAINT; c.font = '400 12px Oswald'; c.fillText(k, 10, y); c.fillStyle = PAPER; c.textAlign = 'right'; c.fillText(v, W - 10, y, W - 76); c.textAlign = 'left'; y += 16; }
+    for (const [k, v] of b.rest) { c.fillStyle = FAINT; c.font = '400 12px Oswald'; c.fillText(k, 10, y); c.fillStyle = PAPER; c.textAlign = 'right'; c.fillText(v, W - 10, y, W - 76); c.textAlign = 'left'; y += 16; }
     c.fillStyle = GOLD; c.font = '400 13px Oswald'; this.wrap(b.next, 10, y + 5, W - 20, 15, 3);
   }
   /** Scrive a capo e restituisce la quota dell'ultima riga. */
