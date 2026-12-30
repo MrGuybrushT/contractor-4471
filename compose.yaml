@@ -1,7 +1,7 @@
 services:
-  bazar:
+  gioco:
     build: .
-    image: vendesi-causa-decesso
+    image: contractor-4471
     init: true
     restart: unless-stopped
     read_only: true
@@ -9,9 +9,14 @@ services:
     security_opt: ['no-new-privileges:true']
     environment:
       # La imposta "make lan": il container non può scoprirla da solo.
-      LAN_IP: ${LAN_IP:-}
+      LAN_IP: ${LAN_IP:-localhost}
     ports:
       - '${BIND:-127.0.0.1}:${HTTP_PORT:-8080}:8080'
       - '${BIND:-127.0.0.1}:${HTTPS_PORT:-8443}:8443'
     volumes:
-      - ./dati:/dati
+      # Certificato interno: conservarlo evita di riaccettarlo a ogni riavvio.
+      - certificati:/data
+    tmpfs: [/config, /tmp]
+
+volumes:
+  certificati:

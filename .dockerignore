@@ -2,5 +2,6 @@ node_modules
 dist
 dati
 .git
-.github
-docs/bozzetti
+docs
+test
+tools

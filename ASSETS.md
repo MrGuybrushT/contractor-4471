@@ -1,20 +1,43 @@
 # Registro dei materiali
 
-Modelli, texture, cartelli e suoni sono generati dal codice di questo repository. Nessun modello, suono o
-immagine proviene da altri giochi o riproduce veicoli e marchi esistenti.
-
-Ogni file multimediale nel repository deve avere una riga qui: lo controlla `npm run licenses`.
+Si accettano materiali originali, in CC0 o in CC BY (con attribuzione). Esclusi NC, ND e uso solo editoriale. Ogni file multimediale nel repository deve avere una riga qui.
+Nessun modello, suono o immagine proviene da altri giochi o riproduce veicoli e marchi esistenti.
 
 ## Nel repository
 
-| File             | Origine                          | Autore   | Licenza      |
-| ---------------- | -------------------------------- | -------- | ------------ |
-| `docs/bozzetti/` | Generati dal codice del progetto | Progetto | CC BY-SA 4.0 |
-| `docs/img/`      | Immagini del gioco in esecuzione | Progetto | CC BY-SA 4.0 |
+| File | Origine | Licenza |
+| --- | --- | --- |
+| `docs/bozzetti/` | Fotogrammi della scena di prova. Insegne e composizione originali; auto e ambiente con i materiali elencati sotto | CC BY-SA 4.0 |
+| `public/a/m/`, `public/a/t/`, `public/a/h/` | Poly Haven, ricompressi e alleggeriti; il cielo è ricolorato | CC0 |
+| `public/a/facciate_d.webp`, `public/a/facciate_n.webp` | Immagini dei moduli di facciata Poly Haven | CC0 |
+| `public/a/fuoristrada.glb`, `public/a/berlina.glb` | Daniel Zhabotinsky, dettagli sotto | CC BY 4.0 |
+| `public/a/fonts/` | Caratteri elencati sotto, testo della licenza in `OFL.txt` | SIL OFL 1.1 |
 
-## Inclusi nel gioco dai pacchetti npm
+I suoni sono sintetizzati dal codice.
 
-| Materiale              | Origine                    | Licenza     |
-| ---------------------- | -------------------------- | ----------- |
-| Carattere Oswald       | `@fontsource/oswald`       | SIL OFL 1.1 |
-| Carattere Caveat Brush | `@fontsource/caveat-brush` | SIL OFL 1.1 |
+## Materiali di terzi
+
+Provengono tutti da [Poly Haven](https://polyhaven.com), licenza [CC0](https://polyhaven.com/license). L'attribuzione non è
+obbligatoria, la gratitudine sì.
+
+- **Modelli:** `modular_urban_apartments_facade`, `modular_factory_facade`, `modular_fire_escape`, `concrete_road_barrier_02`, `street_lamp_01`, `trashbag`, `old_tyre`, `covered_car`, `barrel_03`, `Barrel_01`, `metal_jerrycan_green`, `exterior_aircon_unit`, `utility_box_02`, `shrub_02`, `weed_plant_02`, `grass_medium_01`, `cardboard_box_01`, `metal_trash_can`, `barrel_stove`, `plastic_monobloc_chair_01`, `wooden_crate_02`, `water_manhole_cover`, `dead_quiver_trunk`
+- **Texture:** `asphalt_02`, `road_damaged_clean`, `concrete_pavement_02`, `concrete_wall_008`, `red_brick_plaster_patch_02`, `corrugated_iron_02`, `rusty_metal_02`, `rust_coarse_01`, `rubble`, `cracked_concrete_wall`, `broken_brick_wall`, `rebar_reinforced_concrete`, `mud_cracked_dry_riverbed_002`, `rusty_metal_sheet`
+- **Cielo:** `kloppenheim_07_puresky`, ricolorato
+
+## Auto
+
+Modelli di Daniel Zhabotinsky, licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), presi dai sorgenti del
+repository [daranjacquet/open-road](https://github.com/daranjacquet/open-road) e verificati sulla pagina originale.
+
+| Uso | Modello | Modifiche |
+| --- | --- | --- |
+| Fuoristrada, auto principale | [Bokaroo '67](https://sketchfab.com/3d-models/bokaroo-67-low-poly-model-22015d1863d6455aa31cfd738b972c50) | Fregi e targhe rimossi, materiali rifatti |
+| Carcasse e due berline guidabili | [Thunderbolt '96](https://sketchfab.com/3d-models/thunderbolt-96-low-poly-model-25a4ff2002834ec1b4441c57ecd7ca9f) | Ricorda un'auto reale: usarla solo deformata e senza alettone, cofano, paraurti anteriore e fari. Le due guidabili hanno un muso proprio, saldato con tubi e faretti spaiati |
+
+## Caratteri
+
+| Carattere | Pacchetto | Licenza |
+| --- | --- | --- |
+| Oswald | `@fontsource/oswald` | SIL OFL 1.1 |
+| Caveat Brush | `@fontsource/caveat-brush` | SIL OFL 1.1 |
+| Saira Stencil One | `@fontsource/saira-stencil-one` | SIL OFL 1.1 |

@@ -1,0 +1,40 @@
+// @ts-nocheck: vedi materials.ts
+import * as THREE from 'three/webgpu';
+import * as T from 'three/tsl';
+import { SIZE_X, SIZE_Z } from '../sim/city';
+
+const AZ = -0.2, EL = 0.36, { sin, cos, hypot, max } = Math;
+
+/** Cielo, sole con ombre che seguono l'auto, foschia e lampioni. */
+export function createAtmosphere(scene: THREE.Scene, renderer, sky: THREE.DataTexture, lamps: [number, number, number, number, number, number][]) {
+  sky.mapping = THREE.EquirectangularReflectionMapping; scene.background = sky; scene.environment = sky; scene.backgroundRotation.y = scene.environmentRotation.y = 0.6196 - AZ;
+  const dir = new THREE.Vector3(cos(AZ) * cos(EL), sin(EL), sin(AZ) * cos(EL)), sun = new THREE.DirectionalLight(0xffcf96, 5.2);
+  sun.castShadow = true; Object.assign(sun.shadow, { bias: -0.0004, normalBias: 0.03, radius: 2.5 }); sun.shadow.camera.layers.enable(1);
+  Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 32, bottom: -32, near: 5, far: 220 }); scene.add(sun, sun.target);
+  const right = new THREE.Vector3(0, 1, 0).cross(dir).normalize(), up = dir.clone().cross(right);
+
+  const fogC = T.uniform(new THREE.Color()), fogS = T.uniform(new THREE.Color()), fogD = T.uniform(0.01), vd = T.normalize(T.positionWorld.sub(T.cameraPosition)), glow = T.saturate(T.dot(vd, T.vec3(dir.x, dir.y, dir.z))).pow(10);
+  scene.fogNode = T.fog(T.mix(fogC, fogS, glow.mul(0.85)), T.float(1).sub(T.exp(T.distance(T.cameraPosition, T.positionWorld).mul(fogD).pow(1.35).negate())).mul(T.exp(T.max(T.positionWorld.y, 0).mul(-0.018))));
+
+  // tutte le luci fisse in due texture 3D, colore e direzione prevalente: il costo non dipende da quante sono
+  const O = [-12, -1, -12], S = [SIZE_X + 24, 12, SIZE_Z + 24], N = S.map((v, i) => Math.ceil(v / (i === 1 ? 1.2 : 1.5))), C = new Uint16Array(N[0] * N[1] * N[2] * 4).fill(0), D = new Uint16Array(C.length), h = THREE.DataUtils.toHalfFloat, c = new THREE.Color();
+  { const acc = new Float32Array(N[0] * N[1] * N[2] * 6), ix = (v, i) => max(0, Math.min(N[i] - 1, Math.floor(((v - O[i]) / S[i]) * N[i])));
+    for (const [lx, ly, lz, hex, I, cut] of lamps) { c.set(hex); for (let z = ix(lz - cut, 2); z <= ix(lz + cut, 2); z++) for (let y = 0; y < N[1]; y++) for (let x = ix(lx - cut, 0); x <= ix(lx + cut, 0); x++) { const dx = lx - O[0] - ((x + 0.5) / N[0]) * S[0], dy = ly - O[1] - ((y + 0.5) / N[1]) * S[1], dz = lz - O[2] - ((z + 0.5) / N[2]) * S[2], r = max(0.7, hypot(dx, dy, dz)); if (r > cut) continue; const a = (I / r ** 1.9) * (1 - (r / cut) ** 4) ** 2, w = (a * (c.r + c.g + c.b)) / r, k = (x + N[0] * (y + N[1] * z)) * 6; acc[k] += c.r * a; acc[k + 1] += c.g * a; acc[k + 2] += c.b * a; acc[k + 3] += dx * w; acc[k + 4] += dy * w; acc[k + 5] += dz * w; } }
+    for (let i = 0; i < C.length / 4; i++) { const k = i * 6, n = hypot(acc[k + 3], acc[k + 4], acc[k + 5]) || 1; for (let j = 0; j < 3; j++) { C[i * 4 + j] = h(acc[k + j]); D[i * 4 + j] = h(acc[k + 3 + j] / n); } C[i * 4 + 3] = D[i * 4 + 3] = h(1); } }
+  const mk = (d) => { const t = new THREE.Data3DTexture(d, ...N); Object.assign(t, { format: THREE.RGBAFormat, type: THREE.HalfFloatType, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, needsUpdate: true }); return t; }, cT = mk(C), dT = mk(D);
+  class VolumeLight extends THREE.Light { constructor() { super(0xffffff, 1); this.isVolumeLight = true; this.type = 'VolumeLight'; } }
+  class VolumeLightNode extends THREE.AnalyticLightNode { static get type() { return 'VolumeLightNode'; } setupDirect() { const uvw = T.positionWorld.sub(T.vec3(...O)).div(T.vec3(...S)); return { lightDirection: T.cameraViewMatrix.mul(T.vec4(T.texture3D(dT, uvw).xyz.add(T.vec3(0, 0.0001, 0)), 0)).xyz.normalize(), lightColor: T.texture3D(cT, uvw).rgb.mul(this.colorNode) }; } }
+  if (VolumeLight.registerNode) VolumeLight.registerNode(VolumeLightNode); else renderer.library.addLight(VolumeLightNode, VolumeLight);
+  // sempre accesa, di giorno a zero: toglierla cambierebbe l'elenco delle luci e farebbe ricompilare tutto
+  const lamp = new VolumeLight(); scene.add(lamp);
+
+  return {
+    night(n: boolean, emissive: [THREE.MeshStandardNodeMaterial, number][]) {
+      scene.backgroundIntensity = n ? 0.012 : 0.8; scene.environmentIntensity = n ? 0.075 : 0.85; scene.backgroundBlurriness = n ? 0.06 : 0; sun.color.set(n ? 0x9ab08a : 0xffcf96); sun.intensity = n ? 0.22 : 5.2;
+      fogC.value.set(n ? 0x0b0c0a : 0xa88f62); fogS.value.set(n ? 0x12130f : 0xffd08a); fogD.value = n ? 0.016 : 0.0092; lamp.intensity = n ? 1 : 0; for (const [m, i] of emissive) m.emissiveIntensity = n ? i : 0; renderer.toneMappingExposure = n ? 1.15 : 0.78;
+    },
+    shadowSize(px: number) { if (sun.shadow.mapSize.x === px) return; sun.shadow.mapSize.set(px, px); sun.shadow.map?.dispose(); sun.shadow.map = null; },
+    /** Le ombre seguono `f` a scatti di un texel, altrimenti i bordi friggono. */
+    follow(f: THREE.Vector3) { const a = 104 / sun.shadow.mapSize.x, b = 64 / sun.shadow.mapSize.y, r = Math.round(f.dot(right) / a) * a, u = Math.round(f.dot(up) / b) * b; sun.target.position.copy(right).multiplyScalar(r).addScaledVector(up, u).addScaledVector(dir, f.dot(dir)); sun.position.copy(sun.target.position).addScaledVector(dir, 110); },
+  };
+}

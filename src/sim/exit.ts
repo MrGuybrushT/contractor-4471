@@ -1,0 +1,30 @@
+import { PITCH_Z, seedOf, SIZE_X } from './city';
+import { WELCOME } from './phone';
+import { restore, save, type Local, type Save } from './save';
+import { money, toll, washFull } from './trade';
+import { createWorld, type World } from './world';
+
+/** Il varco tra due quartieri: la guardia, il cancello e che cosa passa di là. Pagato una volta, resta aperto. */
+export function bribe(w: World): boolean {
+  const j = w.job, t = toll(j); if (j.open || w.car !== w.heap || j.cash < t) return false;
+  j.cash -= t; setGate(w, true); w.notices.push({ kind: 'soldi', text: `Meno ${money(t)}. Il cancello si apre, e resta aperto. Nessuno ha visto niente.` }); return true;
+}
+/** Aperto, il cancello non ferma più nessuno: resta dov'è solo per chi lo disegna. */
+export function setGate(w: World, open: boolean): void { w.job.open = open; w.city.exit.gate.top = open ? -1 : 2.3; }
+/** Il quartiere in cui si sta entrando, o niente. */
+export function crossing(w: World): number | null {
+  const { city: c, job: j } = w, { x } = w.car.body; if (w.car !== w.heap) return null;
+  return j.open && x > c.exit.x + 24 ? j.city + 1 : c.entry && x < c.entry.x - 24 ? j.city - 1 : null;
+}
+
+/** Quello che si porta sempre addosso: auto, pezzi, contanti, conto e debito. Stelle, garage, attività, lavori e furti restano al loro quartiere. */
+const OWN = ['cash', 'account', 'debt', 'have', 'mounted', 'runs', 'boom', 'grades', 'extras', 'dents', 'escapes', 'caught', 'best', 'bumps'] as const;
+/** Episodi che si raccontano di nuovo in ogni quartiere. */
+const LOCAL = ['varco', 'pronto', 'agguato', 'carcasse', 'garage', 'lavaggio', 'migliorie'];
+export function travel(w: World, to: number): Save {
+  const j = w.job, { elsewhere: _, ...here } = save(w), others: Record<string, Local> = { ...w.elsewhere, [j.city]: here }, known = others[to]; delete others[to];
+  const n = createWorld(seedOf(to)), k = n.job; if (known) { restore(n, { ...known, elsewhere: {} }); if (k.wash) k.till = washFull(k); } // le attività di un quartiere lasciato lavorano da sole, fino al tetto
+  else { k.city = to; k.den.arredo = Math.min(to, 2); /* si riparte, ma da un posto migliore */ k.told = j.told.filter((t) => !LOCAL.includes(t)); k.post = WELCOME(to, n.city.name, j.debt).map(([from, text, at]) => ({ from, text, at })); }
+  Object.assign(k, structuredClone(Object.fromEntries(OWN.map((o) => [o, j[o]])))); n.elsewhere = others;
+  Object.assign(n.heap.body, to > j.city ? { x: -2, z: 2 * PITCH_Z, yaw: 0 } : { x: SIZE_X + 2, z: 2 * PITCH_Z, yaw: Math.PI }); n.car = n.heap; return save(n);
+}

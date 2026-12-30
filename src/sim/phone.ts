@@ -1,0 +1,55 @@
+import { boss } from './fence';
+import { CALLER, jobless, NOWHERE } from './prologue';
+import { aim } from './missions';
+import type { Job } from './job';
+import { EXTRA_LIST, EXTRAS, GEAR_LIST, PARTS } from './parts';
+import { money, toll } from './trade';
+import type { World } from './world';
+
+/** Il telefono aziendale che Mezzavita ha dimenticato di disattivare. Qui i contenuti, in `ui/phone.ts` lo schermo. */
+export interface Mail { from: string; text: string; at: number }
+export interface Task { text: string; done: boolean }
+
+/** Accoda un messaggio, da consegnare dopo `wait` secondi di gioco. */
+export function send(w: World, from: string, text: string, wait = 0): void { w.job.post.push({ from, text, at: w.time + wait }); }
+
+export function stepPhone(w: World): void {
+  const { post, mail } = w.job;
+  for (let i = 0; i < post.length; i++) if (post[i]!.at <= w.time) { const m = post.splice(i--, 1)[0]!; mail.unshift({ ...m, at: w.time }); if (mail.length > 20) mail.pop(); w.notices.push({ kind: m.from === CALLER ? 'squillo' : 'messaggio', text: '' }); }
+}
+
+/** I messaggi che aprono ogni quartiere dopo il primo, che ha il suo prologo. */
+export function WELCOME(city: number, name: string, debt: number): [string, string, number][] {
+  if (!city) return [];
+  return [
+    ['Mezzavita Banca', `Benvenuto a ${name}. Il conto l’ha seguita, la fama no. Qui è tutto più caro, ma si guadagna di più. Lei no, per ora.`, 3],
+    debt ? ['Mezzavita Recupero', `Gentile debitore/debitrice, il suo debito di ${money(debt)} l’ha seguita. Lui sa guidare.`, 14] : ['Mezzavita Banca', 'Nessun debito. Ci lavoreremo insieme.', 14],
+    ['Ines', 'Krrr. Sì, anche qui. È un franchising.', 27],
+  ];
+}
+
+export function tasks(j: Job): Task[] {
+  const b = j.have.batteria || j.mounted.batteria, c = j.have.carburatore || j.mounted.carburatore, all = j.mounted.batteria && j.mounted.carburatore;
+  if (j.prologue) return [{ text: `Scorie in ${NOWHERE.street}`, done: false }]; if (jobless(j)) return [{ text: 'Disoccupato. Per ora basta così', done: false }];
+  if (j.runs) return [{ text: j.open ? 'Il cancello è aperto. Vai' : `Corrompere la guardia: ${money(toll(j))} in contanti`, done: false }];
+  return [
+    { text: 'Batteria: ce l’ha Attilio', done: b }, { text: 'Carburatore: da Attilio o da Ines', done: c },
+    { text: 'Montare i pezzi sul rottame', done: all }, { text: 'Rimettere in moto il rottame', done: j.runs },
+  ];
+}
+export function goal(j: Job): string {
+  const c = j.contract; if (j.phase === 'fuga') return `Semina ${boss(j).name}`;
+  const odd = aim({ job: j }); if (odd) return odd;
+  if (c?.stage === 'ritiro') return `Ritira ${j.stops[c.from]!.from}`;
+  if (c) return `Consegna ${j.stops[c.to]!.to}: ${c.left > 0 ? `${Math.ceil(c.left)} s` : 'in ritardo'}`;
+  return tasks(j).find((t) => !t.done)?.text ?? '';
+}
+
+/** Diagnosi dell'auto che si guida. Riporta solo quello che il gioco simula davvero. */
+export function diagnosis(w: World): [string, string][] {
+  const { car, job: j } = w, load = j.contract?.stage === 'consegna' ? j.contract.cargo : j.prologue ? 'una cassa di scorie, legata da altri' : 'polvere';
+  if (car === w.hero && j.city) return [['Motore', 'lo stesso di prima, ma di un altro'], ['Proprietario', 'Mezzavita. Non lo sa, o finge'], ['Stato civile', 'ufficialmente esploso'], ['Carico', load], ['Antifurto', 'conta sotto i 30 all’ora']];
+  if (car === w.hero) return [['Motore', 'in ottima forma. Non è suo'], ['Proprietario', 'Mezzavita, che non dimentica'], ['Rumori', 'un ticchettio. Non è la cassa'], ['Carico', load], ['Urti', `${j.bumps.hero}. Garanzia: 0`]];
+  const on = EXTRA_LIST.filter((e) => j.extras[e]).map((e) => EXTRAS[e].what.replace(/ cattivo| ai finestrini| da macchina per espresso/, '').toLowerCase());
+  return [...GEAR_LIST.map((g): [string, string] => [PARTS[g].what, PARTS[g].names[j.grades[g]]!]), ['Carrozzeria', j.dents < 1 ? 'brutta ma intera' : `ammaccata al ${Math.round(j.dents)}%`], ['Accessori', on.join(', ') || 'nessuno, si vede']];
+}

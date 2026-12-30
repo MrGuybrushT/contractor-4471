@@ -1,0 +1,161 @@
+import { describe, expect, it } from 'vitest';
+import { contact, box } from '../src/sim/body';
+import { createWorld, rescue, stepWorld } from '../src/sim/world';
+import { CURB, PITCH_X, PITCH_Z, ROAD, SIZE_X, SIZE_Z, NX, NZ, WALL } from '../src/sim/city';
+import { diagnosis, goal, send } from '../src/sim/phone';
+import { openShop } from '../src/sim/shop';
+import { choose, leaveCrank, level, nearby, PRICE, TUNES, stepCrank, swap, talk } from '../src/sim/job';
+import { DEBT } from '../src/sim/trade';
+import { IDLE, createCar, OFFROADER, stepCar } from '../src/sim/car';
+
+const help = { counter: 0.75 };
+
+describe('quartiere', () => {
+  const w = createWorld(7);
+  it('è sempre lo stesso a parità di seme', () => {
+    expect(JSON.stringify(createWorld(7).city)).toBe(JSON.stringify(w.city));
+  });
+  it('lascia libere le strade: ogni incrocio è raggiungibile in auto', () => {
+    // griglia di 1 metro, auto approssimata da un quadrato di 1,1 metri di semilato
+    const step = 1, x0 = -WALL, z0 = -WALL, nx = Math.ceil((SIZE_X + 2 * WALL) / step), nz = Math.ceil((SIZE_Z + 2 * WALL) / step);
+    const blocked = (i: number, j: number) => { const me = box(x0 + i * step, z0 + j * step, 1.1, 1.1); return [...w.city.statics.filter((s) => !s.ramp), ...w.loose].some((s) => contact(me, s)); };
+    const seen = new Uint8Array(nx * nz), at = (x: number, z: number) => Math.round((z - z0) / step) * nx + Math.round((x - x0) / step);
+    const q = [at(w.city.start.x, w.city.start.z)]; seen[q[0]!] = 1;
+    while (q.length) { const c = q.pop()!, i = c % nx, j = (c / nx) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const ii = i + a, jj = j + b, k = jj * nx + ii; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz || seen[k] || blocked(ii, jj)) continue; seen[k] = 1; q.push(k); } }
+    const near = (x: number, z: number) => { for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) if (seen[at(x + a, z + b)]) return true; return false; };
+    for (let i = 0; i <= NX; i++) for (let j = 0; j <= NZ; j++) expect(near(i * PITCH_X, j * PITCH_Z), `incrocio ${i},${j}`).toBe(true);
+    for (const l of w.city.lots) expect(near((l.x0 + l.x1) / 2, l.z0 - 4), `isolato ${l.x0},${l.z0}`).toBe(true);
+  });
+  it('non mette relitti o oggetti dentro i muri', () => {
+    for (const o of w.loose) for (const s of w.city.statics) { const k = contact(o, s); if (k && s.top > 5) expect(k.depth).toBeLessThan(0.6); }
+  });
+  it('alza il marciapiede', () => {
+    const x = [...Array(40)].map((_, i) => 12 + i).find((v) => w.city.heaps.every((h) => Math.abs(h.x - v) > h.rx || Math.abs(h.z - 7) > h.rz))!;
+    expect(w.ground(x, 0)).toBe(0);
+    expect(w.ground(x, ROAD + 1.5)).toBeCloseTo(CURB);
+  });
+});
+
+describe('mondo', () => {
+  it('un pilota ubriaco non attraversa i muri e non manda in vacca i numeri', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const w = createWorld(7); let s = seed * 999, steer = 0, gas = 1, brake = 0, hand = false;
+      const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 120 * 60; i++) {
+        if (i % 60 === 0) { steer = r() * 2 - 1; gas = r() < 0.75 ? 1 : 0; brake = gas ? 0 : 1; hand = r() < 0.2; }
+        stepWorld(w, { steer, gas, brake, handbrake: hand }, help); w.events.length = 0;
+        const b = w.car.body;
+        expect(Number.isFinite(b.x + b.z + b.yaw + w.car.y)).toBe(true);
+        expect(w.car.y).toBeGreaterThan(-0.6); expect(w.car.speed).toBeLessThan(50);
+        if (i % 30 === 0) for (const o of w.near(b.x, b.z)) if (o.top > 5) expect(contact(b, o)?.depth ?? 0).toBeLessThan(0.5);
+      }
+      for (const p of w.props) expect(Number.isFinite(p.x + p.y + p.z)).toBe(true);
+    }
+  }, 60_000);
+  it('il recupero rimette l’auto sulla strada, libera', () => {
+    const w = createWorld(7); Object.assign(w.car.body, { x: 40, z: 25 }); rescue(w);
+    expect(Math.min(Math.abs(w.car.body.x % PITCH_X), Math.abs(w.car.body.z % PITCH_Z))).toBeLessThan(0.01);
+    expect(w.loose.some((o) => contact(w.car.body, o))).toBe(false);
+  });
+});
+
+describe('salti', () => {
+  it('nessun cumulo e nessuna rampa spara l’auto in orbita', () => {
+    const w = createWorld(7); w.loose.length = 0;
+    for (const o of [...w.city.heaps.map((h) => ({ ...h, yaw: 0, d: h.rx })), ...w.city.ramps.map((r) => ({ ...r, d: r.hl }))]) for (const v of [8, 16, 26]) {
+      const c = Math.cos(o.yaw), s = -Math.sin(o.yaw), x = o.x - c * (o.d + 5), z = o.z - s * (o.d + 5);
+      Object.assign(w.car.body, { x, z, yaw: o.yaw, vx: c * v, vz: s * v, r: 0 }); Object.assign(w.car, { y: w.ground(x, z), vy: 0, pitch: 0, roll: 0, vp: 0, vr: 0 });
+      let top = 0; for (let i = 0; i < 240; i++) { stepWorld(w, { ...IDLE, gas: 1 }, help); w.events.length = 0; top = Math.max(top, w.car.y); }
+      expect(top, `da ${o.x.toFixed(0)},${o.z.toFixed(0)} a ${v}`).toBeLessThan(o.h + 2.4);
+    }
+  });
+});
+
+describe('guida', () => {
+  const D = 1 / 120, flat = () => 0;
+  const run = (v: number, T: number, f: (t: number) => Partial<typeof IDLE>, counter = 0.75) => { const c = createCar(OFFROADER, 0, 0, 0); c.body.vx = v; let max = 0; for (let t = 0; t < T; t += D) { stepCar(c, { ...IDLE, ...f(t) }, { counter }, flat, D); max = Math.max(max, Math.abs(c.drift)); } return { c, max }; };
+  it('sta ferma quando è ferma', () => { const { c } = run(0, 5, () => ({})); expect(Math.hypot(c.body.x, c.body.z)).toBeLessThan(0.01); expect(Math.abs(c.y)).toBeLessThan(0.02); });
+  it('arriva a 80 km/h in circa tre secondi', () => { const { c } = run(0, 3.2, () => ({ gas: 1 })); expect(c.speed * 3.6).toBeGreaterThan(78); });
+  it('col freno a mano parte di traverso e col gas ci resta senza girarsi', () => {
+    const { c, max } = run(17, 3, (t) => ({ steer: 1, gas: t > 0.5 ? 1 : 0, handbrake: t < 0.5 }));
+    expect(max).toBeGreaterThan(0.6); expect(max).toBeLessThan(1.15); expect(c.speed).toBeGreaterThan(12);
+  });
+  it('lasciando lo sterzo si raddrizza da sola', () => { const { c } = run(17, 2.2, (t) => ({ steer: t < 0.5 ? 1 : 0, gas: t > 0.5 ? 1 : 0, handbrake: t < 0.5 })); expect(Math.abs(c.drift)).toBeLessThan(0.06); });
+  it('destra è destra', () => { expect(run(12, 1, () => ({ steer: 1 })).c.body.z).toBeGreaterThan(1); });
+});
+
+describe('giro del prototipo', () => {
+  const at = (w: ReturnType<typeof createWorld>, p: { x: number; z: number }) => Object.assign(w.car.body, { x: p.x, z: p.z - 4.5, vx: 0, vz: 0, r: 0 });
+  const park = (w: ReturnType<typeof createWorld>, yaw = Math.PI) => Object.assign(w.car.body, { ...w.job.shop.bay, yaw, vx: 0, vz: 0, r: 0 });
+  const buy = (w: ReturnType<typeof createWorld>) => { park(w); expect(nearby(w)).toBe('ines'); openShop(w, w.job.shop, PRICE); choose(w, 'compra'); choose(w, 'compra'); for (let i = 0; i < 900 && w.job.serve; i++) stepWorld(w, IDLE, help); };
+  const run = (w: ReturnType<typeof createWorld>, s: number, c = IDLE) => { for (let i = 0; i < s * 120; i++) { w.car.speed = 0; stepWorld(w, c, help); w.events.length = 0; } };
+  it('Ines, Attilio e il rottame stanno in posti liberi e raggiungibili dall’inseguitore', () => {
+    const w = createWorld(7), { ines, attilio, heap } = w.job.places;
+    for (const p of [attilio, heap]) for (const s of w.city.statics) expect(contact(box(p.x, p.z, 2.1, 0.9, p.yaw), s)).toBeNull();
+    for (const p of [ines, heap]) { const z = createWorld(7); at(z, z.job.places.attilio); choose(z, 'ruba'); Object.assign(z.car.body, { x: p.x, z: p.z - 4 }); z.job.last = { x: p.x, z: p.z - 4, vx: 0, vz: 0 }; z.job.lost = 1.2; let best = 1e9; for (let i = 0; i < 40 * 120 && best > 8; i++) { z.job.lost = 1.2; z.job.pinned = 0; stepWorld(z, IDLE, help); best = Math.min(best, Math.hypot(z.chaser.body.x - p.x, z.chaser.body.z - p.z + 4)); } expect(best).toBeLessThan(9); }
+  });
+  it('chi resta fermo viene preso e perde la refurtiva, poi può riprovare', () => {
+    const w = createWorld(7); at(w, w.job.places.attilio); expect(nearby(w)).toBe('attilio'); choose(w, 'ruba'); run(w, 25);
+    expect(w.job.caught).toBe(1); expect(w.job.have.batteria).toBe(false); expect(w.job.phase).not.toBe('fuga');
+  });
+  it('chi sparisce dalla vista tiene il pezzo, e Attilio torna al suo posto', () => {
+    const w = createWorld(7); at(w, w.job.places.attilio); choose(w, 'ruba'); run(w, 3); Object.assign(w.car.body, { x: 0, z: SIZE_Z }); run(w, 6);
+    expect(w.job.have.batteria).toBe(true); run(w, 60); expect(w.job.phase).toBe('calma'); expect(Math.hypot(w.chaser.body.x - w.job.places.attilio.x, w.chaser.body.z - w.job.places.attilio.z)).toBeLessThan(1);
+  });
+  it('coi due pezzi il rottame parte, solo se il gas arriva quando tossisce', () => {
+    const w = createWorld(7); buy(w); expect(w.job.cash).toBe(10); expect(w.job.have.carburatore).toBe(true); w.job.have.batteria = true;
+    at(w, w.heap.body); expect(talk(w, 'rottame').choices[0]!.act).toBe('monta'); choose(w, 'monta'); choose(w, 'avvia');
+    expect(w.car).toBe(w.heap); leaveCrank(w); expect(w.car).toBe(w.hero); expect(w.job.runs).toBe(false); choose(w, 'avvia');
+    stepCrank(w, 0, 0.01); stepCrank(w, 1, 0.01); expect(w.job.crank!.hits).toBe(0);
+    for (let i = 0; i < 4000 && w.job.crank; i++) stepCrank(w, w.job.crank.window > 0 && w.job.crank.window < 0.5 ? 0.3 : 0, 0.01);
+    expect(w.job.runs).toBe(true); expect(w.car).toBe(w.heap); expect(w.loose).toContain(w.hero.body); expect(w.loose).not.toContain(w.heap.body);
+    // lontano dal fuoristrada, e solo allora, il preavviso finisce: qui nasce il debito
+    expect(w.job.debt).toBe(0); for (let i = 0; i < 600; i++) stepWorld(w, IDLE, help); expect(w.job.boom).toBe(false);
+    Object.assign(w.car.body, { x: w.hero.body.x + 25 }); stepWorld(w, IDLE, help); expect(w.job.boom).toBe(true); expect(w.job.debt).toBe(DEBT); expect(w.job.cash).toBe(10);
+    for (let i = 0; i < 120 * 6; i++) stepWorld(w, IDLE, help); expect(w.job.mail.some((m) => m.text === 'Benvenuto nella gig economy: finora eri solo disoccupato, ora sei anche insolvente.')).toBe(true); expect(w.job.debt).toBe(DEBT);
+  });
+  it('al drive-in ci si accosta da soli: ai bordi, storti, nei due versi e con le due auto', () => {
+    for (const car of ['hero', 'heap'] as const) for (const face of [0, Math.PI]) for (const dx of [-1.6, 1.6]) for (const dz of [-0.7, 0.3]) for (const turn of [-0.3, 0.3]) {
+      const w = createWorld(7), { bay } = w.job.shop; w.car = w[car]; w.loose = w.loose.filter((o) => o !== w.car.body); Object.assign(w.car.body, { x: bay.x + dx, z: bay.z + dz, yaw: bay.yaw + face + turn, vx: 0, vz: 0, r: 0 });
+      openShop(w, w.job.shop, PRICE); let far = 0; for (let i = 0; i < 120; i++) { const { x, z } = w.car.body; stepWorld(w, IDLE, help); far = Math.max(far, Math.hypot(w.car.body.x - x, w.car.body.z - z)); }
+      expect(Math.hypot(w.car.body.x - bay.x, w.car.body.z - bay.z)).toBeLessThan(0.03); expect(Math.abs(Math.sin(w.car.body.yaw - bay.yaw))).toBeLessThan(0.01); expect(Math.cos(w.car.body.yaw - bay.yaw - face)).toBeGreaterThan(0.9); expect(far).toBeLessThan(0.04);
+    }
+  });
+  it('al drive-in si compra solo accostati, e la merce arriva dopo i soldi', () => {
+    const w = createWorld(7); at(w, w.job.places.ines); w.car.body.yaw = Math.PI / 2; expect(nearby(w)).toBeNull();
+    for (const yaw of [0, Math.PI]) { park(w, yaw); expect(nearby(w)).toBe('ines'); }
+    expect(w.near(w.job.shop.bay.x, w.job.shop.bay.z).filter((o) => contact(w.car.body, o))).toHaveLength(0);
+    openShop(w, w.job.shop, PRICE); choose(w, 'offri'); expect(w.job.serve!.price).toBe(PRICE);
+    choose(w, 'spegni'); choose(w, 'offri'); choose(w, 'compra'); let paid = 0, got = 0;
+    for (let i = 0; i < 900 && w.job.serve; i++) { stepWorld(w, IDLE, help); if (w.job.cash === 25 && !paid) paid = i; if (w.job.have.carburatore && !got) got = i; }
+    expect(paid).toBeGreaterThan(0); expect(got).toBeGreaterThan(paid); expect(w.job.serve).toBeNull();
+  });
+  it('perdona chi arriva tardi, ma non chi tiene il gas a fondo', () => {
+    const w = createWorld(7); w.job.mounted.batteria = w.job.mounted.carburatore = true; at(w, w.heap.body); choose(w, 'avvia');
+    for (let i = 0; i < 1500; i++) stepCrank(w, 1, 0.01);
+    expect(w.job.crank!.hits).toBe(0); expect(w.notices.some((n) => n.text.startsWith('Molla il gas'))).toBe(true);
+    w.job.crank!.hits = 2; stepCrank(w, 0, 0.01); for (let i = 0; i < 400; i++) stepCrank(w, 0, 0.01); expect(w.job.crank!.hits).toBe(2);
+  });
+  it('appena acceso, il rottame ha strada libera davanti', () => {
+    const w = createWorld(7); w.job.mounted.batteria = w.job.mounted.carburatore = true; at(w, w.heap.body); choose(w, 'avvia'); w.job.crank = null; w.job.runs = true;
+    for (let i = 0; i < 240; i++) stepWorld(w, { ...IDLE, gas: 1 }, help); expect(w.car.speed).toBeGreaterThan(5);
+  });
+  it('Attilio impara dai furti, ma non all’infinito', () => {
+    const w = createWorld(7); w.job.have.batteria = true;
+    for (const [n, l] of [[0, 0], [1, 1], [3, 3], [9, 3]] as const) { w.job.runs = n > 0; w.job.heists = Math.max(0, n - 1); expect(level(w.job)).toBe(l); }
+    expect(TUNES[0]).toEqual({ head: 2.8, top: 23, close: 0.6, mid: 0.8, hunch: 1.1, power: 1 });
+    w.job.runs = true; w.job.heists = 1; at(w, w.job.places.attilio); choose(w, 'ruba'); expect(w.job.nav.top).toBe(TUNES[2]!.top);
+  });
+  it('il telefono consegna i messaggi in ordine e sa qual è il prossimo lavoro', () => {
+    const w = createWorld(7); w.car.body.x = 30; expect(goal(w.job)).toMatch(/Attilio/); send(w, 'x', 'dopo', 1); send(w, 'x', 'subito'); for (let i = 0; i < 200; i++) stepWorld(w, IDLE, help); expect(w.job.mail.map((m) => m.text).slice(0, 2)).toEqual(['dopo', 'subito']);
+    w.job.mounted.batteria = w.job.mounted.carburatore = true; expect(goal(w.job)).toMatch(/moto/); w.job.phase = 'fuga'; expect(goal(w.job)).toBe('Semina Attilio');
+    expect(diagnosis(w).map(([k]) => k)).toContain('Motore');
+  });
+  it('col rottame si ruba l’autoradio e si semina Attilio', () => {
+    const w = createWorld(7); w.job.mounted.batteria = w.job.mounted.carburatore = w.job.runs = w.job.boom = true; w.job.heists = 0; swap(w); expect(w.car).toBe(w.heap);
+    at(w, w.job.places.attilio); expect(nearby(w)).toBe('attilio'); choose(w, 'ruba'); expect(w.job.loot!.name).toBe('l’autoradio');
+    for (let i = 0; i < 480; i++) stepWorld(w, { ...IDLE, gas: 1 }, help); expect(w.car.speed).toBeGreaterThan(3); expect(w.job.phase).toBe('fuga');
+    Object.assign(w.car.body, { x: 0, z: 198, vx: 0, vz: 0 }); for (let i = 0; i < 1200 && w.job.phase === 'fuga'; i++) stepWorld(w, IDLE, help);
+    expect(w.job.escapes).toBe(1); expect(w.job.cash).toBe(160);
+  });
+});

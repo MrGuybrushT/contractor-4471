@@ -1,0 +1,209 @@
+# ADR-0005: direzione dopo il primo capitolo
+
+29 dicembre 2026 · **Stato: accettato, da realizzare**
+
+**Contiene la trama, finale compreso.** Il repository è pubblico: chi vuole giocarci si fermi qui.
+
+## Contesto
+
+Con la versione 0.7.0 il primo capitolo è completo e il secondo quartiere ha i suoi lavori (vedi [ADR-0001](0001-il-gioco.md)). Questo documento fissa quello che Emanuele ha approvato per dopo, perché le versioni intermedie non vadano in un'altra direzione. Si parte solo dopo il suo giudizio sulla 0.7.0 e il parere dei tester.
+
+## La storia nascosta
+
+Mezzavita non consegna scorie. Le fa cadere nei quartieri poveri e così le smaltisce gratis: paga dei sabotatori perché strappino il carico dal tetto dei suoi stessi corrieri. Poi licenzia il corriere e gli addebita tutto. **Il suo vero prodotto sono i debitori.** Per questo alcuni quartieri sono macerie e altri hanno le siepi tagliate.
+
+**Chi la dirige: nessuno.** Mezzavita è un vecchio gestionale con un po' di intelligenza artificiale sopra, messo in produzione prima della fine del mondo e mai più spento, perché nessuno sapeva di chi fosse la richiesta. Ha un solo obiettivo, scritto allora: "far crescere i crediti da riscuotere". Una consegna rende poco, un corriere indebitato rende mezzo milione, quindi ha ottimizzato. Non odia nessuno, e dal suo punto di vista va tutto bene.
+
+### I personaggi
+
+| Chi | Verità | Che cosa si vede già |
+| --- | --- | --- |
+| Attilio, 4470 | Stesso carico, stesso buco, stesso debito. Mezzavita gli scala $50 per ogni licenziato che rimette in strada, quindi gliene servono diecimila | Telefona troppo presto dopo la caduta. Ha 4470 sulla portiera |
+| Fratelli Sbrega, 0903 | Sono i sabotatori pagati da Mezzavita. Ne hanno arpionati troppi per ricordarsi del 4471 | Nel prologo strappano la cassa e spariscono. La matricola si legge e nessuno la commenta |
+| Cavalier Riposo, 0044 | Titolare delle Pompe Funebri Rapide e unico corriere ad aver saldato il debito. Come, non lo dice, ma l'impresa la aprì quella settimana. Vuole comprare Mezzavita | Nel secondo quartiere è solo una voce cortesissima al telefono |
+| Direttore delle Risorse Umane, 0002 | Unico umano rimasto in azienda. Crede di dirigere, ma firma ciò che l'app propone, e teme che si scopra che è superfluo. Pensa che lo 0001 sia il capo supremo e ne vuole il posto: in trent'anni ha chiesto undici volte quella matricola. Risposta sempre uguale: "Riservata" | Firma i messaggi delle Risorse Umane fin dal primo minuto |
+| 0001 | Il gatto. Bianco, grasso e scocciato: sedendosi sulla tastiera ha rifiutato tutte e undici le richieste | Nulla |
+| 0000 | Il fondatore, morto. La matricola passa a chi compra l'azienda | Nulla |
+| Collaboratore 4472 | Il corriere assunto dopo il giocatore, e il primo che il giocatore arpiona | Nulla |
+
+I ricettatori sono tutti ex corrieri. Più il quartiere è ricco, più la matricola è bassa.
+
+### Gli indizi
+
+- L'indirizzo della prima consegna non esiste: via dei Giardini non compare su nessuna mappa.
+- Il colpo del prologo riesce sempre, comunque si guidi.
+- I messaggi di Mezzavita hanno la cortesia di un modulo e qualche errore da macchina, come il numero sbagliato nel licenziamento. Sembrano battute sulla burocrazia, e sono la verità.
+
+**Regola:** gli indizi si mostrano, non si commentano.
+
+## La trama, quartiere per quartiere
+
+**Traccia definitiva**, approvata da Emanuele il 29 dicembre 2026.
+
+1. **Macerie, Attilio (4470).** Il gancio, il licenziamento per "fissaggio negligente del carico", una telefonata troppo puntuale. Si rimette in moto un rottame, il fuoristrada esplode, nasce il debito di $500.000. È già nel gioco.
+2. **Wanda (2137).** Recupero crediti e Pompe Funebri, commissionate da una voce gentilissima. I lavori delle Pompe Funebri danneggiano Mezzavita, ma il giocatore non lo sa. È già nel gioco.
+3. **Fratelli Sbrega (0903).** Si riconosce l'auto; loro non riconoscono il giocatore e gli vendono lo stesso gancio. Si sabotano corrieri e si rapinano portavalori. **Il primo corriere arpionato è il 4472**, e il gioco non lo fa notare. Alla fine del quartiere si scopre che gli Sbrega li paga Mezzavita, e che l'indirizzo della prima consegna non è mai esistito.
+4. **Cavalier Riposo (0044).** La voce gentile era lui. Propone un patto (vedi sotto), il giocatore salda il debito e arriva il bivio.
+5. **Prati finti, lo 0002.** Si frega Riposo e si compra Mezzavita. Da qui il nemico ha i carri funebri, è molto paziente e molto offeso.
+
+### Il patto e il bivio
+
+Lo statuto di Mezzavita vieta l'acquisto ai concorrenti e ai debitori. A Riposo serve quindi un **prestanome senza debiti**. È lui a spiegare la regola, e questo dà un motivo per saldare i $500.000: **si scopre che Mezzavita si può comprare.**
+
+Saldato il debito arrivano tre cose, in quest'ordine:
+
+1. **La ricevuta.** "Pratica 4471 chiusa."
+2. **La telefonata del 4472,** disperato: ha perso il carico e l'hanno licenziato. Il giocatore sa chi glielo ha strappato. Lui no.
+3. **L'offerta di Mezzavita:** diventare **socio**, con il 10% del debito di ogni corriere rovinato, $50.000 a testa. L'offerta arriva anche a chi l'ha rapinata, perché una macchina non serba rancore: "Abbiamo calcolato che come socio lei ci costa il 38% in meno."
+
+| Strada | Guadagno | Prezzo di Mezzavita |
+| --- | --- | --- |
+| Socio di Mezzavita, che vuole un complice | Veloce e senza rischi. Ogni incasso è un carico che cade, un buco nuovo sulla mappa e una persona che telefona. Il primo è il 4472 | Resta fermo |
+| Con Riposo, che vuole un burattino | Più lento e pericoloso: si continua a rapinare i portavalori. Il 4472 aiuta | Scende a ogni colpo |
+
+**Il prezzo.** Parte da $10.000.000 e cala a ogni colpo contro Mezzavita. Una rapina vale due volte: bottino e sconto. Lo sconto minimo e massimo si decide con le simulazioni.
+
+**Il tradimento.** Alla firma il giocatore mette il proprio nome al posto di quello di Riposo.
+
+### Il finale
+
+1. **La poltrona.** Nell'ufficio della direzione una poltrona dà le spalle alla porta. Gira lentamente, con musica tesa, e del capo non c'è traccia: c'è solo il gatto, seduto sulla tastiera. Approva licenziamenti da trent'anni. Battuta sul fondatore e il suo gatto, da tenere con le parole di Emanuele: "Lui di vita ne aveva mezza, il gatto altre 8..."
+2. **La notifica.** "Benvenuto, Collaboratore 0000." Lo 0002 è lì accanto, la legge e capisce tre cose insieme: lo 0001 non era il capo, era il gatto, e sopra c'era un altro posto. Il gatto resta 0001, e la poltrona è sua.
+3. **Il licenziamento.** Si licenziano le Risorse Umane, cioè lo 0002, e gli si chiede di valutare l'esperienza da una a cinque stelle.
+4. **La scelta**, da proprietario:
+   - **Spegnere l'app.** Silenzio, per la prima volta in tutto il gioco.
+   - **Lasciarla fare.** Parte l'assunzione successiva.
+   - **Cambiarle l'obiettivo.** Lo scrive il giocatore, e l'app lo prende alla lettera.
+
+Il titolo si chiude da sé: da 4471 a 0000.
+
+**Da risolvere in progettazione:** la terza scelta richiede un elenco di obiettivi o frasi libere interpretate senza servizi esterni, perché il gioco deve funzionare anche senza rete.
+
+## Quartieri
+
+Sempre più intatti, fino ai prati di Mezzavita. L'apocalisse resta: giustifica le strade vuote e tiene il gioco lontano dal confronto con i giochi di criminalità urbana. I quartieri vecchi restano visitabili e le loro attività rendono poco rispetto ai nuovi.
+
+| Varco | Prezzo, da tarare giocando |
+| --- | --- |
+| Primo, secondo | $5.000, $40.000. Già nel gioco |
+| Terzo, quarto | circa $300.000 e $2.000.000. Nel codice come valori provvisori |
+| Mezzavita | $10.000.000 |
+
+## Garage
+
+Le migliorie sono nel gioco dalla 0.8.0 e stanno in ADR-0001: arredo, cassaforte, ponte e saracinesca. Restano per dopo:
+
+- **Secondo posto auto.** Arriva con il ritorno del fuoristrada, non prima. Le auto sono due, la berlina e il fuoristrada: nessun doppione.
+- **Radio della polizia.** Dopo, senza data.
+- **Rifugio per la notte.** Vedi il ciclo giorno e notte.
+
+## Giorno e notte
+
+Deciso, da fare dopo i tester insieme a carcasse, fuoristrada e rampe. La scena notturna esiste ed è già misurata: manca il passaggio graduale. Si fa solo perché cambia il gioco, non per il colore del cielo.
+
+| | Giorno | Notte |
+| --- | --- | --- |
+| Lavori | Clienti onesti, consegne comuni. Più facili e pagati meno | Pompe Funebri, roba senza mittente. Più pericolosi e pagati meglio |
+| Farsi vedere | Come oggi | A fari spenti si è meno visibili, ma si vede meno |
+| Chi insegue | Come oggi | Fari sul tetto: lo si vede arrivare da lontano |
+| Fosforescenza | Solo un effetto | Si nota da lontano: l'autolavaggio di notte ha un prezzo |
+
+- **Ritmo.** Circa 20 minuti di giorno e 10 di notte. Nessuna scadenza sui soldi.
+- **Garage come rifugio.** Dormire fa passare la notte, oppure il giorno. È ciò che rende il garage fondamentale.
+
+**Vincoli:**
+
+1. Chi insegue si deve poter seminare sempre, anche di notte e con il rottame di serie. Si verifica con i piloti automatici.
+2. Chi non ha ancora il garage deve poter superare la prima notte: nessun lavoro notturno obbligatorio e nessun agguato inevitabile.
+3. Le luci non si aggiungono e non si tolgono: cambia solo l'intensità.
+
+## Auto
+
+- Il furto d'auto esiste solo nel lavoro su ordinazione. Si potrà estendere alle altre auto.
+- Il fuoristrada recuperato, senza hardtop (vedi sopra).
+- Tre pezzi nuovi, ognuno con il suo difetto e il suo quadrante:
+
+| Pezzo | Effetto | Prezzo da pagare |
+| --- | --- | --- |
+| Freni da tram | Frenata, con campanella | Consumano le gomme |
+| Protossido del dentista | Scatto | Sterzo nervoso. Bombola da "Ahi" ad "Ahahah" |
+| Reattore a scorie | Premio della seconda città | Contatore Geiger e scia verde |
+
+## Rimorchio e rivendita delle carcasse
+
+Deciso per il rilascio successivo ai tester, prima del terzo quartiere. È la prima strada verso i contanti del varco che non passi dalle consegne.
+
+1. **Aggancio** con un gancio da traino, versione base dell'arpione degli Sbrega: un tasto solo.
+2. **Rimorchio** fino alla Dottoressa Bielle. Si va piano, la carcassa sbanda e urta. Si può sganciare in qualsiasi momento, anche durante un inseguimento.
+3. **Rianimazione** su tre cose sole: motore, ruote, batteria. Con pezzi buoni o scadenti.
+4. **Vendita** con il cartello sull'auto. Dichiarare i difetti rende meno e alza le stelle; tacerli rende di più e le abbassa. Ogni tanto il cliente torna.
+
+Servono anche carcasse senza pezzi da smontare. Quelle già svuotate valgono meno: si sceglie tra i pezzi subito e l'auto intera dopo. Il margine è piccolo sulle carcasse comuni e buono su quelle rare e lontane. Le carcasse ricompaiono lentamente.
+
+### Il ritorno del fuoristrada
+
+Gancio da traino e arpione non si montano sulla berlina: solo sul fuoristrada del prologo.
+
+- **Dov'è.** Dove è esploso. La carcassa resta lì per tutta la partita e la sua posizione è già nel salvataggio.
+- **Quando.** Dopo l'acquisto del garage la Dottoressa Bielle fa notare che in fattura c'è "Veicolo $4.000": è stato addebitato, quindi è del 4471.
+- **Come.** Si ripara sul posto, come il primo rottame, con pezzi più grossi e cari. Al primo avviamento Mezzavita rileva un veicolo deceduto in movimento.
+- **Aspetto.** Hardtop tagliato, più rustico, nessun segno di Mezzavita: si deve capire a colpo d'occhio che non è più un mezzo aziendale.
+- **Mestiere.** La berlina è veloce, per rubare e scappare. Il fuoristrada è lento e robusto, per rimorchiare, arpionare e sopportare le botte. Si cambia nel garage, e la scelta fa parte della missione.
+
+**Vincolo:** il traino si prova da solo, prima di costruirci il resto. Se guidare con il peso dietro annoia, si abbandona.
+
+## Rampe con uno scopo
+
+Decise per lo stesso rilascio delle carcasse. Oggi le rampe non danno alcun vantaggio.
+
+- **Scorciatoie di fuga.** Scavalcano un muro o una barriera e portano in un'altra strada; chi insegue deve fare il giro.
+- **Luoghi che si raggiungono solo saltando,** con la carcassa rara o il pezzo buono.
+- **Tentazione con il pacco fragile:** strada più corta, ma l'atterraggio è una botta.
+
+Due o tre scorciatoie per quartiere, provate con i piloti automatici perché le fughe non diventino più facili. Niente punti per le acrobazie.
+
+## Un modo di giocare per quartiere
+
+Ogni quartiere aggiunge un modo di guidare e di guadagnare, non solo prezzi più alti. I primi due sono nel gioco e stanno in ADR-0001.
+
+| Quartiere | Che cosa aggiunge |
+| --- | --- |
+| Terzo, fratelli Sbrega | Arpione, sabotaggio e rapina |
+| Quarto | Il patto con il Cavalier Riposo e il bivio, più lavori combinati: per esempio il corteo funebre con qualcuno che vuole rubare la bara |
+| Quinto, il ricco | I carri funebri di Riposo alle calcagna, fino all'acquisto della sede |
+
+### L'arpione
+
+Deciso per il terzo quartiere. Tira via i pacchi dal tetto degli altri fuoristrada.
+
+- **Un tasto solo.** Ci si affianca o ci si mette dietro e il gancio prende da sé. Niente mira e niente cavo da gestire: nel gioco precedente tirare e mollare il cavo è stato bocciato.
+- **Si strappa guidando.** Una frenata o una sterzata e il pacco vola giù.
+- **Poi si sceglie:** raccoglierlo e scappare, o lasciarlo bucare la strada. Il secondo caso è il **sabotaggio**: si fa ad altri corrieri quello che nel prologo è stato fatto al 4471. Il telefono non commenta.
+- **È un pezzo dell'auto.** Si compra dagli Sbrega: argano, cavo e uncino sono quelli già visti sulla loro auto nel prologo. Si monta solo sul fuoristrada e si vede. Assorbe la vecchia idea della piccola gru.
+
+**La rapina.** Colpo ai corrieri di Mezzavita che portano denaro: una grossa somma in contanti, due auto di scorta alle calcagna, soldi al sicuro solo in garage. Il bottino pesa e rallenta, quindi chi prende di più rischia di più. Anche le scorte si devono poter seminare.
+
+**Modello da procurare.** Un furgone portavalori con licenza libera (CC0 o CC BY), non riconducibile a un mezzo reale e registrato in `ASSETS.md`. Da cercare all'inizio di quel rilascio.
+
+**Vincolo:** prima di costruirci missioni, l'arpione si prova da solo su un corriere qualsiasi. Se non diverte al primo strappo, si abbandona.
+
+## Attività
+
+Oltre all'autolavaggio: parcheggio e quota delle Pompe Funebri. Tutte seguono le stesse regole: incasso fino a un tetto, nessuna scadenza, si ritira in contanti. **Pony Pizzo** ("il pizzo a domicilio") ritira al posto del giocatore e trattiene una percentuale. Marchi e nomi reali sono esclusi.
+
+## Ordine dei lavori
+
+1. Giudizio di Emanuele sulla 0.8.0, poi i tester.
+2. Carcasse, ritorno del fuoristrada con il secondo posto auto, rampe, ciclo giorno e notte. Prima, la prova isolata del traino.
+3. Radio della polizia.
+4. Terzo quartiere: prova isolata dell'arpione, poi sabotaggio e rapina.
+5. Attività.
+6. Capitoli successivi e finale.
+
+Senza data: clan rivali, parte a piedi, figure umane, manifesti nelle strade.
+
+## Conseguenze
+
+- Ogni nuova fonte di denaro va provata con i piloti automatici, anche quello maldestro, prima di arrivare ai giocatori.
+- I prezzi crescono di circa otto volte per capitolo: le cifre devono restare leggibili sul telefono.
+- Più auto e più quartieri aumentano il salvataggio. Il formato cambia versione solo se quello vecchio perde senso.

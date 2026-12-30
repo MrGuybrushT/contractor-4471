@@ -1,0 +1,148 @@
+# ADR-0001: il gioco
+
+29 dicembre 2026 · **Stato: accettato** · Aggiornato con la versione 0.7.0
+
+Il gioco si chiama **Contractor 4471**; fino alla 0.5 era "Vendesi Causa Decesso". Il titolo è la matricola del protagonista. Disponibilità del nome, marchi e domini non sono stati verificati.
+
+Questo documento descrive il gioco com'è. La direzione futura e la parte di storia non ancora raccontata sono in [ADR-0005](0005-direzione.md).
+
+## Contesto
+
+La versione 0.1.0 è stata bocciata dai tester: grafica piatta, percorsi lunghi, guida noiosa, gioco ripetitivo, combattimenti poco divertenti. Si è ripartiti da zero, senza riusare regole o codice. La versione precedente resta raggiungibile dal tag `v0.1.0`.
+
+## Il gioco in breve
+
+Il giocatore è il Collaboratore 4471 di Mezzavita, un'app di consegne che è anche una banca. Perde un carico di scorie, viene licenziato e si ritrova con un debito che non può pagare. Rimette in moto un rottame, lo migliora, mette insieme i contanti per corrompere una guardia e cambia quartiere.
+
+Il tono è commedia nera. Il protagonista è muto e senza nome.
+
+## Regole generali
+
+| Tema | Decisione |
+| --- | --- |
+| Mondo | Quartieri post-apocalittici piccoli e fitti. Il primo è fatto a mano e uguale per tutti, gli altri nascono da un seme e sono un po' più intatti |
+| Giocatori | Uno |
+| Guida e visuale | Arcade, con traversi al freno a mano. Prima o terza persona, a scelta |
+| Negozi | Si compra senza scendere dall'auto: sportello su strada, oppure garage in cui si entra |
+| Telefono | Quello aziendale, mai disattivato: mappa, lavori, banca, stato dell'auto, messaggi. In un angolo dello schermo e, identico, sul cruscotto |
+| Orientamento | Mappa sul telefono, che ruota con l'auto; mappa intera con i nomi delle vie nel menu. Chi insegue compare solo se è in vista |
+| Combattimenti | Nessuno. Gli unici strumenti sono paraurti e strada |
+| Scadenze | Nessuna sui soldi: né interessi né prelievi né conti alla rovescia. Solo le singole consegne hanno un tempo |
+| Istruzioni | Una riga alla volta, su quello che si sta facendo. Spariscono quando non servono e si possono spegnere |
+
+## Primo capitolo
+
+1. **La consegna.** Si parte sul fuoristrada aziendale con una cassa di scorie sul tetto e un indirizzo sul telefono. Un'auto si incolla dietro, aggancia la cassa con un arpione, sorpassa e sparisce: riesce sempre, comunque si guidi, anche da fermi (`tools/prova-prologo.ts`). Sulla portiera si legge 0903 e nessuno lo commenta. La cassa apre un buco che resta nella strada per tutta la partita.
+2. **Il licenziamento.** Mezzavita sbaglia matricola e poi si corregge. Attilio telefona subito: ha un'auto da indicare e due pezzi da vendere.
+3. **Il rottame.** Servono batteria e carburatore. Attilio li ha entrambi, da pagare o da rubare; Ines vende il carburatore. All'inizio i soldi bastano per un pezzo solo.
+4. **Il botto.** Quando il rottame parte e si allontana, Mezzavita fa esplodere il fuoristrada e manda la fattura: $500.000.
+5. **La gavetta.** Consegne, furti, pezzi, garage, autolavaggio.
+6. **Il varco.** La guardia vuole $5.000 in contanti. Pagata una volta, il cancello resta aperto nei due sensi.
+
+## Economia
+
+I numeri stanno in `src/sim/trade.ts` e `src/sim/parts.ts`.
+
+| Tema | Regola |
+| --- | --- |
+| Debito | $500.000: veicolo 4.000, buco 96.000, scorie 150.000, danno d'immagine 249.999, messaggio 1. È fatto per non essere estinto con il lavoro. Non blocca nulla |
+| Contanti | Non lasciano traccia. Dal secondo inseguimento col rottame, chi viene preso ne perde un terzo, un sesto con le grate |
+| Conto | Unico in tutti i quartieri e al sicuro. Mezzavita trattiene il 10% su paghe accreditate e versamenti |
+| Onesto o no | Garage e attività si pagano solo dal conto. Guardia, ricettatori e officina solo in contanti |
+| Consegna | Paga media circa $115 nel primo quartiere, tempo dal ritiro circa 50 secondi. In ritardo vale la metà; ogni urto toglie il 10%, fino a metà |
+| Vendere il pacco | Ines lo paga 1,8 volte una consegna normale, qualunque sia il sovrapprezzo del lavoro. Conta come consegna disonesta |
+| Garage | $500 dal conto. I contanti lasciati lì non li ruba nessuno, entro un limite, e dormendo si segna un momento a cui tornare. Il salvataggio automatico resta attivo ovunque |
+| Limite in garage | Metà del prezzo del varco del quartiere; una volta e mezza con la cassaforte. Primo quartiere $2.500 e $7.500, secondo $20.000 e $60.000. Riguarda solo ciò che si lascia lì, mai i contanti addosso né il conto |
+| Autolavaggio | $800 dal conto. Incassa $100 al minuto fino a $800, poi aspetta. Si ritira passandoci. Chi lo attraversa esce fosforescente per un minuto: è solo un effetto, chi insegue non ne tiene conto |
+| Varchi | $5.000 dal primo quartiere, $40.000 dal secondo. Gli altri sono in ADR-0005 |
+| Secondo quartiere | Paghe, refurtiva e attività valgono 6 volte quelle del primo. I pezzi costano uguale |
+
+Ogni quartiere conserva stelle, garage con migliorie e scaffale, attività, ricettatore e buchi. Seguono il giocatore auto, contanti, conto e debito.
+
+### Migliorie del garage
+
+Si pagano dal conto, una alla volta, senza scendere dall'auto, e si vedono tutte. Nei quartieri successivi i prezzi seguono il costo della vita e si riparte da un arredo migliore. Le regole stanno in `src/sim/den.ts`.
+
+| Miglioria | Prezzo | A che cosa serve | Che cosa si vede |
+| --- | --- | --- | --- |
+| Arredo, tre passi | $300, $800, $1.500 | A niente | Dal materasso per terra al divano, alle luci, al neon "4471" |
+| Cassaforte | $900 | Triplica i contanti che il garage può tenere | Dal barattolo del caffè alla bara con lo sportello blindato, portata dal Cavaliere. Nessuno chiede che cosa contenesse |
+| Ponte | $1.200 | Si montano e smontano i pezzi in casa. Quelli tolti restano sullo scaffale di quel garage | Ponte, attrezzi alla parete, pezzi sullo scaffale |
+| Saracinesca blindata | $1.800 | In fuga si chiude da sola alle spalle e chi insegue resta fuori a bussare | Da lamiera storta a porta blindata |
+
+- **La saracinesca non vince da sola.** Comincia a scendere solo se chi insegue è ad almeno 10 metri e impiega poco più di un secondo. Se arriva prima si blocca aperta, e il garage diventa una trappola. Fuori dal garage gli inseguitori non cambiano.
+- **La cassaforte non blocca nessuno.** Un test verifica, per ogni quartiere, che con la cassaforte ci stiano almeno il prezzo del varco e quello di qualunque acquisto in contanti. Un salvataggio con più contanti del limite non perde niente: non ne entrano altri.
+
+**Misure.** Con `tools/prova-fuga.ts` le fughe vinte sono 18 e 15 su 60 nelle due prove di riferimento, contro 17 e 16 della 0.7.0: la differenza viene da una rampa spostata in piazza, non dal garage. Con `tools/prova-porta.ts` la porta si chiude nella maggior parte degli ingressi con più di 14 metri di vantaggio e quasi mai sotto i 10.
+
+**Durata misurata con piloti automatici.** Primo varco (`tools/prova-partita.ts`): 58-111 minuti di gioco e 43-67 consegne, sei partite su sei concluse. Secondo varco (`tools/prova-secondo.ts`): 27-42 minuti e 35-45 lavori, con strategie oneste, disoneste e miste, sei su sei. Onesto e disonesto si equivalgono. Non sono misure su persone, che di solito impiegano di più.
+
+## Reputazione
+
+Stelle da corriere, sempre visibili sul telefono, disegnate a mezze stelle. In ogni quartiere si comincia da due e mezza.
+
+- **È simmetrica.** Una consegna vale mezza stella e un contratto una intera: in su se è onesto, in giù se non lo è. Ogni lavoro concluso si vede, da qualunque punto si parta.
+- **Apre porte, non dà multe.** Non cambia le paghe dei lavori comuni.
+
+| Stelle | Che cosa si apre |
+| --- | --- |
+| Da 4 in su | Clienti fidati: pagano il doppio, solo sul conto |
+| In mezzo | Clienti comuni |
+| Da 1 in giù | Lavori senza mittente al doppio, solo in contanti; dal secondo quartiere le Pompe Funebri Rapide. Il ricettatore vende con lo sconto e la refurtiva vale il 30% in più |
+
+- Una consegna di Mezzavita c'è sempre, per chiunque.
+- Rubare a un ricettatore non muove le stelle. Nemmeno andare male: un pacco esploso o perso costa la paga, non la reputazione.
+- Chi alterna onesto e disonesto resta nel mezzo e non apre nessuna delle due porte. È l'unico freno previsto, e lo controlla una prova automatica.
+
+## Lavori
+
+Il telefono ne propone tre, mai due dello stesso tipo: uno tranquillo di Mezzavita, uno storto o speciale, uno che dipende dalle stelle. Il lavoro speciale appena fatto non torna subito, nemmeno quello che dipende dalle stelle. Una riga sotto le offerte dice che cosa si apre salendo e scendendo.
+
+Ogni lavoro chiede di guidare in modo diverso, si fa senza scendere dall'auto e mostra al massimo una barra.
+
+| Lavoro | Dove | Come si gioca |
+| --- | --- | --- |
+| Pacco fragile | Primo quartiere, dopo tre consegne | Nitroglicerina o torta della nonna. La paga, circa doppia, cala con botte, frenate e curve secche. La nitroglicerina può finire male |
+| Destinatario che cambia | Come sopra, senza preavviso | A metà strada un altro indirizzo offre il doppio. È la scelta tra onesto e disonesto |
+| Pacco conteso | Dopo la prima fuga riuscita | Il ricettatore lo vuole e attacca per primo. Insegue con meno impegno di quando si ruba a lui |
+| Recupero crediti | Secondo quartiere, subito | Tre tamponamenti al debitore, che ha lo stesso debito del giocatore. Poi si sceglie: riscuotere per Mezzavita, tenere la mancia (una stella in meno) o lasciarlo andare (una in più). Mezzavita non recensisce: riscuotere non muove le stelle |
+| Pompe Funebri Rapide | Secondo quartiere, da una stella in giù | Spingere un'auto contro la città senza che sembri voluto. Le cariche violente riducono il compenso |
+| Trasporto del caro estinto | Secondo quartiere, dopo tre contratti | Bara sul tetto e due auto di parenti dietro. Sotto i 45 km/h e senza inchiodare. Con il V8 da carro funebre il 30% in più |
+| Auto su ordinazione | Secondo quartiere, dopo tre contratti | Rubare un fuoristrada di Mezzavita e portarlo intero al ricettatore. L'antifurto lo spegne se resta a lungo sotto i 30 km/h. In alternativa si vende a pezzi da Bielle o si tiene in garage |
+
+Chi insegue deve potersi seminare anche con il rottame di serie. Il pacco conteso e la caccia a chi ha in tasca i soldi del varco sono gli unici casi in cui il ricettatore attacca per primo.
+
+## L'auto
+
+Il rottame parte lento e cresce. Ogni pezzo montato si vede sulla carrozzeria e quelli grossi portano il proprio quadrante nell'abitacolo.
+
+| Pezzo | Effetto |
+| --- | --- |
+| Motore, gomme, ammortizzatori | Quattro gradi. Il massimo di gomme e ammortizzatori arriva dal secondo quartiere |
+| V6 da ambulanza | Spinta. Si scalda e va lasciato riposare. L'elettrocardiografo accelera quando chi insegue è vicino |
+| V8 da carro funebre | Velocità massima, peso. Contagiri con zona rossa "eterno riposo" |
+| Turbo da macchina per espresso | Allungo in ritardo. Manometro da bar |
+| Rollbar, grate, paraurti davanti e dietro | Rigidità, meno contanti persi, meno danni subiti e più danni fatti |
+
+I motori e il turbo si montano solo dalla Dottoressa Bielle, ex veterinaria. Tutte le combinazioni devono restare guidabili: lo controlla un test.
+
+## Ricettatori
+
+Uno per quartiere, sempre una persona diversa, con merce e auto migliori del precedente. Attilio, matricola 4470, poi Wanda, 2137, poi i fratelli Sbrega. Il numero si legge sulla portiera e nel gioco nessuno lo commenta.
+
+Dopo ogni furto riuscito la loro auto migliora, in modo visibile e fino a un tetto. I due pezzi del rottame non contano, perché si affrontano col fuoristrada. Per l'autoradio serve un'auto già preparata, e il gioco lo dice prima. Chi arriva ad avere in tasca i soldi per la guardia viene cercato una volta.
+
+## Domande del prototipo
+
+1. Guidare è divertente anche senza un obiettivo? **Sì** (Emanuele, 29 dicembre 2026).
+2. Dopo la fuga viene voglia di rifarla? **Sì** (Emanuele, 29 dicembre 2026).
+3. Rimettere in moto il rottame dà soddisfazione? Aperta.
+
+## Conseguenze
+
+- Il debito non è più un obiettivo ma il movente. L'obiettivo leggibile è la cifra della guardia.
+- Senza scadenze la pressione viene da chi insegue e dalle stelle. Se risultano deboli serve un'altra leva, non un conto alla rovescia.
+- Un lavoro che alla prova non diverte si toglie. Non gli si aggiungono regole.
+- I salvataggi della 0.6 si caricano: la reputazione conserva il valore che aveva.
+- Il cambio di quartiere ricarica la pagina, perché la scena si costruisce una volta sola. Il caricamento si vede.
+- I salvataggi della 0.5 non si convertono: vengono riconosciuti, messi da parte e si ricomincia da capo.
