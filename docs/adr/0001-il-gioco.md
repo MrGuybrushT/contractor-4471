@@ -1,14 +1,14 @@
 # ADR-0001: il gioco
 
-29 dicembre 2026 · **Stato: accettato** · Aggiornato con la versione 0.7.0
+29 dicembre 2026 · **Stato: accettato** · Aggiornato con la versione 0.9.0
 
-Il gioco si chiama **Contractor 4471**; fino alla 0.5 era "Vendesi Causa Decesso". Il titolo è la matricola del protagonista. Disponibilità del nome, marchi e domini non sono stati verificati.
+Il gioco si chiama **Contractor 4471**. Il titolo è la matricola del protagonista. Disponibilità del nome, marchi e domini non sono stati verificati.
 
 Questo documento descrive il gioco com'è. La direzione futura e la parte di storia non ancora raccontata sono in [ADR-0005](0005-direzione.md).
 
 ## Contesto
 
-La versione 0.1.0 è stata bocciata dai tester: grafica piatta, percorsi lunghi, guida noiosa, gioco ripetitivo, combattimenti poco divertenti. Si è ripartiti da zero, senza riusare regole o codice. La versione precedente resta raggiungibile dal tag `v0.1.0`.
+Il gioco parte da quattro vincoli, nati dalle prove di un primo esperimento oggi abbandonato: grafica realistica, percorsi brevi, guida divertente anche senza obiettivo, niente combattimenti.
 
 ## Il gioco in breve
 
@@ -54,10 +54,28 @@ I numeri stanno in `src/sim/trade.ts` e `src/sim/parts.ts`.
 | Garage | $500 dal conto. I contanti lasciati lì non li ruba nessuno, entro un limite, e dormendo si segna un momento a cui tornare. Il salvataggio automatico resta attivo ovunque |
 | Limite in garage | Metà del prezzo del varco del quartiere; una volta e mezza con la cassaforte. Primo quartiere $2.500 e $7.500, secondo $20.000 e $60.000. Riguarda solo ciò che si lascia lì, mai i contanti addosso né il conto |
 | Autolavaggio | $800 dal conto. Incassa $100 al minuto fino a $800, poi aspetta. Si ritira passandoci. Chi lo attraversa esce fosforescente per un minuto: è solo un effetto, chi insegue non ne tiene conto |
+| Attività | Una diversa per quartiere, sempre in piazza. Lavorano mentre si gioca, anche dove non si è. Dettagli sotto |
 | Varchi | $5.000 dal primo quartiere, $40.000 dal secondo. Gli altri sono in ADR-0005 |
 | Secondo quartiere | Paghe, refurtiva e attività valgono 6 volte quelle del primo. I pezzi costano uguale |
 
 Ogni quartiere conserva stelle, garage con migliorie e scaffale, attività, ricettatore e buchi. Seguono il giocatore auto, contanti, conto e debito.
+
+### Attività
+
+Le regole stanno in `src/sim/business.ts`. Prezzo, incasso e tetto seguono il costo della vita; la cassa si riempie in otto minuti di gioco, poi aspetta senza scadenze.
+
+| Quartiere | Attività | Prezzo | Al minuto | Cassa piena | Effetto proprio |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Autolavaggio radioattivo | $800 | $100 | $800 | L'auto brilla per un minuto |
+| 2 | Pony Pizzo | $4.800 | $600 | $4.800 | Svuota le casse degli altri quartieri |
+| 3 | Ricambi «recuperati» | $36.000 | $4.500 | $36.000 | Ogni dieci minuti mette da parte un pezzo |
+| 4 | Autonoleggio | Da definire | | | Solo il cartello, vedi ADR-0005 |
+| 5 | Nessuna | | | | Lì si compra Mezzavita |
+
+- **Pony Pizzo** passa quando una cassa è piena, trattiene il 20% e versa il resto sul conto. Non tocca la cassa del quartiere in cui si trova il giocatore, e non passa durante una fuga. Chi ritira di persona prende tutto, in contanti: è ciò che serve alla guardia.
+- **Limite noto.** Chi possiede tutto e resta fermo in un altro quartiere accumula circa $3.600 al minuto sul conto. È accettato: il tempo passa solo a gioco aperto e il denaro va comunque prelevato. Da rivedere con i prezzi del quarto quartiere.
+- **Il pezzo da parte** è al massimo della qualità, sceglie ciò che manca e si monta gratis. Vale in alternativa $13.500 in contanti; a chi ha già tutto tocca una rarità da rivendere. Ne aspetta uno alla volta e bisogna andare a prenderlo.
+- **Partite precedenti alla 0.9.0.** Gli autolavaggi del secondo e del terzo quartiere diventano l'attività nuova, con la cassa intatta. Dal quarto in poi si rimborsano prezzo e incasso sul conto.
 
 ### Migliorie del garage
 

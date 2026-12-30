@@ -176,7 +176,7 @@ Ogni quartiere aggiunge un modo di guidare e di guadagnare, non solo prezzi più
 
 Deciso per il terzo quartiere. Tira via i pacchi dal tetto degli altri fuoristrada.
 
-- **Un tasto solo.** Ci si affianca o ci si mette dietro e il gancio prende da sé. Niente mira e niente cavo da gestire: nel gioco precedente tirare e mollare il cavo è stato bocciato.
+- **Un tasto solo.** Ci si affianca o ci si mette dietro e il gancio prende da sé. Niente mira e niente cavo da gestire: tirare e mollare il cavo è già stato provato e bocciato.
 - **Si strappa guidando.** Una frenata o una sterzata e il pacco vola giù.
 - **Poi si sceglie:** raccoglierlo e scappare, o lasciarlo bucare la strada. Il secondo caso è il **sabotaggio**: si fa ad altri corrieri quello che nel prologo è stato fatto al 4471. Il telefono non commenta.
 - **È un pezzo dell'auto.** Si compra dagli Sbrega: argano, cavo e uncino sono quelli già visti sulla loro auto nel prologo. Si monta solo sul fuoristrada e si vede. Assorbe la vecchia idea della piccola gru.
@@ -189,15 +189,19 @@ Deciso per il terzo quartiere. Tira via i pacchi dal tetto degli altri fuoristra
 
 ## Attività
 
-Oltre all'autolavaggio: parcheggio e quota delle Pompe Funebri. Tutte seguono le stesse regole: incasso fino a un tetto, nessuna scadenza, si ritira in contanti. **Pony Pizzo** ("il pizzo a domicilio") ritira al posto del giocatore e trattiene una percentuale. Marchi e nomi reali sono esclusi.
+Dalla 0.9.0 ce n'è una diversa per quartiere: autolavaggio, Pony Pizzo e ricambi «recuperati» sono nel gioco e stanno in ADR-0001. Marchi e nomi reali sono esclusi.
+
+**Quarto quartiere: noleggio con estorsione.** Rende più di tutte. Il cliente riporta l'auto e scopre un graffio che c'era già. Ogni tanto uno non la riporta e va recuperata di persona: è un lavoro facoltativo, senza scadenza, e chi lo ignora perde solo quell'incasso.
+
+**Quinto quartiere: nessuna attività.** Lì si compra Mezzavita.
 
 ## Ordine dei lavori
 
-1. Giudizio di Emanuele sulla 0.8.0, poi i tester.
+1. Giudizio di Emanuele sulla 0.9.0, poi i tester.
 2. Carcasse, ritorno del fuoristrada con il secondo posto auto, rampe, ciclo giorno e notte. Prima, la prova isolata del traino.
 3. Radio della polizia.
 4. Terzo quartiere: prova isolata dell'arpione, poi sabotaggio e rapina.
-5. Attività.
+5. Quarto quartiere, con il noleggio.
 6. Capitoli successivi e finale.
 
 Senza data: clan rivali, parte a piedi, figure umane, manifesti nelle strade.

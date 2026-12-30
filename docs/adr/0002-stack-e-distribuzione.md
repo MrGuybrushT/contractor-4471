@@ -4,23 +4,21 @@
 
 ## Contesto
 
-Emanuele ha chiesto di rifare tutto, lasciando aperta la possibilità di tenere stack e Dockerfile. Vincoli confermati: gioco nel browser, un container Docker sul portatile, repository pubblico, giocatore singolo.
-
-La versione precedente aveva un server Node autoritativo, pensato per più giocatori che non sono mai arrivati.
+Vincoli confermati da Emanuele: gioco nel browser, un container Docker sul portatile, repository pubblico, giocatore singolo.
 
 ## Decisione
 
-| Componente | Scelta | Rispetto a prima |
-| --- | --- | --- |
-| Linguaggio e build | TypeScript, Vite, Vitest | Invariato |
-| Grafica | three.js, dettagli in ADR-0004 | Invariato |
-| Simulazione | Nel browser, in un modulo che non importa three.js né il DOM | Era sul server |
-| Fisica della guida | Modello arcade proprio, a passo fisso (120 Hz). Anche gli urti sono propri: rettangoli e cerchi visti dall'alto, più la quota del suolo | Da rifare |
-| Server | Caddy, che distribuisce file statici | Sostituisce Node |
-| Container | Dockerfile a due stadi: build con Node, immagine finale con Caddy | Cambia lo stadio finale |
-| Comandi | Makefile con obiettivi in inglese | Invariato |
-| Salvataggi | Nel browser, con versione del formato ed esportazione su file | Nuovo |
-| GitHub Actions | Nessuna. I controlli si lanciano con `make check` | Rimosse |
+| Componente | Scelta |
+| --- | --- |
+| Linguaggio e build | TypeScript, Vite, Vitest |
+| Grafica | three.js, dettagli in ADR-0004 |
+| Simulazione | Nel browser, in un modulo che non importa three.js né il DOM |
+| Fisica della guida | Modello arcade proprio, a passo fisso (120 Hz). Anche gli urti sono propri: rettangoli e cerchi visti dall'alto, più la quota del suolo |
+| Server | Caddy, che distribuisce file statici |
+| Container | Dockerfile a due stadi: build con Node, immagine finale con Caddy |
+| Comandi | Makefile con obiettivi in inglese |
+| Salvataggi | Nel browser, con versione del formato ed esportazione su file |
+| GitHub Actions | Nessuna. I controlli si lanciano con `make check` |
 
 ## Motivi
 

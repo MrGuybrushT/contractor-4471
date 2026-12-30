@@ -85,7 +85,11 @@ describe('quartieri', () => {
   it('contanti, conto, debito e auto seguono; stelle, garage e buco restano, e al ritorno ci sono ancora', () => {
     const w = rich(); w.job.open = w.job.home = w.job.wash = true; w.job.stash = 80; w.job.debt = 1200; w.job.grades.gomme = 2; const z = createWorld(seedOf(1)); restore(z, travel(w, 1));
     expect([z.job.cash, z.job.debt, z.job.grades.gomme]).toEqual([6000, 1200, 2]); expect([z.job.account, stars(z.job.rep), z.job.hole, z.job.open, z.job.home, z.job.wash]).toEqual([700, 2.5, null, false, false, false]); expect(toll(z.job)).toBe(40000); wait(z, 0.1); expect(z.job.offers[0]!.pay).toBeGreaterThan(200); expect(z.car).toBe(z.heap);
-    z.job.cash = 50; z.job.account = 20; const y = createWorld(7); restore(y, travel(z, 0)); expect([y.job.cash, y.job.account, stars(y.job.rep), y.job.open, y.job.hole]).toEqual([50, 20, 4.5, true, { x: 62, z: 0 }]); expect([y.job.home, y.job.stash, y.job.till]).toEqual([true, 80, washFull(y.job)]);
+    z.job.cash = 50; z.job.account = 20; const y = createWorld(7); restore(y, travel(z, 0)); expect([y.job.cash, y.job.account, stars(y.job.rep), y.job.open, y.job.hole]).toEqual([50, 20, 4.5, true, { x: 62, z: 0 }]); expect([y.job.home, y.job.stash, y.job.till]).toEqual([true, 80, expect.closeTo(100 / 600, 2)]);
+  });
+  it('indietro si torna dal varco ovest, gratis, e il telefono lo dice', () => {
+    const z = createWorld(seedOf(1)); restore(z, travel(rich(), 1)); wait(z, 90); expect(z.job.mail.some((m) => /Borgo Sollecito: varco ovest, la V/.test(m.text))).toBe(true);
+    put(z, { x: z.city.entry!.x - 25, z: z.city.entry!.z }); expect(crossing(z)).toBe(0); expect(createWorld(7).city.entry).toBeNull();
   });
   it('un ricettatore diverso per quartiere, con matricole sempre più basse', () => { const w = createWorld(7); expect(new Set(FENCES.map((f) => f.name)).size).toBe(FENCES.length); const n = FENCES.map((f) => Number(f.badge)); expect(n).toEqual([...n].sort((a, b) => b - a)); w.job.city = 1; expect(boss(w.job).name).toBe('Wanda'); });
   it('ogni combinazione di pezzi resta guidabile: accelera, frena e derapa', () => {

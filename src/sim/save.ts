@@ -2,11 +2,12 @@ import type { Car } from './car';
 import { CITIES, seedOf } from './city';
 import { setGate } from './exit';
 import { refit } from './job';
+import { business } from './business';
 import { DECOR } from './den';
 import { EXTRA_LIST, GEAR_LIST, TOP_GRADE } from './parts';
 import { KINDS, stow } from './missions';
 import { createRaid } from './raid';
-import { setHome } from './trade';
+import { setHome, washFull, washPrice } from './trade';
 import type { Job } from './job';
 import { createWorld, type World } from './world';
 
@@ -14,7 +15,7 @@ import { createWorld, type World } from './world';
 export const FORMAT = 2;
 type Place = [x: number, z: number, yaw: number];
 /** Parte del lavoro che sopravvive alla chiusura. Il resto (fuga, avviamento, servizio al banco) non si salva a metà. */
-const KEPT = ['cash', 'have', 'mounted', 'runs', 'escapes', 'caught', 'best', 'mail', 'post', 'bumps', 'account', 'debt', 'rep', 'offers', 'contract', 'round', 'done', 'city', 'boom', 'grades', 'extras', 'dents', 'heists', 'stripped', 'told', 'open', 'prologue', 'driven', 'hole', 'home', 'stash', 'wash', 'till', 'ride', 'deals', 'latest', 'den', 'shelf'] as const satisfies readonly (keyof Job)[];
+const KEPT = ['cash', 'have', 'mounted', 'runs', 'escapes', 'caught', 'best', 'mail', 'post', 'bumps', 'account', 'debt', 'rep', 'offers', 'contract', 'round', 'done', 'city', 'boom', 'grades', 'extras', 'dents', 'heists', 'stripped', 'told', 'open', 'prologue', 'driven', 'hole', 'home', 'stash', 'wash', 'till', 'spare', 'finds', 'books', 'ride', 'deals', 'latest', 'den', 'shelf'] as const satisfies readonly (keyof Job)[];
 /** Un quartiere con tutto quello che ci si è lasciato. */
 export interface Local {
   gioco: 'contractor-4471'; format: number; seed: number; time: number; driving: 'hero' | 'heap';
@@ -47,7 +48,7 @@ export function save(w: World): Save {
 
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v), same = (a: unknown, b: unknown): boolean => (Array.isArray(b) ? Array.isArray(a) : b !== null && typeof b === 'object' ? a !== null && typeof a === 'object' && !Array.isArray(a) && Object.entries(b).every(([k, v]) => same((a as Record<string, unknown>)[k], v)) : typeof a === typeof b && (typeof a !== 'number' || num(a)));
 /** Controlla un salvataggio letto da fuori. Restituisce il motivo in chiaro se non è utilizzabile. */
-export function parse(text: string): Save | string {
+export function parse(text: string, alone = true): Save | string {
   let raw: unknown; try { raw = JSON.parse(text); } catch { return 'Il file non è leggibile.'; }
   const s = raw as Record<string, unknown>;
   if (!s || typeof s !== 'object' || (s.gioco !== 'contractor-4471' && s.gioco !== 'vendesi-causa-decesso') || !num(s.format)) return 'Non è un salvataggio di questo gioco.';
@@ -56,19 +57,22 @@ export function parse(text: string): Save | string {
   if (!num(s.seed) || !(CITIES as readonly number[]).includes(s.seed) || !num(s.time)) return 'Il salvataggio è rovinato.';
   const model = original(s.seed), blank = { ...save(model) } as unknown as Record<string, unknown>, job = s.job as Record<string, unknown> | undefined;
   // i campi aggiunti dopo prendono il valore di una partita nuova; quelli presenti devono avere il tipo giusto
-  s.job = { ...(blank.job as object), ...job }; const places = [s.hero, s.heap].every((p) => Array.isArray(p) && p.length === 3 && p.every(num));
+  const old = !!job && job.books === undefined; s.job = { ...(blank.job as object), ...job }; const places = [s.hero, s.heap].every((p) => Array.isArray(p) && p.length === 3 && p.every(num));
   const mail = (l: unknown) => Array.isArray(l) && l.every((m) => m && typeof m.from === 'string' && typeof m.text === 'string' && num(m.at)), rows = (l: unknown, n: number, count: number) => Array.isArray(l) && l.every((r) => Array.isArray(r) && r.length === n && r.flat().every(num) && r[0] >= 0 && r[0] < count);
   const n = model.job.stops.length, order = (o: unknown): boolean => { const q = o as Record<string, unknown> | null; return !!q && [q.from, q.to].every((i) => num(i) && Number.isInteger(i) && i >= 0 && i < n) && num(q.pay) && num(q.limit) && typeof q.cargo === 'string' && typeof q.house === 'boolean' && (q.kind === undefined || (KINDS as readonly unknown[]).includes(q.kind)); };
   const bidder = (b: unknown): boolean => { const q = b as Record<string, unknown> | null; return !!q && num(q.pay) && num(q.to) && Number.isInteger(q.to) && (q.to as number) >= 0 && (q.to as number) < n; };
   const q = s.job as Save['job']; if (num(q.rep)) q.rep = Math.max(0, Math.min(100, q.rep)); const within = (v: unknown, hi: number) => num(v) && v >= 0 && v <= hi;
-  if (!same(q, blank.job) || !GEAR_LIST.every((g) => within(q.grades[g], TOP_GRADE) && Number.isInteger(q.grades[g])) || !EXTRA_LIST.every((e) => typeof q.extras[e] === 'boolean') || !GEAR_LIST.every((g) => q.shelf[g].every((n) => within(n, TOP_GRADE) && Number.isInteger(n))) || !q.shelf.extras.every((e) => EXTRA_LIST.includes(e)) || !(within(q.den.arredo, DECOR.length) && Number.isInteger(q.den.arredo)) || !within(q.dents, 100) || !['no', 'casa', 'fuori'].includes(q.ride) || !within(q.stash, 1e12) || !within(q.till, 1e9) || !within(q.cash, 1e12) || !within(q.account, 1e12) || !within(q.city, 1e4) || !q.stripped.every((i) => within(i, 99)) || !q.told.every((t) => typeof t === 'string')) return 'Il salvataggio è rovinato.';
+  if (!same(q, blank.job) || !GEAR_LIST.every((g) => within(q.grades[g], TOP_GRADE) && Number.isInteger(q.grades[g])) || !EXTRA_LIST.every((e) => typeof q.extras[e] === 'boolean') || !GEAR_LIST.every((g) => q.shelf[g].every((n) => within(n, TOP_GRADE) && Number.isInteger(n))) || !q.shelf.extras.every((e) => EXTRA_LIST.includes(e)) || !(within(q.den.arredo, DECOR.length) && Number.isInteger(q.den.arredo)) || !within(q.dents, 100) || !['no', 'casa', 'fuori'].includes(q.ride) || !within(q.stash, 1e12) || !within(q.till, 1e9) || !within(q.spare, 1e6) || !within(q.finds, 1e9) || !within(q.cash, 1e12) || !within(q.account, 1e12) || !within(q.city, 1e4) || !q.stripped.every((i) => within(i, 99)) || !q.told.every((t) => typeof t === 'string')) return 'Il salvataggio è rovinato.';
   const c = (s.job as Save['job']).contract as unknown as Record<string, unknown> | null, l = (s.job as Save['job']).offers as unknown; if (!Array.isArray(l) || !l.every(order) || (c !== null && (!order(c) || !num(c.left) || !num(c.hits) || !['ritiro', 'consegna', 'caccia'].includes(c.stage as string) || (c.stage === 'caccia' && !c.kind) || (c.care !== undefined && !within(c.care, 100)) || (c.bid !== undefined && !bidder(c.bid))))) return 'Il salvataggio è rovinato.';
   if (!places || !same(s.job, blank.job) || !mail((s.job as Save['job']).mail) || !mail((s.job as Save['job']).post) || !rows(s.loose, 4, junk(model).length) || !rows(s.lamps, 2, model.city.lamps.length) || !rows(s.props, 5, model.props.length) || (s.driving !== 'hero' && s.driving !== 'heap')) return 'Il salvataggio è rovinato.';
   if (q.hole !== null && !(num(q.hole?.x) && num(q.hole.z))) return 'Il salvataggio è rovinato.';
   if (seedOf(q.city) !== s.seed) return 'Il salvataggio è rovinato.';
   // ogni quartiere lasciato alle spalle passa gli stessi controlli
   const rest = (s.elsewhere ??= {}) as Record<string, unknown>; if (!same(rest, {})) return 'Il salvataggio è rovinato.';
-  for (const [k, v] of Object.entries(rest)) { const r = parse(JSON.stringify({ ...(v as object), elsewhere: {} })); if (typeof r === 'string' || String(r.job.city) !== k || k === String(q.city)) return 'Il salvataggio è rovinato.'; const { elsewhere: _, ...local } = r; rest[k] = local; }
+  for (const [k, v] of Object.entries(rest)) { const r = parse(JSON.stringify({ ...(v as object), elsewhere: {} }), false); if (typeof r === 'string' || String(r.job.city) !== k || k === String(q.city)) return 'Il salvataggio è rovinato.'; const { elsewhere: _, ...local } = r; rest[k] = local; if (old && r.job.wash) r.job.till = washFull(r.job); }
+  // prima di `books` c'era un autolavaggio in ogni quartiere: dove ora c'è altro cambia insegna, dove non c'è più niente si riprendono i soldi
+  if (alone) for (const l of [q, ...Object.values(rest).map((v) => (v as Local).job)]) if (l.wash && !business(l)) { q.account += washPrice(l) + Math.floor(l.till); l.wash = false; l.till = 0; }
+  if (old && q.wash && q.city && business(q)) q.post.push({ from: 'Agenzia Buonanima', text: `Il suo autolavaggio ha cambiato attività: adesso è ${business(q) === 'pizzo' ? 'Pony Pizzo' : 'Ricambi «recuperati»'}. Stesso proprietario, stessa cassa. Clienti diversi, per fortuna.`, at: (s.time as number) + 4 });
   return s as unknown as Save;
 }
 

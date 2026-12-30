@@ -38,7 +38,13 @@ export interface City {
 /** Il primo quartiere è fatto a mano e uguale per tutti; gli altri nascono dal seme. Questi sono provati uno per uno con `tools/prova-partita.ts`. */
 export const CITIES = [7, 11, 23, 42, 58] as const;
 export const seedOf = (n: number): number => (n === 0 ? CITIES[0] : CITIES[1 + ((n - 1) % (CITIES.length - 1))]!);
+/** Un'attività per quartiere, sempre in piazza. `presto` è un cartello: si comprerà quando il quarto quartiere avrà i suoi lavori. */
+export type Business = 'lavaggio' | 'pizzo' | 'ricambi';
+const PLACES: readonly (Business | 'presto' | null)[] = ['lavaggio', 'pizzo', 'ricambi', 'presto', null];
+export const placeOf = (seed: number): Business | 'presto' | null => PLACES[(CITIES as readonly number[]).indexOf(seed)] ?? null;
 const TOWNS: Record<number, string> = { 7: 'Borgo Sollecito', 11: 'Nuova Speranza, ex', 23: 'Collina dei Fidi', 42: 'Porto Moroso', 58: 'Villa Pendenza' };
+/** Come si chiama un quartiere, contando da zero. */
+export const town = (n: number): string => TOWNS[seedOf(n)] ?? 'Periferia';
 const NS = ['Via del Primo Sollecito', 'Via del Secondo Sollecito', 'Via Ultimo Avviso', 'Via del Pignoramento', 'Viale del Tramonto Tossico', 'Via Buonanima', 'Via dei Mille Euro', 'Via Franchigia', 'Vicolo Cieco, Forse', 'Via della Cresta'];
 const EW = ['Corso Mezzavita', 'Via dei Lampioni Caduti', 'Via Garanzia Scaduta', 'Via delle Buone Intenzioni', 'Via Senza Uscita', 'Via Tasso Variabile', 'Corso Becchino', 'Via Acqua Quasi Potabile', 'Via degli Estinti', 'Via Ammortamento'];
 
@@ -169,9 +175,13 @@ export function createCity(seed = 7): City {
   /** Autolavaggio in piazza: si entra dalla strada e si esce dall'altra parte, più puliti o più luminosi. */
   function lavaggio(): void {
     const l = c.lots.find((q) => q.kind === 'piazza')!, x = l.x0 + 36, z = l.z0 + 5.5; sweep(x - 5, z - 14, x + 5, z + 12); c.wash = { x, z };
-    // muretti del tunnel, pilastri, bidoni, cassa e listino: gli stessi ingombri di `render/washView.ts`
+    // muretti, pilastri, listino e il resto: gli stessi ingombri di `render/washView.ts` e `render/tradeView.ts`
+    const p = placeOf(seed); if (!p) return; if (p === 'presto') { c.statics.push(box(x, z + 1.5, 1.7, 0.1, 0, 2.6)); return; }
     for (const s of [-1, 1]) c.statics.push(box(x + s * 2.62, z + 0.7, 0.16, 4.3, 0, 3.2), box(x + s * 2.74, z - 3.72, 0.21, 0.21, 0, 4.4));
-    c.statics.push(box(x + 3.87, z + 0.85, 0.66, 0.68, 0, 1), box(x + 3.35, z - 3.7, 0.21, 0.18, 0, 1.1), box(x - 3.75, z - 3.57, 0.66, 0.08, 0, 2.2));
+    c.statics.push(box(x - 3.75, z - 3.57, 0.66, 0.08, 0, 2.2));
+    if (p === 'lavaggio') c.statics.push(box(x + 3.87, z + 0.85, 0.66, 0.68, 0, 1), box(x + 3.35, z - 3.7, 0.21, 0.18, 0, 1.1));
+    // il chiosco o lo scaffale di fianco, e quello che è parcheggiato dall'altra parte
+    else c.statics.push(box(x + 3.8, z + 0.9, 1.1, 3.3, 0, 3.2), ...(p === 'pizzo' ? [box(x - 3.8, z + 0.6, 0.32, 0.95, 0, 1.2)] : [box(x - 3.85, z - 1.2, 0.5, 0.5, 0, 2.6), box(x - 3.85, z + 1.7, 0.6, 0.6, 0, 1)]));
   }
   /** Una strada che esce: si apre il bordo di palazzi. A est la chiude un cancello, a ovest si passa. */
   function varco(side: 1 | -1): void {

@@ -7,7 +7,8 @@ import { boss, GRIEF, NEED, spares, wares, type Goods } from './fence';
 import { stepPrologue } from './prologue';
 import { bribe } from './exit';
 import { BLOWS, change, dispose, hijack, ordinary, organs, parcel, settle, share, tip } from './missions';
-import { buyHome, buyWash, collect, hide, homePrice, INVOICE, washFull, washPrice } from './trade';
+import { buyHome, buyWash, collect, hide, homePrice, INVOICE } from './trade';
+import { business, offer, take } from './business';
 import { bench, best, createDen, createDoor, createShelf, fit, improve, inside, owns, room, SIEGE, stepDoor, threshold, vault, works, wrench, type Den, type Door, type Shelf, type Work } from './den';
 import { stepStory } from './story';
 import { EXTRA_LIST, EXTRAS, FOUND, GEAR_LIST, breathe, heapSpec, PARTS, shield, type Breath, TOP_GRADE, type Extra, type Extras, type Gear, type Grades } from './parts';
@@ -50,7 +51,7 @@ export interface Job extends Trade {
   /** Messaggi arrivati, dal più recente, e in viaggio. */
   mail: Mail[]; post: Mail[]; bumps: { hero: number; heap: number };
 }
-export type Act = `gira-${Gear | Extra}` | `lavoro-${Work}` | 'lavori' | 'ponte' | 'chiudi' | 'riscuoti' | 'mancia' | 'grazia' | 'furto' | 'cedi' | 'organi' | 'tieni' | 'cambia' | 'doppio' | 'doppioconto' | 'casa' | 'lavaggio' | 'nascondi' | 'riprendi' | 'segna' | 'incassa' | 'paga2' | 'ruba2' | 'pezzo' | Gear | Extra | 'ripara' | 'meccanica' | 'carrozzeria' | 'indietro' | 'smonta' | 'corrompi' | 'compra' | 'spegni' | 'offri' | 'ruba' | 'paga' | 'monta' | 'avvia' | 'via' | 'carica' | 'contanti' | 'conto' | 'vendi' | 'versa' | 'preleva' | 'tutto' | 'rata' | 'salda';
+export type Act = `gira-${Gear | Extra}` | `lavoro-${Work}` | 'lavori' | 'ponte' | 'chiudi' | 'riscuoti' | 'mancia' | 'grazia' | 'furto' | 'cedi' | 'organi' | 'tieni' | 'cambia' | 'doppio' | 'doppioconto' | 'casa' | 'lavaggio' | 'montararo' | 'vendiraro' | 'nascondi' | 'riprendi' | 'segna' | 'incassa' | 'paga2' | 'ruba2' | 'pezzo' | Gear | Extra | 'ripara' | 'meccanica' | 'carrozzeria' | 'indietro' | 'smonta' | 'corrompi' | 'compra' | 'spegni' | 'offri' | 'ruba' | 'paga' | 'monta' | 'avvia' | 'via' | 'carica' | 'contanti' | 'conto' | 'vendi' | 'versa' | 'preleva' | 'tutto' | 'rata' | 'salda';
 export interface Choice { act: Act; label: string; no?: string }
 export interface Talk { spot: Spot; who: string; text: string; choices: Choice[] }
 
@@ -81,12 +82,23 @@ export function createJob(w: World): Job {
   park(w, w.chaser, attilio); park(w, w.heap, heap);
   // la banca e gli indirizzi si aggiungono dopo: chi c'era già non si sposta
   const [bx, bz] = lot(3, 1), booth = freeBooth(w, bx + 34, bz + 3), desk = box(booth.x, booth.z, 1, 0.8, 0, 2.4); w.city.statics.push(desk); w.add(desk);
-  const stops = ADDRESSES.map(({ lot: [i, k], dx, ...a }): Stop => { const [x, z] = lot(i, k), p = freeSpot(w, x + dx, z - 1.25, 0, 0.4, 0.2), post = box(p.x, p.z, 0.4, 0.2, 0, 1.5); w.city.statics.push(post); w.add(post); return { ...a, ...p }; });
+  const stops = ADDRESSES.map(({ lot: [i, k], dx, ...a }): Stop => { const [x, z] = lot(i, k), p = freeStop(w, x + dx, z - 1.25, [ines, booth]), post = box(p.x, p.z, 0.4, 0.2, 0, 1.5); w.city.statics.push(post); w.add(post); return { ...a, ...p }; });
   const { garage } = w.city, hulks = w.city.wrecks.filter((o) => w.city.lots.some((l) => o.x > l.x0 + 9 && o.x < l.x1 - 9 && o.z > l.z0 + 9 && o.z < l.z1 - 9)).sort((a, b) => a.x + a.z - b.x - b.z).slice(0, FOUND.length);
   return {
     ...createTrade(), garage: workshop(garage), hulks, stripped: [], city: 0, boom: false, blast: -1, grades: { motore: 0, gomme: 0, ammortizzatori: 0 }, extras: { turbo: false, rollbar: false, grate: false, davanti: false, dietro: false }, dents: 0, breath: { boost: 0, heat: 0, boiled: false }, heists: 0, told: [], open: false, prologue: false, driven: 0, drop: -1, hole: null, daze: 0, met: false, stops, bank: driveIn(booth), cash: 100, have: { batteria: false, carburatore: false }, mounted: { batteria: false, carburatore: false }, runs: false,
     places: { ines, attilio, heap }, loot: null, phase: 'calma', clock: 0, lost: 0, pinned: 0, seen: true, escapes: 0, caught: 0, best: 0, last: { x: 0, z: 0, vx: 0, vz: 0 }, crank: null, nav: createNav(w), shop: driveIn(ines), serve: null, mail: [], post: WELCOME(0, w.city.name, 0).map(([from, text, at]) => ({ from, text, at })), bumps: { hero: 0, heap: 0 }, den: createDen(), shelf: createShelf(), door: createDoor(), desk: '', shine: { hero: 0, heap: 0 },
   };
+}
+
+/** Davanti a questi ingressi si passa con l'auto: niente cassette, niente cartelli. `desks` sono gli sportelli su strada. */
+export function blocks(w: World, p: { x: number; z: number }, desks: { x: number; z: number }[]): boolean {
+  const { wash, home, garage, exit } = w.city, at = (o: { x: number; z: number }, half: number, z0: number, z1: number) => Math.abs(p.x - o.x) < half && p.z > o.z + z0 && p.z < o.z + z1;
+  return at(wash, 6, -15, 13) || at(home, 5, -13, 10) || at(garage, 5, -13, 10) || at(exit, 12, -7, 7) || desks.some((d) => at(d, 5.5, -7, 2));
+}
+/** La cassetta di un indirizzo: resta sul suo lato di strada, il più vicino possibile a dove dovrebbe stare. */
+function freeStop(w: World, x: number, z: number, desks: { x: number; z: number }[]): { x: number; z: number; yaw: number } {
+  for (let k = 0; k < 40; k++) { const p = freeSpot(w, x + (k % 2 ? -1 : 1) * Math.ceil(k / 2), z, 0, 0.4, 0.2); if (!blocks(w, p, desks) && (!k || Math.abs(p.z - z) < 1.5)) return p; }
+  return freeSpot(w, x, z, 0, 0.4, 0.2);
 }
 
 /** Come `freeSpot`, ma con la corsia davanti sgombra per tutta la lunghezza dell'auto. */
@@ -144,7 +156,7 @@ export function wanted(w: World): Body | null { const c = w.job.contract; return
 export function nearby(w: World): Spot | null {
   const j = w.job, { exit } = w.city, hulk = w.car === w.heap ? j.hulks.findIndex((h, i) => !j.stripped.includes(i) && away(w, h) < 5.5) : -1;
   if (w.car.speed > 2.5 || j.prologue || j.drop >= 0 || j.phase === 'fuga' || j.crank || j.serve) return null;
-  const l: [Spot, number][] = [['ines', parked(w, j.shop) === 'dentro' ? 0 : 99], ['banca', parked(w, j.bank) === 'dentro' ? 0 : 99], ['sosta', Math.min(target(j) ? away(w, target(j)!) : 99, rival(j) ? away(w, rival(j)!) : 99)], ['debitore', j.contract?.kind === 'credito' && j.contract.hits >= BLOWS ? away(w, w.mark.body) : 99], ['preda', j.contract?.kind === 'ordine' && j.contract.stage === 'caccia' && w.car === w.heap ? away(w, w.hero.body) : 99], ['officina', parked(w, j.garage) === 'dentro' ? 0 : 99], ['guardia', j.open ? 99 : away(w, { x: exit.x - 4.5, z: exit.z })], ['carcassa', hulk < 0 ? 99 : away(w, j.hulks[hulk]!)], ['rottame', j.runs ? 99 : away(w, w.heap.body)], ['auto', j.runs && !j.boom ? away(w, w.hero.body) + 1 : 99], ['casa', j.home ? (away(w, { x: w.city.home.x, z: w.city.home.z + 4.4 }) < 3 ? 0 : 99) : away(w, { x: w.city.home.x, z: w.city.home.z - 2.5 })], ['lavaggio', away(w, w.city.wash) < 4 ? 0 : 99], ['attilio', j.phase === 'calma' ? away(w, w.chaser.body) : 99]];
+  const l: [Spot, number][] = [['ines', parked(w, j.shop) === 'dentro' ? 0 : 99], ['banca', parked(w, j.bank) === 'dentro' ? 0 : 99], ['sosta', Math.min(target(j) ? away(w, target(j)!) : 99, rival(j) ? away(w, rival(j)!) : 99)], ['debitore', j.contract?.kind === 'credito' && j.contract.hits >= BLOWS ? away(w, w.mark.body) : 99], ['preda', j.contract?.kind === 'ordine' && j.contract.stage === 'caccia' && w.car === w.heap ? away(w, w.hero.body) : 99], ['officina', parked(w, j.garage) === 'dentro' ? 0 : 99], ['guardia', j.open ? 99 : away(w, { x: exit.x - 4.5, z: exit.z })], ['carcassa', hulk < 0 ? 99 : away(w, j.hulks[hulk]!)], ['rottame', j.runs ? 99 : away(w, w.heap.body)], ['auto', j.runs && !j.boom ? away(w, w.hero.body) + 1 : 99], ['casa', j.home ? (away(w, { x: w.city.home.x, z: w.city.home.z + 4.4 }) < 3 ? 0 : 99) : away(w, { x: w.city.home.x, z: w.city.home.z - 2.5 })], ['lavaggio', business(j) && away(w, w.city.wash) < 4 ? 0 : 99], ['attilio', j.phase === 'calma' ? away(w, w.chaser.body) : 99]];
   const [s, d] = l.sort((a, b) => a[1] - b[1])[0]!; return d < 7 ? s : null;
 }
 
@@ -194,11 +206,7 @@ export function talk(w: World, spot: Spot): Talk {
     const n0 = Math.min(j.cash, room(j)), full = j.cash && !n0;
     return { spot, who: 'Casa, più o meno', text: `${bed} ${j.den.cassaforte ? 'In cassaforte' : 'Nel barattolo del caffè'}: ${money(j.stash)}, ce ne stanno ${money(vault(j))}.`, choices: [{ act: 'nascondi', label: `Nascondi ${money(full ? j.cash : n0)}`, ...(!j.cash ? { no: 'Tasche vuote' } : full ? { no: j.den.cassaforte ? 'La cassaforte è piena' : 'Il barattolo è pieno: serve una cassaforte' } : {}) }, { act: 'riprendi', label: `Riprendi ${money(j.stash)}`, ...(j.stash ? {} : { no: 'Solo il fondo' }) }, { act: 'segna', label: 'Dormi: a questo momento si potrà tornare' }, { act: 'lavori', label: 'Lavori in casa' }, ...(j.den.ponte && w.car === w.heap ? [{ act: 'ponte' as const, label: 'Ponte: monta e smonta' }] : []), ...(stolen(w) ? [{ act: 'tieni' as const, label: 'Tieni il fuoristrada rubato', ...(j.ride === 'no' ? {} : { no: 'Ne hai già uno sotto il telo' }) }] : j.ride !== 'no' && !j.contract ? [{ act: 'cambia' as const, label: j.ride === 'casa' ? 'Prendi il fuoristrada' : 'Torna al rottame' }] : []), { act: 'via', label: 'Riparti' }] };
   }
-  if (spot === 'lavaggio') {
-    const n = washPrice(j), who = 'Autolavaggio radioattivo';
-    if (!j.wash) return { spot, who, text: `La vedova vende. L’acqua brilla, i clienti anche. ${money(n)} dal conto, perché lei è onesta.`, choices: [{ act: 'lavaggio', label: `Compra l’autolavaggio, ${money(n)} dal conto`, ...(j.account < n ? { no: `Sul conto hai ${money(j.account)}` } : {}) }, bye] };
-    return { spot, who, text: j.till >= washFull(j) ? 'La cassa è piena: finché non passi, i clienti escono sporchi e gratis.' : `In cassa ci sono ${money(Math.floor(j.till))}. Ce ne stanno ${money(washFull(j))}, poi basta.`, choices: [{ act: 'incassa', label: `Ritira ${money(Math.floor(j.till))} in contanti`, ...(j.till >= 1 ? {} : { no: 'Ancora niente' }) }, bye] };
-  }
+  if (spot === 'lavaggio') return offer(w);
   if (spot === 'ines') {
     const hot: Choice[] = j.contract?.stage === 'consegna' && parcel(j.contract) ? [{ act: 'vendi', label: `Vendi il pacco non tuo, ${money(fence(j.contract))}` }] : [];
     const s = j.serve, off = s?.off ?? false, price = s?.price ?? PRICE, go: Choice = { act: 'via', label: off ? 'Riaccendi e riparti' : 'Riparti' }, who = 'Ines, al citofono', stop: Choice = { act: 'spegni', label: 'Spegni il motore' };
@@ -267,7 +275,7 @@ export function choose(w: World, act: Choice['act']): void {
   if (act === 'corrompi') bribe(w);
   if (act === 'lavori' || act === 'ponte') j.desk = act; if (act === 'chiudi') j.desk = '';
   if (act.startsWith('lavoro-')) improve(w, act.slice(7) as Work); if (act.startsWith('gira-') && j.den.ponte && w.car === w.heap) { const t = wrench(j, act.slice(5) as Gear | Extra); if (t) { refit(w); w.car.vy -= 0.7; say(w, 'argano', t); } }
-  if (act === 'casa') buyHome(w); if (act === 'lavaggio') buyWash(w); if (act === 'incassa') collect(w); if (act === 'nascondi' || act === 'riprendi') hide(w, act === 'riprendi'); if (act === 'segna') say(w, 'salvato', 'Dormito male, ma qui. Dal menu si può tornare a questo momento.');
+  if (act === 'casa') buyHome(w); if (act === 'lavaggio') buyWash(w); if (act === 'incassa') collect(w); if (act === 'vendiraro') take(w, 'vendi'); if (act === 'montararo' && take(w, 'monta')) refit(w); if (act === 'nascondi' || act === 'riprendi') hide(w, act === 'riprendi'); if (act === 'segna') say(w, 'salvato', 'Dormito male, ma qui. Dal menu si può tornare a questo momento.');
   if (act === 'monta') { for (const p of ['batteria', 'carburatore'] as const) if (j.have[p] && !j.mounted[p]) { j.mounted[p] = true; j.have[p] = false; } say(w, 'pezzo', j.mounted.batteria && j.mounted.carburatore ? 'Montato. Adesso la parte difficile.' : 'Montato. Ne manca ancora uno.'); }
   if (act === 'avvia' && !j.runs) { swap(w); j.crank = { hits: 0, beat: 1.4, window: 0, gas: true, time: 0, rev: 0 }; }
 }
@@ -313,7 +321,7 @@ const beat = (c: Crank): number => { const s = Math.sin((c.time + c.hits * 3.7) 
 export const SHINE = 60;
 function bathe(w: World, dt: number): void {
   const s = w.job.shine, k = w.car === w.hero ? 'hero' : 'heap', b = w.car.body, { wash } = w.city; s.hero = Math.max(0, s.hero - dt); s.heap = Math.max(0, s.heap - dt);
-  if (Math.abs(b.x - wash.x) < 2 && Math.abs(b.z - wash.z) < 1.5 && !w.job.prologue) { if (s[k] < SHINE - 15) say(w, 'pezzo', 'Lavata. Adesso brilli anche tu, per un minuto. I capelli, più a lungo.'); s[k] = SHINE; }
+  if (Math.abs(b.x - wash.x) < 2 && Math.abs(b.z - wash.z) < 1.5 && !w.job.prologue && business(w.job) === 'lavaggio') { if (s[k] < SHINE - 15) say(w, 'pezzo', 'Lavata. Adesso brilli anche tu, per un minuto. I capelli, più a lungo.'); s[k] = SHINE; }
 }
 
 /** Un passo della fuga. Restituisce i comandi di chi insegue, o niente se sta fermo. */

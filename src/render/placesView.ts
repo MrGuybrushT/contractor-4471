@@ -9,6 +9,9 @@ import { ATM, BIELLE, fit, grime, SHOPS, signTexture, VARCO, VIA } from './signs
 import { createDenView } from './denView';
 import { fuse } from './fuse';
 import { createWashView } from './washView';
+import { createPartsView, createPizzoView, createSoonView } from './tradeView';
+import { found } from '../sim/business';
+import { placeOf } from '../sim/city';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { boss } from '../sim/fence';
 import { FALL } from '../sim/prologue';
@@ -86,8 +89,8 @@ export function createPlacesView(scene: THREE.Scene, w: World, M: Mats, A: Asset
 
   // ---------- garage: quattro lamiere da comprare, e tutto quello che ci si mette dentro
   const { home, wash } = w.city, den2 = createDenView(M); den2.group.position.set(home.x, 0.15, home.z); scene.add(den2.group); still.push(den2.group);
-  // ---------- autolavaggio: due spazzole, acqua che si illumina da sola e una cassa
-  const tub = createWashView(M); tub.group.position.set(wash.x, 0.15, wash.z); scene.add(tub.group); still.push(tub.group);
+  // ---------- l'attività del quartiere, una sola: vedi `sim/business.ts`
+  const place = placeOf(w.seed), tub = place === 'lavaggio' ? createWashView(M) : place === 'pizzo' ? createPizzoView(M) : place === 'ricambi' ? createPartsView(M) : place ? createSoonView(M) : { group: new THREE.Group(), turn() {} }; tub.group.position.set(wash.x, 0.15, wash.z); scene.add(tub.group); still.push(tub.group);
 
   // ---------- varco: cancello che si alza, garitta, e una strada che va altrove
   const passage = (at, side: 1 | -1, title: string, sub: string) => {
@@ -144,7 +147,7 @@ export function createPlacesView(scene: THREE.Scene, w: World, M: Mats, A: Asset
       if (w.job.prologue && d < 0 && roof) { const box = cargo.children[0]!; roof.on.add(cargo); box.position.copy(roof.at); box.rotation.copy(roof.as); roof = null; }
       const j = w.job, s = j.serve?.shop === j.garage ? j.serve : null, near = (a, b, r) => (Math.abs(b - a) < r ? b : a + Math.sign(b - a) * r); shut = near(shut, s ? 1 : 0, dt * 0.9); shutter.position.y = 2.9 * (1 - ease(shut)) + 0.02; shutter.scale.y = 0.12 + 0.88 * ease(shut);
       raise = near(raise, s?.step === 'lavoro' && s.t < FITTING - 0.55 ? 0.75 : 0, dt * 1.5); lift.position.y = 0.075 + raise; for (const r of rams) { r.scale.y = Math.max(0.02, raise); r.position.y = 0.05 + raise / 2; r.visible = raise > 0.03; }
-      den2.live(w, dt); tub.turn(dt, j.wash);
+      den2.live(w, dt); tub.turn(dt, j.wash, !!found(j));
       up = near(up, j.open ? 1 : 0, dt * 0.45); gate.position.y = 3.95 * ease(up); gate.visible = up < 0.99;
       rags.forEach((r, i) => { const h = j.hulks[i]; r.visible = !j.stripped.includes(i); r.position.set(h.x, w.ground(h.x, h.z), h.z); r.rotation.y = h.yaw; }); guard.rotation.y = Math.atan2(cam.x - hut.position.x, cam.z - hut.position.z) * 0.6; doctor.rotation.y = Math.max(-0.6, Math.min(0.6, (cam.z - garage.z - 4.2) * 0.2));
       const b = w.hero.body, t = j.blast; husk.visible = j.boom && !j.city; if (husk.visible) { const f = t >= 0 && t < 1.1 ? t / 1.1 : 1; husk.position.set(b.x, w.ground(b.x, b.z) + 14 * f * (1 - f), b.z); husk.rotation.set(0.9 * Math.sin(f * Math.PI), b.yaw, -0.7 * Math.sin(f * Math.PI)); }

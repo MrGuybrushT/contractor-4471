@@ -13,15 +13,14 @@ Il piano di rientro:
 2. **Trovarle i pezzi.** Di solito sono ancora attaccati a qualcun altro.
 3. **Migliorarla.** Una ex veterinaria trapianta motori di ambulanza e di carro funebre. Il paziente scalcia.
 4. **Fare consegne.** Il pacco va da A a B. Oppure non arriva affatto, ed è un modello di business.
-5. **Investire.** Un garage, vendesi causa decesso. Un autolavaggio con l'acqua che brilla. Il mattone, insomma.
+5. **Investire.** Un garage, vendesi causa decesso. Un autolavaggio con l'acqua che brilla. Una pizzeria col forno spento. Il mattone, insomma.
 6. **Corrompere una guardia.** $5.000 in contanti. Di là non la conosce nessuno: è il suo lato migliore.
 
 Il debito non fa interessi e non scade. Aspetta. È molto più inquietante.
 
 ## Stato dei lavori
 
-**Il primo capitolo si gioca dall'inizio alla fine**, dalla cassa sul tetto al varco. Oltre il varco c'è lavoro, purtroppo. Il gioco precedente, "Vendesi Causa
-Decesso", è deceduto davvero: la salma riposa al tag `v0.1.0`.
+**Il primo capitolo si gioca dall'inizio alla fine**, dalla cassa sul tetto al varco. Oltre il varco c'è lavoro, purtroppo.
 
 | | Stato |
 | --- | --- |
@@ -29,7 +28,8 @@ Decesso", è deceduto davvero: la salma riposa al tag `v0.1.0`.
 | Prologo, rottame, esplosione | Ci sono. L'ultima una volta sola |
 | Furti e fughe, con un ricettatore per quartiere | Ci sono, e si offendono |
 | Officina, motori sbagliati, rollbar, grate, paraurti | Ci sono e si vedono |
-| Consegne, banca, autolavaggio | Ci sono. Il debito prova lei, l'acqua la accende |
+| Consegne e banca | Ci sono. Il debito prova lei |
+| Attività, una per quartiere | Autolavaggio radioattivo, Pony Pizzo, ricambi «recuperati». L'autonoleggio ha già il cartello e il primo graffio |
 | Garage da migliorare | Dal materasso al neon. La cassaforte era di qualcuno |
 | Nitroglicerina, torte della nonna, pacchi contesi | Ci sono. Le prime due non vanno confuse |
 | Recupero crediti, Pompe Funebri Rapide, cortei, auto su ordinazione | Nel secondo quartiere. Curriculum non richiesto |

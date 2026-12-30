@@ -4,13 +4,14 @@ import { money } from '../sim/trade';
 import { SIEGE, choose, leaveCrank, LOST_AFTER, nearby, PINNED_AFTER, PRICE, talk, target, type Talk } from '../sim/job';
 import { closeShop, openShop, parked } from '../sim/shop';
 import { meter } from '../sim/missions';
+import { business, NAMES as TRADES } from '../sim/business';
 import { boss } from '../sim/fence';
 import { lesson } from '../sim/story';
 import type { World } from '../sim/world';
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
 const set = (el: HTMLElement, t: string): void => { if (el.textContent !== t) el.textContent = t; };
-const NAMES = { ines: 'suona a Ines', attilio: 'parla con ', rottame: 'guarda il rottame', auto: 'guarda il fuoristrada', banca: 'usa lo sportello', sosta: 'ritira o consegna', officina: 'chiama la Dottoressa Bielle', carcassa: 'guarda la carcassa', guardia: 'parla con la guardia', casa: 'guarda il garage', lavaggio: 'guarda l’autolavaggio', debitore: 'parla col debitore', preda: 'guarda il fuoristrada' } as const;
+const NAMES = { ines: 'suona a Ines', attilio: 'parla con ', rottame: 'guarda il rottame', auto: 'guarda il fuoristrada', banca: 'usa lo sportello', sosta: 'ritira o consegna', officina: 'chiama la Dottoressa Bielle', carcassa: 'guarda la carcassa', guardia: 'parla con la guardia', casa: 'guarda il garage', lavaggio: 'guarda ', debitore: 'parla col debitore', preda: 'guarda il fuoristrada' } as const;
 
 /** Tutto ciò che si legge guidando: soldi, direzioni, dialoghi, fuga e avviamento. */
 export class Hud {
@@ -51,7 +52,7 @@ export class Hud {
     const run = j.phase === 'fuga', m = run ? null : meter(this.w); $('caccia').hidden = !run && !m; if (m) { $('caccia').classList.toggle('male', m.bad); set($('caccia').children[0] as HTMLElement, m.text); ($('barra').firstElementChild as HTMLElement).style.transform = `scaleX(${Math.max(0, Math.min(1, m.value)).toFixed(3)})`; }
     if (run && j.door.siege >= 0) { $('caccia').classList.remove('male'); set($('caccia').children[0] as HTMLElement, 'Bussa'); ($('barra').firstElementChild as HTMLElement).style.transform = `scaleX(${Math.min(1, j.door.siege / SIEGE).toFixed(3)})`; } else if (run) { const p = j.pinned > 0.3 ? j.pinned / PINNED_AFTER : j.lost / LOST_AFTER; $('caccia').classList.toggle('male', j.pinned > 0.3); set($('caccia').children[0] as HTMLElement, j.pinned > 0.3 ? 'Ti sta bloccando' : j.lost > 0.2 ? 'Non ti vede' : 'Ti vede'); ($('barra').firstElementChild as HTMLElement).style.transform = `scaleX(${Math.min(1, p).toFixed(3)})`; }
     const c = j.crank; $('avvia').hidden = !c; if (c) { $('avvia').classList.toggle('ora', c.window > 0); set($('tosse'), c.window > 0 ? 'GAS!' : 'gira…'); [...$('colpi').children].forEach((e, i) => e.classList.toggle('si', i < c.hits)); set($('come'), `Quando tossisce, un colpo di ${device === 'pad' ? 'RT' : 'W'}. ${key} per smettere.`); }
-    const s = this.talk ? null : nearby(this.w); set($('invito'), s ? `${key}: ${NAMES[s]}${s === 'attilio' ? boss(j).name : ''}` : !this.talk && !j.serve && !j.crank && j.phase !== 'fuga' && car.speed < 6 && [j.shop, j.bank].some((p) => parked(this.w, p) === 'vicino') ? 'Accosta tra le guide gialle, di fianco allo sportello' : !s && !this.talk && !j.serve && !j.crank && j.phase !== 'fuga' && car.speed < 6 && parked(this.w, j.garage) === 'vicino' ? 'Entra fino in fondo, tra le guide gialle' : !s && !this.talk && target(j) && Math.hypot(target(j)!.x - car.body.x, target(j)!.z - car.body.z) < 14 ? 'Fermati accanto alla cassetta' : '');
+    const s = this.talk ? null : nearby(this.w); set($('invito'), s ? `${key}: ${NAMES[s]}${s === 'attilio' ? boss(j).name : s === 'lavaggio' ? TRADES[business(j)!].the : ''}` : !this.talk && !j.serve && !j.crank && j.phase !== 'fuga' && car.speed < 6 && [j.shop, j.bank].some((p) => parked(this.w, p) === 'vicino') ? 'Accosta tra le guide gialle, di fianco allo sportello' : !s && !this.talk && !j.serve && !j.crank && j.phase !== 'fuga' && car.speed < 6 && parked(this.w, j.garage) === 'vicino' ? 'Entra fino in fondo, tra le guide gialle' : !s && !this.talk && target(j) && Math.hypot(target(j)!.x - car.body.x, target(j)!.z - car.body.z) < 14 ? 'Fermati accanto alla cassetta' : '');
     const pad = device === 'pad'; set($('lezione'), this.hints && !this.talk && !j.serve ? lesson(this.w, pad ? { gas: 'RT', act: 'X', page: 'Croce ▸', pick: 'Croce ▾' } : { gas: 'W', act: 'E', page: 'Q', pick: 'Z' }, this.page) : '');
   }
 }

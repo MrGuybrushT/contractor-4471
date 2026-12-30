@@ -1,7 +1,7 @@
 import { PITCH_Z, seedOf, SIZE_X } from './city';
 import { WELCOME } from './phone';
 import { restore, save, type Local, type Save } from './save';
-import { money, toll, washFull } from './trade';
+import { money, toll } from './trade';
 import { createWorld, type World } from './world';
 
 /** Il varco tra due quartieri: la guardia, il cancello e che cosa passa di là. Pagato una volta, resta aperto. */
@@ -20,10 +20,10 @@ export function crossing(w: World): number | null {
 /** Quello che si porta sempre addosso: auto, pezzi, contanti, conto e debito. Stelle, garage, attività, lavori e furti restano al loro quartiere. */
 const OWN = ['cash', 'account', 'debt', 'have', 'mounted', 'runs', 'boom', 'grades', 'extras', 'dents', 'escapes', 'caught', 'best', 'bumps'] as const;
 /** Episodi che si raccontano di nuovo in ogni quartiere. */
-const LOCAL = ['varco', 'pronto', 'agguato', 'carcasse', 'garage', 'lavaggio', 'migliorie'];
+const LOCAL = ['varco', 'indietro', 'pronto', 'agguato', 'carcasse', 'garage', 'lavaggio', 'pizzo', 'ricambi', 'daparte', 'migliorie'];
 export function travel(w: World, to: number): Save {
   const j = w.job, { elsewhere: _, ...here } = save(w), others: Record<string, Local> = { ...w.elsewhere, [j.city]: here }, known = others[to]; delete others[to];
-  const n = createWorld(seedOf(to)), k = n.job; if (known) { restore(n, { ...known, elsewhere: {} }); if (k.wash) k.till = washFull(k); } // le attività di un quartiere lasciato lavorano da sole, fino al tetto
+  const n = createWorld(seedOf(to)), k = n.job; if (known) { restore(n, { ...known, elsewhere: {} }); } // le attività hanno lavorato anche senza nessuno intorno: vedi `business.ts`
   else { k.city = to; k.den.arredo = Math.min(to, 2); /* si riparte, ma da un posto migliore */ k.told = j.told.filter((t) => !LOCAL.includes(t)); k.post = WELCOME(to, n.city.name, j.debt).map(([from, text, at]) => ({ from, text, at })); }
   Object.assign(k, structuredClone(Object.fromEntries(OWN.map((o) => [o, j[o]])))); n.elsewhere = others;
   Object.assign(n.heap.body, to > j.city ? { x: -2, z: 2 * PITCH_Z, yaw: 0 } : { x: SIZE_X + 2, z: 2 * PITCH_Z, yaw: Math.PI }); n.car = n.heap; return save(n);

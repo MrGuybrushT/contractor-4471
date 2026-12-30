@@ -3,7 +3,8 @@ import { rival, target, wanted } from '../sim/job';
 import { NOWHERE } from '../sim/prologue';
 import { boss } from '../sim/fence';
 import { sees } from '../sim/nav';
-import { NX, NZ, PITCH_X, PITCH_Z, SIZE_X, SIZE_Z } from '../sim/city';
+import { business, NAMES } from '../sim/business';
+import { placeOf, NX, NZ, PITCH_X, PITCH_Z, SIZE_X, SIZE_Z, town } from '../sim/city';
 
 /** Metri dal centro al bordo, pixel della mappa stampata per metro, margine attorno al quartiere. */
 const REACH = 72, INK = 4, EDGE = 14;
@@ -23,13 +24,14 @@ export class MiniMap {
     g.fillStyle = '#3d3526'; for (const h of city.heaps) { g.beginPath(); g.ellipse(h.x, h.z, h.rx, h.rz, 0, 0, 7); g.fill(); }
     g.fillStyle = '#221d15'; for (const s of city.statics) if (s.radius && s.radius > 2) { g.beginPath(); g.arc(s.x, s.z, s.radius, 0, 7); g.fill(); }
     g.fillRect(city.garage.x - 3.3, city.garage.z, 6.6, 9); g.fillStyle = '#8d8268'; g.fillRect(city.garage.x - 2.6, city.garage.z - 3, 5.2, 11);
-    g.fillStyle = '#221d15'; g.fillRect(city.home.x - 3.3, city.home.z, 6.6, 9); for (const s of [-1, 1]) g.fillRect(city.wash.x + s * 2.6 - 0.4, city.wash.z - 3.6, 0.8, 8.6);
+    g.fillStyle = '#221d15'; g.fillRect(city.home.x - 3.3, city.home.z, 6.6, 9); if (placeOf(w.seed) && placeOf(w.seed) !== 'presto') for (const s of [-1, 1]) g.fillRect(city.wash.x + s * 2.6 - 0.4, city.wash.z - 3.6, 0.8, 8.6);
     g.fillStyle = '#d8502c'; g.fillRect(city.exit.x - 0.8, city.exit.z - 5.6, 1.6, 11.2);
+    if (city.entry) { g.fillStyle = '#8d8268'; g.fillRect(-EDGE, city.entry.z - 5, EDGE, 10); g.fillStyle = '#7fb069'; g.fillRect(city.entry.x - 0.8, city.entry.z - 5.6, 1.6, 11.2); }
   }
 
   /** I luoghi fissi, con lettera e colore. Gli stessi sul telefono e sulla mappa grande. */
   private places(): [{ x: number; z: number }, string, string, string][] {
-    const { w } = this, j = w.job; if (j.prologue) return []; const l: [{ x: number; z: number }, string, string, string][] = [[j.places.ines, 'I', '#e0b322', 'Ines, ricambi'], [j.bank.bay, 'B', '#8fb58a', 'Banca Mezzavita'], [j.garage.bay, 'O', '#d99a5b', 'Officina Bielle'], [{ x: w.city.home.x, z: w.city.home.z + 4 }, 'G', '#9fb7d6', j.home ? 'Garage, tuo' : 'Garage in vendita'], [w.city.wash, 'L', '#7fd6b0', j.wash ? 'Autolavaggio, tuo' : 'Autolavaggio in vendita'], [{ x: w.city.exit.x - 3, z: w.city.exit.z }, 'U', '#c9b8e0', 'Uscita, a pagamento']];
+    const { w } = this, j = w.job; if (j.prologue) return []; const l: [{ x: number; z: number }, string, string, string][] = [[j.places.ines, 'I', '#e0b322', 'Ines, ricambi'], [j.bank.bay, 'B', '#8fb58a', 'Banca Mezzavita'], [j.garage.bay, 'O', '#d99a5b', 'Officina Bielle'], [{ x: w.city.home.x, z: w.city.home.z + 4 }, 'G', '#9fb7d6', j.home ? 'Garage, tuo' : 'Garage in vendita'], [{ x: w.city.exit.x - 3, z: w.city.exit.z }, 'U', '#c9b8e0', j.open ? 'Uscita, pagata' : 'Uscita, a pagamento']]; const k = business(j); if (k) l.push([w.city.wash, NAMES[k].letter, NAMES[k].colour, `${NAMES[k].name}${j.wash ? ', tuo' : ', in vendita'}`]); if (w.city.entry && j.city) l.push([{ x: w.city.entry.x + 3, z: w.city.entry.z }, 'V', '#9fce86', `Si torna a ${town(j.city - 1)}, gratis`]);
     if (j.runs) j.hulks.forEach((h, i) => { if (!j.stripped.includes(i)) l.push([h, 'C', '#a59b83', 'Carcassa da smontare']); });
     if (!j.runs && !j.crank) l.push([w.heap.body, 'R', '#e9dfc6', 'Rottame, di nessuno']); if (!j.boom && w.car !== w.hero) l.push([w.hero.body, 'F', '#7fc4bd', 'Fuoristrada aziendale']);
     if (j.hole) l.push([j.hole, '!', '#a8d94a', 'Buco, tuo']);

@@ -2,6 +2,7 @@ import { jobless } from './prologue';
 import { createDoor, pave, room } from './den';
 import type { Job } from './job';
 import { begun, bruise, cleared, dress, guest, loaded, ordinary, parcel, plain, share, special, type Kind } from './missions';
+import { business, SPARE, stepBusiness } from './business';
 import { TOUGH } from './parts';
 import { send } from './phone';
 import type { World } from './world';
@@ -13,7 +14,8 @@ export interface Contract extends Offer { stage: 'ritiro' | 'consegna' | 'caccia
 export interface Trade {
   account: number; debt: number; /** Da 0 a 100. */ rep: number; offers: Offer[]; contract: Contract | null;
   /** Giri di lavori proposti finora: da qui escono i prossimi. */ round: number; done: number;
-  /** Garage comprato e contanti lasciati lì; autolavaggio comprato e incasso da ritirare. */ home: boolean; stash: number; wash: boolean; till: number;
+  /** Garage comprato e contanti lasciati lì; attività del quartiere comprata, quale dipende da `business.ts`, e incasso da ritirare. */ home: boolean; stash: number; wash: boolean; till: number;
+  /** Secondi dall'ultimo pezzo messo da parte e pezzi già ritirati. */ spare: number; finds: number; /** Regole con cui si tengono i conti: serve a riconoscere le partite vecchie. */ books: number;
   /** Fuoristrada rubato: non c'è, in garage, o in giro al posto del rottame. */ ride: 'no' | 'casa' | 'fuori'; /** Contratti chiusi in questo quartiere e ultimo lavoro speciale fatto: non torna subito. */ deals: number; latest: string;
 }
 
@@ -21,17 +23,17 @@ export interface Trade {
 export const TOLLS = [5000, 40000, 300000, 2000000, 2000000] as const;
 /** Quanto rende e quanto costa la vita, quartiere per quartiere, rispetto al primo. */
 const RATES = [1, 6, 45, 300, 300] as const;
-const of = <T>(l: readonly T[], j: Job): T => l[Math.min(j.city, l.length - 1)]!;
+const of = <T>(l: readonly T[], j: { city: number }): T => l[Math.min(j.city, l.length - 1)]!;
 export const toll = (j: Job): number => of(TOLLS, j);
-export const rate = (j: Job): number => of(RATES, j);
+export const rate = (j: { city: number }): number => of(RATES, j);
 /** Il debito nasce quando salta in aria il fuoristrada. Non si estingue lavorando: è fatto apposta. */
 export const DEBT = 500000, FEE = 5, CUT = 0.1, RATE = 100;
 export const INVOICE = 'Fattura 4471. Veicolo $4.000. Buco nella strada $96.000. Scorie disperse $150.000. Danno d’immagine $249.999. Questo messaggio $1. Totale $500.000.';
-/** Garage e autolavaggio: roba onesta, si paga dal conto. L'incasso si accumula fino al tetto e aspetta, senza scadenze. */
-const HOME = 500, WASH = 800, FLOW = 100, FULL = 800;
+/** Garage e attività: roba onesta, si paga dal conto. L'incasso si accumula fino al tetto e aspetta, senza scadenze. */
+const HOME = 500, WASH = 800, FULL = 800;
 export const homePrice = (j: Job): number => HOME * rate(j);
-export const washPrice = (j: Job): number => WASH * rate(j);
-export const washFull = (j: Job): number => FULL * rate(j);
+export const washPrice = (j: { city: number }): number => WASH * rate(j);
+export const washFull = (j: { city: number }): number => FULL * rate(j);
 /** `sign` è l'insegna in `render/signs.ts`. La posizione è l'isolato più i metri dal suo spigolo. */
 export const ADDRESSES: { name: string; from: string; to: string; lot: [number, number]; dx: number; sign: number }[] = [
   { name: 'Pompe Funebri', from: 'dalle Pompe Funebri', to: 'alle Pompe Funebri', lot: [0, 0], dx: 38, sign: 3 },
@@ -50,7 +52,7 @@ const CARGO: readonly (readonly [string, string, string])[] = [
   ['una patente scritta a matita', 'un freno di scorta', 'le scuse di un istruttore'],
 ];
 
-export function createTrade(): Trade { return { account: 0, debt: 0, rep: 50, offers: [], contract: null, round: 0, done: 0, home: false, stash: 0, wash: false, till: 0, ride: 'no', deals: 0, latest: '' }; }
+export function createTrade(): Trade { return { account: 0, debt: 0, rep: 50, offers: [], contract: null, round: 0, done: 0, home: false, stash: 0, wash: false, till: 0, spare: 0, finds: 0, books: 1, ride: 'no', deals: 0, latest: '' }; }
 export const money = (n: number): string => `$${String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.')}`;
 /** Stelle da corriere, a mezzi punti: venti punti di reputazione fanno una stella. */
 export const stars = (rep: number): number => (rep > 0 ? Math.max(0.5, Math.round(rep / 10) / 2) : 0.5);
@@ -124,10 +126,10 @@ export function withdraw(w: World, most: number): void { const j = w.job, n = Ma
 /** Botta presa col pacco a bordo. Un pacco conteso vale sempre intero: basta non farselo portare via. Gli ammortizzatori buoni ne assorbono una parte. */
 export function knock(w: World, v = Infinity): void { if (bruise(w, v)) return; const c = w.job.contract; if (c?.stage !== 'consegna' || c.kind === 'conteso' || v <= (w.car === w.heap ? TOUGH[w.job.grades.ammortizzatori]! : TOUGH[0])) return; c.hits++; if (c.hits <= 5) w.notices.push({ kind: 'avviso', text: `Il pacco ha fatto un rumore. Ora vale ${money(worth(c))}.` }); }
 
-/** Comprare casa e lavaggio: solo dal conto. */
+/** Comprare casa e attività: solo dal conto. */
 export function buyHome(w: World): void { const j = w.job, n = homePrice(j); if (j.home || j.account < n) return; j.account -= n; setHome(w, true); w.notices.push({ kind: 'argano', text: 'È tuo. Il proprietario precedente non ne avrà più bisogno.' }); }
 export function setHome(w: World, own: boolean): void { w.job.home = own; w.job.door = createDoor(); w.city.home.door.top = own ? -1 : 2.9; pave(w); }
-export function buyWash(w: World): void { const j = w.job, n = washPrice(j); if (j.wash || j.account < n) return; j.account -= n; j.wash = true; j.till = 0; w.notices.push({ kind: 'argano', text: 'Autolavaggio tuo. Le spazzole girano, il contatore anche. Quello Geiger.' }); }
+export function buyWash(w: World): void { const j = w.job, n = washPrice(j), k = business(j); if (!k || j.wash || j.account < n) return; j.account -= n; j.wash = true; j.till = 0; j.spare = SPARE * 0.8; w.notices.push({ kind: 'argano', text: { lavaggio: 'Autolavaggio tuo. Le spazzole girano, il contatore anche. Quello Geiger.', pizzo: 'Pony Pizzo è tuo. Fatturato impeccabile, forni spenti.', ricambi: 'È tuo. Anche i pezzi, adesso. Prima, meglio non saperlo.' }[k] }); }
 export function collect(w: World): void { const j = w.job, n = Math.floor(j.till); if (n <= 0) return; j.till -= n; j.cash += n; w.notices.push({ kind: 'soldi', text: `Incasso ritirato: +${money(n)}. Lavarsi le mani.` }); }
 /** I contanti nel garage non li ruba nessuno, ma non ne entrano all'infinito. */
 export function hide(w: World, back: boolean): void {
@@ -136,7 +138,7 @@ export function hide(w: World, back: boolean): void {
 }
 
 export function stepTrade(w: World, dt: number): void {
-  const j = w.job, c = j.contract; if (j.wash) j.till = Math.min(washFull(j), j.till + (FLOW * rate(j) * dt) / 60);
+  const j = w.job, c = j.contract; stepBusiness(w, dt);
   if (!c && !j.offers.length && !j.prologue && !jobless(j)) refresh(w);
   if (c?.stage === 'consegna' && c.limit) { const was = c.left; c.left -= dt; if (was > 0 && c.left <= 0) w.notices.push({ kind: 'vuoto', text: 'Fuori tempo. La paga si dimezza, la dignità pure.' }); }
 }

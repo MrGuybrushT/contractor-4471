@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { contact, box } from '../src/sim/body';
 import { createWorld, rescue, stepWorld } from '../src/sim/world';
-import { CURB, PITCH_X, PITCH_Z, ROAD, SIZE_X, SIZE_Z, NX, NZ, WALL } from '../src/sim/city';
+import { CITIES, CURB, PITCH_X, PITCH_Z, ROAD, SIZE_X, SIZE_Z, NX, NZ, WALL } from '../src/sim/city';
 import { diagnosis, goal, send } from '../src/sim/phone';
 import { openShop } from '../src/sim/shop';
-import { choose, leaveCrank, level, nearby, PRICE, TUNES, stepCrank, swap, talk } from '../src/sim/job';
+import { blocks, choose, leaveCrank, level, nearby, PRICE, TUNES, stepCrank, swap, talk } from '../src/sim/job';
 import { DEBT } from '../src/sim/trade';
 import { IDLE, createCar, OFFROADER, stepCar } from '../src/sim/car';
 
@@ -158,4 +158,8 @@ describe('giro del prototipo', () => {
     Object.assign(w.car.body, { x: 0, z: 198, vx: 0, vz: 0 }); for (let i = 0; i < 1200 && w.job.phase === 'fuga'; i++) stepWorld(w, IDLE, help);
     expect(w.job.escapes).toBe(1); expect(w.job.cash).toBe(160);
   });
+});
+
+it('in ogni quartiere nessuna cassetta blocca un ingresso', () => {
+  for (const seed of CITIES) { const w = createWorld(seed), j = w.job, desk = (b: { bay: { x: number; z: number } }) => ({ x: b.bay.x, z: b.bay.z + 2.9 }); for (const s of j.stops) expect(blocks(w, s, [desk(j.shop), desk(j.bank)]), `${w.city.name}: ${s.name}`).toBe(false); }
 });

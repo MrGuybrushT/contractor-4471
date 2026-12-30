@@ -2,7 +2,9 @@ import { PRICE, ready } from './job';
 import { send } from './phone';
 import { jobless } from './prologue';
 import { vault } from './den';
+import { town } from './city';
 import { boss } from './fence';
+import { business, found, NAMES, SHARE } from './business';
 import { homePrice, money, toll, washFull, washPrice } from './trade';
 import type { World } from './world';
 
@@ -16,8 +18,12 @@ const BEATS: { id: string; from: string; text: string | ((w: World) => string); 
   { id: 'bielle', from: 'Dott.ssa Bielle', wait: 30, text: 'Sento la sua auto da qui. Soffre. La porti in officina, la O. Operiamo solo in contanti.', when: ({ job: j }) => j.done > 0 && j.runs },
   { id: 'carcasse', from: 'Dott.ssa Bielle', wait: 20, text: 'Nei cortili ci sono donatori, la C sulla mappa. I parenti non hanno obiezioni. Ho controllato.', when: ({ job: j }) => j.done > 1 && j.runs && j.hulks.length > j.stripped.length },
   { id: 'garage', from: 'Agenzia Buonanima', wait: 14, text: (w) => `Vendesi garage, causa decesso: la G. ${money(homePrice(w.job))}, solo dal conto. Dentro, i contanti non li ruba nessuno. Il materasso è compreso.`, when: ({ job: j }) => j.done > 1 && j.boom },
+  { id: 'indietro', from: 'Guardia, varco ovest', wait: 30, text: ({ job: j }) => `Per tornare a ${town(j.city - 1)}: varco ovest, la V sulla mappa. È gratis e sempre aperto. Le tue cose sono ancora lì. Nessuno le voleva.`, when: ({ job: j }) => j.city > 0 },
   { id: 'migliorie', from: 'Agenzia Buonanima', wait: 25, text: (w) => `Il suo garage può crescere: cassaforte, ponte, porta blindata. Nel barattolo del caffè stanno solo ${money(vault(w.job))}. Il precedente proprietario lo ha scoperto tardi.`, when: ({ job: j }) => j.home },
-  { id: 'lavaggio', from: 'La vedova Candeggi', wait: 16, text: (w) => `Vendo l’autolavaggio di mio marito, la L. ${money(washPrice(w.job))} dal conto. L’acqua brilla da sola: risparmia sulle luci.`, when: ({ job: j }) => j.done > 3 && j.boom },
+  { id: 'lavaggio', from: 'La vedova Candeggi', wait: 16, text: (w) => `Vendo l’autolavaggio di mio marito, la L. ${money(washPrice(w.job))} dal conto. L’acqua brilla da sola: risparmia sulle luci.`, when: ({ job: j }) => j.done > 3 && j.boom && business(j) === 'lavaggio' && !j.wash },
+  { id: 'pizzo', from: 'Pony Pizzo', wait: 16, text: (w) => `Cediamo l’attività, la Z: ${money(washPrice(w.job))} dal conto. Passiamo noi a svuotare le tue casse negli altri quartieri. Teniamo il ${SHARE * 100}%, per la mozzarella.`, when: ({ job: j }) => j.done > 1 && business(j) === 'pizzo' && !j.wash },
+  { id: 'ricambi', from: 'Un magazziniere', wait: 16, text: (w) => `Vendesi ricambi «recuperati», la R: ${money(washPrice(w.job))} dal conto. Ogni tanto arriva un pezzo raro. Di solito di notte, di corsa.`, when: ({ job: j }) => j.done > 1 && business(j) === 'ricambi' && !j.wash },
+  { id: 'daparte', from: 'Il magazziniere', wait: 2, text: 'Capo, le ho messo da parte un pezzo: la R. Venga lei, che Pony Pizzo porta i soldi, ma i pezzi se li tiene.', when: ({ job: j }) => !!found(j) },
   { id: 'perche', from: 'Ines', wait: 12, text: 'Di là non ti conosce nessuno: stelle nuove, paghe più alte. Krrr. Il debito invece ha buona memoria.', when: ({ job: j }) => j.done > 2 },
   { id: 'stelle', from: 'Mezzavita Valutazioni', wait: 3, text: 'La sua valutazione è cambiata: la vede in alto. Una consegna vale mezza stella: in su se arriva, in giù se sparisce. In cima i clienti fidati, in fondo quelli che non esistono.', when: ({ job: j }) => j.rep !== 50 },
   { id: 'pronto', from: 'Guardia, varco est', wait: 2, text: (w) => `Ti vedo le tasche da qui. ${money(toll(w.job))}, tutti insieme. E occhio a chi ti segue.`, when: ({ job: j }) => j.boom && j.cash >= toll(j) },
@@ -50,7 +56,7 @@ export function lesson(w: World, k: Keys, page: number): string {
   if (!j.told.includes('sportello')) return 'In banca, la B, i contanti diventano conto: il garage, la G, si compra solo così';
   if (!j.told.includes('officina')) return j.cash < 120 ? '' : 'La O è l’officina: con motore e gomme il rottame smette di farsi compatire';
   if (!j.home && j.account >= homePrice(j)) return 'Il conto basta per il garage, la G: lì i contanti non li ruba nessuno';
-  if (!j.wash && j.account >= washPrice(j)) return 'Il conto basta per l’autolavaggio, la L: incassa anche quando non ci sei';
+  if (!j.wash && j.account >= washPrice(j)) return `Il conto basta per ${NAMES.lavaggio.the}, la L: incassa anche quando non ci sei`;
   if (j.wash && j.till >= washFull(j)) return 'La cassa dell’autolavaggio, la L, è piena';
   return !j.city && !j.heists && ready(j) && !j.told.includes('sfida') ? 'Ora l’auto regge una fuga: Attilio ha un’autoradio' : '';
 }

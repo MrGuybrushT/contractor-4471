@@ -4,7 +4,8 @@ import { label, meter } from '../sim/missions';
 import { diagnosis, goal, tasks } from '../sim/phone';
 import { ready, target } from '../sim/job';
 import { boss, wares } from '../sim/fence';
-import { accept, FEE, giveUp, money, pay, RATE, doors, standing, stars, worth, washFull } from '../sim/trade';
+import { ledger } from '../sim/business';
+import { accept, FEE, giveUp, money, pay, RATE, doors, standing, stars, worth } from '../sim/trade';
 import type { World } from '../sim/world';
 import { MiniMap } from './map';
 
@@ -51,7 +52,7 @@ export class Phone {
     if (this.page === POST) this.read = this.w.job.mail[0]?.at ?? 0;
     const { c, u, w } = this, j = w.job, news = !this.page && w.time < this.banner ? j.mail[0] : undefined, fresh = (j.mail[0]?.at ?? 0) > this.read;
     // la mappa si muove a fotogrammi alterni, il resto solo quando cambia qualcosa
-    const key = [this.page, stars(j.rep), j.city, w.car === w.hero, j.cash, news?.at ?? 0, fresh, goal(j), meter(w)?.text ?? '', device, j.mail.length, this.at, j.contract && target(j)?.name, this.page === 1 || this.page === 2 ? this.items().map((i) => i.label + i.note).join() + tasks(j).map((t) => +t.done).join('') + (j.contract ? worth(j.contract) : '') + [j.debt, j.account, j.rep, j.home, j.stash, vault(j), j.wash, Math.floor(j.till / 10)].join() : '', this.page === 3 ? diagnosis(w).join() : ''].join('|'), changed = key !== this.key;
+    const key = [this.page, stars(j.rep), j.city, w.car === w.hero, j.cash, news?.at ?? 0, fresh, goal(j), meter(w)?.text ?? '', device, j.mail.length, this.at, j.contract && target(j)?.name, this.page === 1 || this.page === 2 ? this.items().map((i) => i.label + i.note).join() + tasks(j).map((t) => +t.done).join('') + (j.contract ? worth(j.contract) : '') + [j.debt, j.account, j.rep, j.home, j.stash, vault(j), j.wash, ledger(w).join()].join() : '', this.page === 3 ? diagnosis(w).join() : ''].join('|'), changed = key !== this.key;
     this.tick ^= 1; if (!changed && (this.page || this.tick)) return; this.key = key; this.frame++;
     c.setTransform(1, 0, 0, 1, 0, 0);
     if (this.page === 0) this.map.draw(c, 0, TOP * u, W * u, (H - TOP - FOOT - 46) * u, u);
@@ -74,7 +75,7 @@ export class Phone {
     this.items().forEach((i, k) => {
       const on = k === this.at; c.fillStyle = on ? GOLD : '#2a241a'; c.fillRect(6, y - 14, W - 12, 38); c.fillStyle = on ? INK : i.no ? FAINT : PAPER; c.font = '500 13px Oswald'; c.fillText(i.label, 12, y + 1, W - 24); c.fillStyle = on ? INK : i.no ? FAINT : GOLD; c.font = '400 12px Oswald'; c.fillText(i.note, 12, y + 17, W - 24); y += 43;
     });
-    if (this.page === 2) { if (j.home) line(`In garage ${money(j.stash)} su ${money(vault(j))}`, PAPER, 13, 16); if (j.wash) line(`Autolavaggio ${money(Math.floor(j.till / 10) * 10)} su ${money(washFull(j))}`, PAPER, 13, 16); line(j.debt > RATE * 365 ? `A ${money(RATE)} al giorno, ${Math.ceil(j.debt / RATE / 365)} anni.` : 'Il conto la segue ovunque.', FAINT, 12, 15, 3); }
+    if (this.page === 2) { if (j.home) line(`In garage ${money(j.stash)} su ${money(vault(j))}`, PAPER, 13, 16); for (const t of ledger(w)) line(t, PAPER, 13, 16); line(j.debt > RATE * 365 ? `A ${money(RATE)} al giorno, ${Math.ceil(j.debt / RATE / 365)} anni.` : 'Il conto la segue ovunque.', FAINT, 12, 15, 3); }
     if (this.page === 1 && !j.contract && j.boom) { line(doors(j), PAPER, 12, 15, 2); const can = ready(j), g = wares(j); line(`${boss(j).name}: ${g.name}, ${money(g.value)}. ${can ? 'Ci si può provare' : 'Serve più auto'}`, can ? PAPER : FAINT, 12, 15, 2); }
     if (this.page === 1) for (const t of tasks(w.job).filter((q) => !q.done).slice(0, 1)) { c.strokeStyle = t.done ? FAINT : GOLD; c.lineWidth = 1.5; c.strokeRect(11, y - 11, 11, 11); if (t.done) { c.beginPath(); c.moveTo(13, y - 6); c.lineTo(16, y - 2.5); c.lineTo(22, y - 12); c.stroke(); } c.fillStyle = t.done ? FAINT : PAPER; c.font = '400 14px Oswald'; y = this.wrap(t.text, 30, y, W - 40, 17, 2) + 26; }
     if (this.page === 3) { c.fillStyle = FAINT; c.font = '400 13px Oswald'; c.fillText(w.car === w.hero ? (w.job.city ? 'Fuoristrada aziendale, in prestito' : 'Fuoristrada aziendale, in preavviso') : 'Il tuo rottame', 10, y - 2); y += 22; for (const [k, v] of diagnosis(w)) { c.fillStyle = FAINT; c.font = '400 12px Oswald'; c.fillText(k, 10, y); c.fillStyle = PAPER; c.font = '400 14px Oswald'; y = this.wrap(v, 10, y + 17, W - 20, 17, 2) + 21; } }
