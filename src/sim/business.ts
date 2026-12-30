@@ -32,14 +32,18 @@ const others = (w: World): Till[] => Object.values(w.elsewhere).map((l) => l.job
 /** Pony Pizzo è di chi l'ha comprato, dovunque si trovi adesso. */
 export const pony = (w: World): boolean => [w.job, ...others(w)].some((q) => q.wash && business(q) === 'pizzo');
 
-/** Le attività lavorano mentre si gioca, anche negli altri quartieri. Dove non si è, a cassa piena passa Pony Pizzo: la cassa di qui resta a chi c'è. */
-export function stepBusiness(w: World, dt: number): void {
-  const j = w.job; earn(j, dt); const far = others(w); if (!far.length) return; const picks = j.phase !== 'fuga' && pony(w);
-  for (const q of far) {
-    earn(q, dt); if (!picks || !q.wash || q.till < washFull(q)) continue;
-    const n = Math.round(q.till * (1 - SHARE)); q.till = 0; j.account += n; w.notices.push({ kind: 'soldi', text: `Pony Pizzo è passato da ${town(q.city)}: +${money(n)} sul conto.` });
-  }
+/** Il quartiere più lontano già raggiunto: quello di cui si sta ancora mettendo insieme il varco. */
+const frontier = (w: World): number => Math.max(w.job.city, ...others(w).map((q) => q.city));
+function pick(w: World, q: Till): void {
+  const n = Math.floor(q.till * (1 - SHARE)); if (n < 1) return; q.till = 0; w.job.account += n; w.notices.push({ kind: 'soldi', text: `Pony Pizzo è passato da ${town(q.city)}: +${money(n)} sul conto.` });
 }
+/** Le attività lavorano mentre si gioca, anche negli altri quartieri. Nei quartieri superati Pony Pizzo passa a cassa piena, ovunque ci si trovi. */
+export function stepBusiness(w: World, dt: number): void {
+  const all = [w.job, ...others(w)], last = frontier(w); for (const q of all) earn(q, dt);
+  for (const q of all) if (q.wash && q.city < last && q.till >= washFull(q) && w.job.phase !== 'fuga' && pony(w)) pick(w, q);
+}
+/** Nel quartiere più avanzato i soldi contano davvero: lì Pony Pizzo passa solo dopo un lavoro, così chi sta fermo non incassa. */
+export function jobDone(w: World): void { if (!pony(w)) return; const last = frontier(w); for (const q of [w.job, ...others(w)]) if (q.wash && q.city === last) pick(w, q); }
 
 /** Il pezzo messo da parte: il migliore di quello che manca. A chi ha già tutto tocca una rarità da rivendere. */
 export type Find = { gear: Gear } | { extra: Extra } | { junk: string };
@@ -62,17 +66,17 @@ export function take(w: World, how: 'monta' | 'vendi'): boolean {
 export function offer(w: World): Talk {
   const j = w.job, spot = 'lavaggio' as const, k = business(j)!, n = washPrice(j), bye: Choice = { act: 'via', label: 'Lascia stare' }, who = { lavaggio: 'Autolavaggio radioattivo', pizzo: 'Pony Pizzo, il pizzo a domicilio', ricambi: 'Ricambi «recuperati»' }[k];
   if (!j.wash) {
-    const text = { lavaggio: `La vedova vende. L’acqua brilla, i clienti anche. ${money(n)} dal conto, perché lei è onesta.`, pizzo: `Forno spento dal giorno dell’apertura, bilanci in ordine. Svuota le casse che hai negli altri quartieri, tiene il ${SHARE * 100}% e versa il resto sul conto.`, ricambi: 'Tutta roba recuperata. Da dove, dipende da chi lo chiede. Ogni tanto il magazziniere mette da parte un pezzo buono per il padrone.' }[k];
+    const text = { lavaggio: `La vedova vende. L’acqua brilla, i clienti anche. ${money(n)} dal conto, perché lei è onesta.`, pizzo: `Forno spento dal giorno dell’apertura, bilanci in ordine. Svuota le casse al posto tuo, tiene il ${SHARE * 100}% e versa il resto sul conto. Nei quartieri vecchi va da solo, nell’ultimo solo quando chiudi un lavoro.`, ricambi: 'Tutta roba recuperata. Da dove, dipende da chi lo chiede. Ogni tanto il magazziniere mette da parte un pezzo buono per il padrone.' }[k];
     return { spot, who, text, choices: [{ act: 'lavaggio', label: `Compra ${NAMES[k].the}, ${money(n)} dal conto`, ...(j.account < n ? { no: `Sul conto hai ${money(j.account)}` } : {}) }, bye] };
   }
   const full = j.till >= washFull(j), sums = `In cassa ci sono ${money(Math.floor(j.till))}. Ce ne stanno ${money(washFull(j))}, poi basta.`, f = found(j), away = others(w).filter((q) => q.wash).length;
   const text = k === 'lavaggio' ? (full ? 'La cassa è piena: finché non passi, i clienti escono sporchi e gratis.' : sums)
-    : k === 'pizzo' ? `${sums} ${away ? `I ragazzi passano anche ${away > 1 ? `dalle altre ${away} attività` : 'dall’altra attività'}, quando la cassa è piena.` : 'Altrove non hai niente da riscuotere. I ragazzi giocano a carte.'}`
+    : k === 'pizzo' ? `${sums} I ragazzi ${away ? 'girano da soli nei quartieri vecchi. Nell’ultimo' : 'giocano a carte: qui'} si muovono solo quando chiudi un lavoro.`
     : `${sums} ${f ? 'E c’è un pezzo da parte. Non chieda di chi era: potrebbe essere ancora caldo.' : 'Da parte non c’è niente. Di notte si lavora meglio.'}`;
   return { spot, who, text, choices: [{ act: 'incassa', label: `Ritira ${money(Math.floor(j.till))} in contanti`, ...(j.till >= 1 ? {} : { no: 'Ancora niente' }) }, ...(f ? [...('junk' in f ? [] : [{ act: 'montararo' as const, label: `Monta: ${nameOf(f)}, gratis`, ...(w.car === w.heap ? {} : { no: 'Sulla tua auto, non su questa' }) }]), { act: 'vendiraro' as const, label: `Rivendi: ${nameOf(f)}, ${money(resale(j))}` }] : []), bye] };
 }
 /** Una riga per il telefono. */
 export const ledger = (w: World): string[] => {
   const j = w.job, k = business(j), l: string[] = []; if (j.wash && k) l.push(`${NAMES[k].name} ${money(Math.floor(j.till / 10) * 10)} su ${money(washFull(j))}`); if (found(j)) l.push('Un pezzo da parte, ancora caldo');
-  const n = others(w).filter((q) => q.wash).length; if (n) l.push(pony(w) ? `Altrove riscuote Pony Pizzo, al ${SHARE * 100}%` : 'Altrove le casse aspettano te'); return l;
+  if (pony(w)) l.push(`Riscuote Pony Pizzo, al ${SHARE * 100}%`); else if (others(w).some((q) => q.wash)) l.push('Altrove le casse aspettano te'); return l;
 };

@@ -1,6 +1,6 @@
 # ADR-0001: il gioco
 
-29 dicembre 2026 · **Stato: accettato** · Aggiornato con la versione 0.9.0
+29 dicembre 2026 · **Stato: accettato** · Aggiornato con la versione 0.9.1
 
 Il gioco si chiama **Contractor 4471**. Il titolo è la matricola del protagonista. Disponibilità del nome, marchi e domini non sono stati verificati.
 
@@ -67,13 +67,13 @@ Le regole stanno in `src/sim/business.ts`. Prezzo, incasso e tetto seguono il co
 | Quartiere | Attività | Prezzo | Al minuto | Cassa piena | Effetto proprio |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Autolavaggio radioattivo | $800 | $100 | $800 | L'auto brilla per un minuto |
-| 2 | Pony Pizzo | $4.800 | $600 | $4.800 | Svuota le casse degli altri quartieri |
+| 2 | Pony Pizzo | $4.800 | $600 | $4.800 | Svuota le casse al posto del giocatore |
 | 3 | Ricambi «recuperati» | $36.000 | $4.500 | $36.000 | Ogni dieci minuti mette da parte un pezzo |
 | 4 | Autonoleggio | Da definire | | | Solo il cartello, vedi ADR-0005 |
 | 5 | Nessuna | | | | Lì si compra Mezzavita |
 
-- **Pony Pizzo** passa quando una cassa è piena, trattiene il 20% e versa il resto sul conto. Non tocca la cassa del quartiere in cui si trova il giocatore, e non passa durante una fuga. Chi ritira di persona prende tutto, in contanti: è ciò che serve alla guardia.
-- **Limite noto.** Chi possiede tutto e resta fermo in un altro quartiere accumula circa $3.600 al minuto sul conto. È accettato: il tempo passa solo a gioco aperto e il denaro va comunque prelevato. Da rivedere con i prezzi del quarto quartiere.
+- **Pony Pizzo** trattiene il 20% e versa il resto sul conto. Nei quartieri superati passa da solo quando la cassa è piena, ovunque si trovi il giocatore, ma non durante una fuga. Nel quartiere più avanzato raggiunto passa solo quando si conclude un lavoro, e prende ciò che c'è in cassa. Chi ritira prima, di persona, prende tutto in contanti.
+- **Perché due regole.** Il quartiere più avanzato è quello di cui si sta pagando il varco: lì il denaro deve venire dal gioco, non dall'attesa. Gli incassi dei quartieri superati sono piccoli rispetto al varco successivo: nel terzo, al massimo $560 al minuto contro $300.000.
 - **Il pezzo da parte** è al massimo della qualità, sceglie ciò che manca e si monta gratis. Vale in alternativa $13.500 in contanti; a chi ha già tutto tocca una rarità da rivendere. Ne aspetta uno alla volta e bisogna andare a prenderlo.
 - **Partite precedenti alla 0.9.0.** Gli autolavaggi del secondo e del terzo quartiere diventano l'attività nuova, con la cassa intatta. Dal quarto in poi si rimborsano prezzo e incasso sul conto.
 

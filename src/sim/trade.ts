@@ -2,7 +2,7 @@ import { jobless } from './prologue';
 import { createDoor, pave, room } from './den';
 import type { Job } from './job';
 import { begun, bruise, cleared, dress, guest, loaded, ordinary, parcel, plain, share, special, type Kind } from './missions';
-import { business, SPARE, stepBusiness } from './business';
+import { business, jobDone, SPARE, stepBusiness } from './business';
 import { TOUGH } from './parts';
 import { send } from './phone';
 import type { World } from './world';
@@ -108,7 +108,7 @@ export function deliver(w: World, how: 'contanti' | 'conto', second = false): vo
   if (!clean) send(w, j.stops[c.to]!.name, !late(c) ? 'Arrivato in orario. A pezzi, ma in orario.' : 'Era urgente ieri. Oggi è un soprammobile.', 4);
 }
 /** Lavoro concluso: le stelle si muovono, il telefono ne propone altri. Zero se nessuno ha di che recensire. */
-export function close(w: World, sign: 1 | 0 | -1): void { const j = w.job, c = j.contract!; j.done++; if (sign) esteem(j, sign, c.kind); if (DEALS.includes(c.kind)) j.deals++; j.latest = c.kind ?? ''; j.contract = null; cleared(w); refresh(w); }
+export function close(w: World, sign: 1 | 0 | -1): void { const j = w.job, c = j.contract!; j.done++; if (sign) esteem(j, sign, c.kind); if (DEALS.includes(c.kind)) j.deals++; j.latest = c.kind ?? ''; j.contract = null; cleared(w); refresh(w); jobDone(w); }
 /** Fregare chi spedisce: rende quasi il doppio, e si viene a sapere. */
 export function sellParcel(w: World): void {
   const j = w.job, c = j.contract; if (c?.stage !== 'consegna' || !parcel(c)) return; const v = fence(c); j.cash += v; j.done--; close(w, -1);

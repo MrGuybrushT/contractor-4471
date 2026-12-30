@@ -5,7 +5,7 @@ import { CITIES, seedOf } from '../src/sim/city';
 import { travel } from '../src/sim/exit';
 import { choose, nearby, type Act } from '../src/sim/job';
 import { parse, restore, save, type Save } from '../src/sim/save';
-import { washFull, washPrice } from '../src/sim/trade';
+import { accept, close, washFull, washPrice } from '../src/sim/trade';
 import { createWorld, stepWorld, type World } from '../src/sim/world';
 
 const help = { counter: 0.75 }, STILL = { ...IDLE, handbrake: true };
@@ -28,12 +28,21 @@ describe('attività', () => {
   it('lavorano anche dove non si è; senza Pony Pizzo la cassa piena aspetta', () => {
     const a = rich(0); buy(a); const b = go(a, 1), q = b.elsewhere['0']!.job; wait(b, 60); expect(q.till).toBeCloseTo(100, -1); q.till = washFull(q) - 1; const had = b.job.account; wait(b, 5); expect([q.till, b.job.account]).toEqual([washFull(q), had]); expect(ledger(b)[0]).toMatch(/aspettano/);
   });
-  it('Pony Pizzo svuota le altre casse, tiene il 20% e non tocca quella di qui', () => {
+  it('Pony Pizzo svuota da solo i quartieri superati, ovunque ci si trovi, e tiene il 20%', () => {
     const a = rich(0); buy(a); const b = go(a, 1); buy(b); expect(pony(b)).toBe(true); const q = b.elsewhere['0']!.job, had = b.job.account; q.till = washFull(q); b.job.till = washFull(b.job); wait(b, 0.1);
     expect(b.job.account - had).toBe(800 * (1 - SHARE)); expect(q.till).toBeLessThan(1); expect(b.job.till).toBe(washFull(b.job));
-    const c = go(b, 2); wait(c, 0.1); expect(pony(c)).toBe(true); expect(c.job.account - b.job.account).toBe(4800 * (1 - SHARE));
-    // di persona si prende tutto, in contanti
-    const back = go(c, 1); back.job.till = 4800; at(back); back.job.cash = 0; choose(back, 'incassa'); expect(back.job.cash).toBe(4800);
+    // superato anche il secondo, vale lo stesso stando nel terzo, nel secondo o nel primo
+    const c = go(b, 2); wait(c, 0.1); expect(c.job.account - b.job.account).toBe(4800 * (1 - SHARE));
+    for (const city of [1, 0]) { const d = go(c, city), one = city ? d.job : d.elsewhere['1']!.job, sum = d.job.account; one.till = 4800; wait(d, 0.1); expect(d.job.account - sum).toBe(4800 * (1 - SHARE)); }
+    // chi arriva prima, di persona, prende tutto in contanti
+    const back = go(c, 1); back.job.till = 4000; at(back); back.job.cash = 0; choose(back, 'incassa'); expect(back.job.cash).toBe(4000);
+  });
+  it('nel quartiere più avanzato passa solo a lavoro concluso, dovunque lo si concluda', () => {
+    const a = rich(0); buy(a); const b = go(a, 1); buy(b); const c = go(b, 2); buy(c); for (const w of [c, go(c, 0)]) {
+      const q = w.job.city === 2 ? w.job : w.elsewhere['2']!.job; q.till = washFull(q); const had = w.job.account; wait(w, 30); expect(q.till).toBe(washFull(q)); expect(w.job.account - had).toBeLessThan(5000);
+      accept(w, 0); const sum = w.job.account; close(w, 1); expect(w.job.account - sum).toBe(36000 * (1 - SHARE)); expect(q.till).toBe(0);
+    }
+    const z = rich(0); buy(z); z.job.till = 800; wait(z, 0.1); accept(z, 0); close(z, 1); expect(z.job.till).toBe(800);
   });
   it('in fuga Pony Pizzo aspetta', () => { const a = rich(0); buy(a); const b = go(a, 1); buy(b); const q = b.elsewhere['0']!.job; q.till = washFull(q); b.job.phase = 'fuga'; stepWorld(b, STILL, help); expect(q.till).toBe(washFull(q)); });
   it('i ricambi mettono da parte un pezzo alla volta: si monta o si rivende', () => {
