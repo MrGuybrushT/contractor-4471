@@ -14,7 +14,7 @@ Il piano di rientro:
 3. **Migliorarla.** Una ex veterinaria trapianta motori di ambulanza e di carro funebre. Il paziente scalcia.
 4. **Fare consegne.** Il pacco va da A a B. Oppure non arriva affatto, ed è un modello di business.
 5. **Investire.** Un garage, vendesi causa decesso. Un autolavaggio con l'acqua che brilla. Una pizzeria col forno spento. Il mattone, insomma.
-6. **Corrompere una guardia.** $5.000 in contanti. Di là non ti conosce nessuno: è il tuo lato migliore.
+6. **Corrompere una guardia.** $5.000 in contanti. Di là pagano di più, ma la tua reputazione è già arrivata: lei non si ferma al varco.
 
 Il debito non fa interessi e non scade. Aspetta. È molto più inquietante.
 

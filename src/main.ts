@@ -37,6 +37,7 @@ import { lookOf } from './render/look';
 import { createAtmosphere } from './render/atmosphere';
 import { createEffects } from './render/effects';
 import { createPipeline, QUALITY } from './render/pipeline';
+import { createFlareView } from './render/flareView';
 import { warmUp } from './render/warmup';
 import { createCamera, type Pose } from './render/camera';
 
@@ -74,6 +75,7 @@ async function main(): Promise<void> {
   const thugs = FENCES[2]!, first = world.job.city === 0, mark = first ? createSedanView(assets, mats, thugs.paint, 1.7, true, false, thugs.badge, true) : createSedanView(assets, mats, [0.09, 0.11, 0.1], 2.6), hook = first ? createHookView(scene, mats, mark.group) : null; if (first) mark.tune(1);
   const tail = createSedanView(assets, mats, [0.035, 0.033, 0.036], 3.9);
   const towing = createTowView(scene, mats), ward = createWardView(scene, world, assets, mats), claw = world.job.city >= HUNT && world.city.plan ? createClawView(scene, assets, mats, hero) : null;
+  const flare = createFlareView(scene);
   handset.mount(hero.group, HOLDER.hero); gauges.mount(heap.group, { x: 0.52, y: 0.965, z: -0.36, yaw: -Math.PI / 2, tilt: -0.12 });
   scene.add(hero.group, heap.group, chaser.group, mark.group, tail.group);
 
@@ -86,7 +88,7 @@ async function main(): Promise<void> {
   }
   // l'altezza scelta vale per un 16:9: una finestra più larga abbassa le righe invece di aggiungere pixel
   function resize(h: number): void { const a = Math.max(0.5, innerWidth / Math.max(1, innerHeight)), k = Math.min(h, innerHeight * devicePixelRatio, h * Math.sqrt(16 / 9 / a)); renderer.setSize(Math.round(k * a), Math.round(k), false); camera.cam.aspect = a; camera.cam.updateProjectionMatrix(); }
-  function mood(): void { air.night(settings.night, city.night.emissive); hero.night(settings.night); heap.night(settings.night); chaser.night(settings.night); mark.night(settings.night); claw?.night(settings.night); ward.show.night(settings.night); tail.night(settings.night); places.night(settings.night); handset.night(settings.night); gauges.night(settings.night); fx.night(settings.night); dirty = 3; }
+  function mood(): void { air.night(settings.night, city.night.emissive); hero.night(settings.night); heap.night(settings.night); chaser.night(settings.night); mark.night(settings.night); claw?.night(settings.night); ward.show.night(settings.night); tail.night(settings.night); places.night(settings.night); handset.night(settings.night); gauges.night(settings.night); fx.night(settings.night); flare.night(settings.night); dirty = 3; }
   addEventListener('resize', () => { resize(height); dirty = 3; });
 
   // ---------- stato interpolato tra due passi fissi
@@ -101,7 +103,7 @@ async function main(): Promise<void> {
   function reloaded(): void { hud.reset(); chart(); phone.reset(); banner.reset(); swapped(); city.loose(world.car.body, true); prev = cars.map(snap); acc = 0; dirty = 6; }
 
   /** Mappa grande e legenda del menu: si ridisegnano solo quando si apre. */
-  function chart(): void { phone.map.full($<HTMLCanvasElement>('pianta')); $('legenda').replaceChildren('Sulla mappa: ', ...phone.map.legend().flatMap(([l, n], i) => { const b = document.createElement('b'); b.textContent = l; return [i ? ', ' : '', b, ` ${n}`]; }), '.'); }
+  function chart(): void { phone.map.full($<HTMLCanvasElement>('pianta')); $('legenda').replaceChildren(...phone.map.legend().map(([l, colour, n]) => { const r = document.createElement('li'), b = document.createElement('b'); b.textContent = l; b.style.background = colour; if (!l) b.className = 'tu'; r.append(b, n); return r; })); }
 
   function start(): void {
     if (!ready || playing) return;
@@ -146,6 +148,7 @@ async function main(): Promise<void> {
     camera.update(world, pose, input.look, settings.recentre, settings.shake, playing ? dt : 0.016);
     const braking = !hud.talk && !world.job.crank && !world.job.serve && (input.controls.brake > 0 || input.controls.handbrake);
     hero.group.visible = !ruin(world); hero.revived(world.job.mule.fatto && world.job.contract?.kind !== 'ordine'); towing.update(world, poses[0]!); hero.update(world.hero, poses[0]!, braking && car === world.hero, car === world.hero); heap.update(world.heap, poses[1]!, braking && car === world.heap, world.job.runs || (world.job.crank?.rev ?? 0) > 700, lifted); if (car === world.heap) hero.tail(braking); chaser.update(world.chaser, poses[2]!, false, world.job.phase !== 'calma'); { const on = world.job.contract?.stage === 'caccia' && world.job.contract.hits < 3; mark.update(world.mark, poses[3]!, world.mark.load < 0, on || world.job.contract?.kind === 'estinto' || !['attesa', 'finita'].includes(world.raid.phase)); hook?.update(world, hero.cargo.children[0]!); tail.update(world.tail, poses[4]!, false, world.job.contract?.kind === 'estinto'); mark.group.visible = !claw || !world.job.claw || world.job.claw.mode === 'fermo'; claw?.update(world, poses[3]!, poses.slice(5)); ward.update(world); if (world.job.client) { tail.update(world.chaser, poses[2]!, false, true); chaser.group.visible = false; } else chaser.group.visible = true; } hung = places.update(camera.cam.position, now / 1000, serve?.shop === world.job.shop ? serve : null); hud.page = phone.current; if (playing) { gauges.update(world, camera.first && car === world.heap, dt); hud.update(input.device); phone.update(input.device); handset.update(phone.frame, camera.first, dt); } city.loose(camera.cam.position); fx.update(camera.cam, playing ? dt : 0);
+    phone.map.guide.update(); flare.update(phone.map.guide.to, pose, playing ? dt : 0);
     const rebuilt = city.update(camera.cam.position); focus.set(Math.cos(pose.yaw), 0, -Math.sin(pose.yaw)).multiplyScalar(14).add(look.set(pose.x, pose.y, pose.z)); air.follow(focus);
     const ready4 = performance.now(), timer = box.on && gpuTime ? new THREE.GPUTimer(renderer) : null; timer?.begin(); pipe!.render(); frames++; const done = performance.now(), spent = done - begun, gpu = timer?.end();
     if (box.on && playing) {

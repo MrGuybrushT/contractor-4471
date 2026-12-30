@@ -26,7 +26,7 @@ const BEATS: { id: string; from: string; text: string | ((w: World) => string); 
   { id: 'ricambi', from: 'Un magazziniere', wait: 16, text: (w) => `Vendesi ricambi «recuperati», la R: ${money(washPrice(w.job))} dal conto. Ogni tanto arriva un pezzo raro. Di solito di notte, di corsa.`, when: ({ job: j }) => j.done > 1 && business(j) === 'ricambi' && !j.wash },
   { id: 'daparte', from: 'Il magazziniere', wait: 2, text: 'Capo, ti ho messo da parte un pezzo: la R. Vieni tu, che Pony Pizzo porta i soldi, ma i pezzi se li tiene.', when: ({ job: j }) => !!found(j) },
   { id: 'fattura', from: 'Dott.ssa Bielle', wait: 20, text: 'Ho letto la tua fattura, in sala d’attesa. «Veicolo, $4.000». Se l’hai pagato è tuo: la F, dov’è esploso. Passa da me per i pezzi grossi.', when: (w) => w.job.home && ruin(w) },
-  { id: 'perche', from: 'Ines', wait: 12, text: 'Di là non ti conosce nessuno: stelle nuove, paghe più alte. Krrr. Il debito invece ha buona memoria.', when: ({ job: j }) => j.done > 2 },
+  { id: 'perche', from: 'Ines', wait: 12, text: 'Di là pagano di più. Krrr. Le tue stelle ti seguono ovunque, belle o brutte. Il debito pure, ma lui è sempre brutto.', when: ({ job: j }) => j.done > 2 },
   { id: 'stelle', from: 'Mezzavita Valutazioni', wait: 3, text: 'La tua valutazione è cambiata: la vedi in alto. Una consegna vale mezza stella: in su se arriva, in giù se sparisce. In cima i clienti fidati, in fondo quelli che non esistono.', when: ({ job: j }) => j.rep !== 50 },
   { id: 'pronto', from: 'Guardia, varco est', wait: 2, text: (w) => `Ti vedo le tasche da qui. ${money(toll(w.job))}, tutti insieme. E occhio a chi ti segue.`, when: ({ job: j }) => j.boom && j.cash >= toll(j) },
 ];

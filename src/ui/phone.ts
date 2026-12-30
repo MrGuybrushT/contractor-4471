@@ -11,7 +11,9 @@ import type { World } from '../sim/world';
 import { TOP_GRADE } from '../sim/parts';
 import type { Kind } from '../sim/missions';
 import { jobIcon } from './jobIcons';
-import { MiniMap } from './map';
+import { progress } from '../sim/progress';
+import { choose, duty, picks } from '../sim/route';
+import { MiniMap, TRAIL } from './map';
 
 const PAGES = ['Mappa', 'Lavori', 'Banca', 'Auto', 'Messaggi'] as const, POST = 4, W = 180, H = 340, TOP = 46, FOOT = 26;
 const INK = '#14110c', PAPER = '#e9dfc6', GOLD = '#e0b322', FAINT = '#a59b83';
@@ -23,7 +25,7 @@ function star(c: CanvasRenderingContext2D, x: number, y: number, r: number, on: 
 /** Schermo del telefono aziendale. Lo stesso disegno va nell'angolo dell'interfaccia e sul cruscotto. */
 export class Phone {
   /** Cambia a ogni ridisegno: chi copia lo schermo sul cruscotto sa quando rifarlo. */
-  frame = 0; private page = 0; /** Voce scelta nella pagina, -1 se nessuna. */ private at = -1; private read = 0; private key = ''; private tick = 0;
+  frame = 0; private page = 0; /** Voce scelta nella pagina, -1 se nessuna. */ private at = -1; private read = 0; private key = ''; private tick = 0; private device: Device = 'tastiera';
   private readonly c: CanvasRenderingContext2D; private readonly u: number; readonly map: MiniMap;
 
   constructor(private readonly w: World, readonly el: HTMLCanvasElement) {
@@ -40,33 +42,37 @@ export class Phone {
   }
   /** Vero se il tasto è servito al telefono: su e giù scelgono, il tasto per parlare conferma, B lascia stare. */
   act(a: Action): boolean {
+    // sulla mappa si sceglie dove andare, se non lo ha già deciso un lavoro. Da tastiera solo con Z: le frecce guidano
+    if (!this.page && (a === 'pick' || (this.device === 'pad' && (a === 'up' || a === 'down'))) && this.free()) { choose(this.w, a === 'up' ? -1 : 1); this.key = ''; return true; }
     const l = this.items(); if (!l.length) return false;
     if (a === 'down' || a === 'up' || a === 'pick') { this.at = a === 'up' ? (this.at <= 0 ? l.length - 1 : this.at - 1) : (this.at + 1) % l.length; this.key = ''; return true; }
     if (this.at < 0 || this.at >= l.length) return false;
     if (a === 'interact') { const i = l[this.at]!; if (i.no) return true; this.at = -1; this.key = ''; i.run(); return true; }
     if (a === 'back') { this.at = -1; this.key = ''; return true; } return false;
   }
+  private free(): boolean { return this.w.job.phase !== 'fuga' && !duty(this.w) && picks(this.w).length > 0; }
   /** Durante una fuga serve la mappa, non la posta. */
   home(): void { this.at = -1; if (this.page) { this.page = 0; this.key = ''; } }
   /** Dopo un caricamento: niente avvisi arretrati, quello che c'era era già stato letto. */
   reset(): void { this.page = 0; this.at = -1; this.key = ''; this.read = this.w.job.mail[0]?.at ?? 0; }
 
   update(device: Device): void {
+    this.device = device;
     if (this.page === POST) this.read = this.w.job.mail[0]?.at ?? 0;
     const { c, u, w } = this, j = w.job, fresh = (j.mail[0]?.at ?? 0) > this.read;
     // la mappa si muove a fotogrammi alterni, il resto solo quando cambia qualcosa
-    const key = [this.page, stars(j.rep), j.city, w.car === w.hero, j.cash, fresh, goal(j), meter(w)?.text ?? '', device, j.mail.length, this.at, j.contract && target(j)?.name, this.page === 1 || this.page === 2 ? this.items().map((i) => i.label + i.note).join() + tasks(j).map((t) => +t.done).join('') + (j.contract ? worth(j.contract) : '') + [j.debt, j.account, j.rep, j.home, j.stash, vault(j), j.wash, ledger(w).join()].join() : '', this.page === 3 ? diagnosis(w).join() + JSON.stringify(build(w)) : ''].join('|'), changed = key !== this.key;
+    const full = progress(w), free = !this.page && this.free(), pin = free ? this.map.guide.to : null, key = [this.page, full, free, pin?.letter, stars(j.rep), j.city, w.car === w.hero, j.cash, fresh, goal(j), meter(w)?.text ?? '', device, j.mail.length, this.at, j.contract && target(j)?.name, this.page === 1 || this.page === 2 ? this.items().map((i) => i.label + i.note).join() + tasks(j).map((t) => +t.done).join('') + (j.contract ? worth(j.contract) : '') + [j.debt, j.account, j.rep, j.home, j.stash, vault(j), j.wash, ledger(w).join()].join() : '', this.page === 3 ? diagnosis(w).join() + JSON.stringify(build(w)) : ''].join('|'), changed = key !== this.key;
     this.tick ^= 1; if (!changed && (this.page || this.tick)) return; this.key = key; this.frame++;
     c.setTransform(1, 0, 0, 1, 0, 0);
     if (this.page === 0) this.map.draw(c, 0, TOP * u, W * u, (H - TOP - FOOT - 46) * u, u);
     c.setTransform(u, 0, 0, u, 0, 0);
     if (!changed) return;
-    c.textBaseline = 'alphabetic'; c.fillStyle = GOLD; c.fillRect(0, 0, W, TOP); c.fillStyle = INK; c.textAlign = 'left'; c.font = '400 15px "Saira Stencil One"'; c.fillText('MEZZAVITA', 10, 19); c.textAlign = 'right'; c.font = '500 12px Oswald'; c.fillText('3%', W - 28, 18);
-    c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(W - 25, 8, 15, 9); c.fillRect(W - 10, 10.5, 2.5, 4); c.fillRect(W - 23, 10, 2, 5);
+    c.textBaseline = 'alphabetic'; c.fillStyle = GOLD; c.fillRect(0, 0, W, TOP); c.fillStyle = INK; c.textAlign = 'left'; c.font = '400 15px "Saira Stencil One"'; c.fillText('MEZZAVITA', 10, 19); c.textAlign = 'right'; c.font = '500 12px Oswald'; c.fillText(`${full}%`, W - 28, 18);
+    c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(W - 25, 8, 15, 9); c.fillRect(W - 10, 10.5, 2.5, 4); c.fillRect(W - 23, 10, Math.max(2, (11 * full) / 100), 5);
     const n = stars(j.rep); for (let i = 0; i < 5; i++) star(c, 16 + i * 13, 34, 6, n - i); c.textAlign = 'left'; c.fillStyle = INK; c.font = '500 13px Oswald'; c.fillText(standing(j.rep), 82, 38.5, W - 90);
-    if (this.page === 0) { const y = H - FOOT - 46; c.fillStyle = '#211c14'; c.fillRect(0, y, W, 46); c.fillStyle = PAPER; c.textAlign = 'left'; c.font = '400 14px Oswald'; this.wrap(goal(j), 10, y + 19, W - 20, 17, 2); }
+    if (this.page === 0) { const y = H - FOOT - 46; c.fillStyle = '#211c14'; c.fillRect(0, y, W, 46); c.fillStyle = PAPER; c.textAlign = 'left'; c.font = '400 14px Oswald'; if (pin) { c.fillStyle = TRAIL; c.font = '500 14px Oswald'; } this.wrap(pin ? `Verso ${pin.name}` : goal(j), 10, y + 19, W - 20, 17, 2); }
     else { c.fillStyle = '#1a160f'; c.fillRect(0, TOP, W, H - TOP - FOOT); c.fillStyle = GOLD; c.textAlign = 'left'; c.font = '500 17px Oswald'; c.fillText(PAGES[this.page]!, 10, TOP + 25); this.body(); }
-    c.fillStyle = INK; c.fillRect(0, H - FOOT, W, FOOT); c.textAlign = 'right'; c.font = '400 12px Oswald'; c.fillStyle = FAINT; c.fillText(this.at >= 0 ? (device === 'pad' ? 'X conferma' : 'E conferma') : this.items().length ? (device === 'pad' ? 'croce ▴ ▾' : 'tasto Z') : device === 'pad' ? 'croce ◂ ▸' : 'tasto Q', W - 10, H - 9);
+    c.fillStyle = INK; c.fillRect(0, H - FOOT, W, FOOT); c.textAlign = 'right'; c.font = '400 12px Oswald'; c.fillStyle = FAINT; c.fillText(free ? (device === 'pad' ? 'croce ▴ ▾ meta' : 'Z meta') : this.at >= 0 ? (device === 'pad' ? 'X conferma' : 'E conferma') : this.items().length ? (device === 'pad' ? 'croce ▴ ▾' : 'tasto Z') : device === 'pad' ? 'croce ◂ ▸' : 'tasto Q', W - 10, H - 9);
     PAGES.forEach((_, i) => { c.beginPath(); c.arc(16 + i * 14, H - 13, i === this.page ? 4 : 2.6, 0, 7); c.fillStyle = i === this.page ? GOLD : i === POST && fresh ? '#d8502c' : FAINT; c.fill(); });
   }
 

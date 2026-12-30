@@ -1,14 +1,15 @@
 import { ruin } from '../sim/tow';
 import type { World } from '../sim/world';
-import { rival, target, wanted } from '../sim/job';
-import { NOWHERE } from '../sim/prologue';
+import { rival, wanted } from '../sim/job';
 import { hunter } from '../sim/fence';
 import { sees } from '../sim/nav';
 import { business, NAMES } from '../sim/business';
 import { placeOf, NX, NZ, PITCH_X, PITCH_Z, ROAD, town } from '../sim/city';
 import type { Point } from '../sim/plan';
+import { createGuide } from '../sim/route';
 
 /** Metri dal centro al bordo, pixel della mappa stampata per metro, margine attorno al quartiere. */
+export const TRAIL = '#ff4f9a';
 const REACH = 72, INK = 4, EDGE = 14;
 
 const length = (l: Point[]): number => l.reduce((s, [x, z], i) => (i ? s + Math.hypot(x - l[i - 1]![0], z - l[i - 1]![1]) : 0), 0);
@@ -19,7 +20,10 @@ export class MiniMap {
   /** Ultimo punto in cui si è visto chi insegue. */
   private seen: { x: number; z: number } | null = null;
 
+  readonly guide;
+
   constructor(private readonly w: World) {
+    this.guide = createGuide(w);
     const p = this.paper, { city } = w, { x: SX, z: SZ } = city.size; p.width = (SX + 2 * EDGE) * INK; p.height = (SZ + 2 * EDGE) * INK;
     const g = p.getContext('2d')!; g.scale(INK, INK); g.translate(EDGE, EDGE);
     const trace = (l: Point[]) => { g.beginPath(); l.forEach(([x, z], i) => (i ? g.lineTo(x, z) : g.moveTo(x, z))); };
@@ -39,7 +43,7 @@ export class MiniMap {
   private places(): [{ x: number; z: number }, string, string, string][] {
     const { w } = this, j = w.job; if (j.prologue) return []; const l: [{ x: number; z: number }, string, string, string][] = [[j.places.ines, 'I', '#e0b322', 'Ines, benzina e ricambi'], [j.bank.bay, 'B', '#8fb58a', 'Banca Mezzavita'], [j.garage.bay, 'O', '#d99a5b', 'Officina Bielle'], [{ x: w.city.home.x, z: w.city.home.z + 4 }, 'G', '#9fb7d6', j.home ? 'Garage, tuo' : 'Garage in vendita'], [{ x: w.city.exit.x - 3, z: w.city.exit.z }, 'U', '#c9b8e0', j.open ? 'Uscita, pagata' : 'Uscita, a pagamento']]; const k = business(j); if (k) l.push([w.city.wash, NAMES[k].letter, NAMES[k].colour, `${NAMES[k].name}${j.wash ? ', tuo' : ', in vendita'}`]); if (w.city.entry && j.city) l.push([{ x: w.city.entry.x + 3, z: w.city.entry.z }, 'V', '#9fce86', `Si torna a ${town(j.city - 1)}, gratis`]);
     if (j.runs) j.hulks.forEach((h, i) => { if (!j.stripped.includes(i)) l.push([h, 'C', '#a59b83', 'Carcassa da smontare']); });
-    for (const i of j.ward.dead) l.push([w.city.wrecks[i]!, 'C', '#d98f7a', 'Auto venduta, morta di nuovo']); for (const [i, n] of j.ward.fresh) l.push([w.city.wrecks[i]!, 'C', '#a59b83', `Auto del Collaboratore ${n}`]); if (j.ward.stall) l.push([w.city.wrecks[j.ward.stall.i]!, 'M', '#e0b322', 'In vendita, causa decesso']);
+    for (const i of j.ward.dead) l.push([w.city.wrecks[i]!, 'C', '#d98f7a', 'Auto venduta, morta di nuovo']); for (const [i, n] of j.ward.fresh) l.push([w.city.wrecks[i]!, 'C', '#c9a07a', `Auto del Collaboratore ${n}`]); if (j.ward.stall) l.push([w.city.wrecks[j.ward.stall.i]!, 'M', '#e0b322', 'In vendita, causa decesso']);
     if (!j.runs && !j.crank) l.push([w.heap.body, 'R', '#e9dfc6', 'Rottame, di nessuno']); if (ruin(w) && j.told.includes('fattura')) l.push([w.hero.body, 'F', '#7fc4bd', 'Fuoristrada esploso, tuo']); if (!j.boom && w.car !== w.hero) l.push([w.hero.body, 'F', '#7fc4bd', 'Fuoristrada aziendale']);
     if (j.hole) l.push([j.hole, '!', '#a8d94a', 'Buco, tuo']);
     return l;
@@ -54,18 +58,30 @@ export class MiniMap {
     for (let i = 0; i <= NX; i++) { c.save(); c.translate(i * PITCH_X, PITCH_Z * (i % 2 ? 2.5 : 1.5)); c.rotate(-Math.PI / 2); c.fillText(streets.ns[i]!, 0, 0, 38); c.restore(); } }
     c.font = '400 11px "Saira Stencil One"'; c.fillStyle = '#e0b322'; c.textAlign = 'left'; c.fillText(w.city.name.toUpperCase(), -8, -16);
     const dot = (p: { x: number; z: number }, t: string, colour: string) => { c.beginPath(); c.arc(p.x, p.z, 5.4, 0, 7); c.fillStyle = colour; c.fill(); c.strokeStyle = '#14110c'; c.lineWidth = 1.2; c.stroke(); c.fillStyle = '#14110c'; c.font = '600 7.6px Oswald'; c.textAlign = 'center'; c.fillText(t, p.x, p.z + 0.5); };
-    for (const [p, t, colour] of this.places()) dot(p, t, colour); if (w.job.phase === 'calma' && !w.job.prologue) dot(w.chaser.body, hunter(w.job).letter, hunter(w.job).colour); const aim = w.job.prologue ? NOWHERE : target(w.job); if (aim) dot(aim, 'P', '#ffffff'); const two = rival(w.job), D = wanted(w); if (two) dot(two, '2', '#f0b8d8'); if (D && D.x > -300) dot(D, 'D', '#ff8a3c'); for (const g of w.guards) if (g.body.x > -300) dot(g.body, 'E', '#d8502c');
+    this.guide.update(); const { to, path } = this.guide; if (path.length) { this.trail(c, 1); }
+    for (const [p, t, colour] of this.places()) dot(p, t, colour); if (w.job.phase === 'calma' && !w.job.prologue) dot(w.chaser.body, hunter(w.job).letter, hunter(w.job).colour); const two = rival(w.job), D = wanted(w); if (two) dot(two, '2', '#f0b8d8'); if (D && D.x > -300) dot(D, 'D', '#ff8a3c'); for (const g of w.guards) if (g.body.x > -300) dot(g.body, 'E', '#d8502c'); if (to) dot(to, to.letter, TRAIL);
     const { x, z, yaw } = w.car.body; c.save(); c.translate(x, z); c.rotate(-yaw); c.fillStyle = '#fff'; c.strokeStyle = '#14110c'; c.lineWidth = 1; c.beginPath(); c.moveTo(6, 0); c.lineTo(-4, 4); c.lineTo(-2, 0); c.lineTo(-4, -4); c.closePath(); c.fill(); c.stroke();
     c.restore();
   }
-  /** Che cosa vogliono dire le lettere, adesso. */
-  legend(): [string, string][] { const m = new Map(this.places().map(([, t, , n]) => [t, n])), f = hunter(this.w.job); if (!this.w.job.prologue) m.set(f.letter, `${f.name}, ${f.role}`); m.set('P', 'Pacco da ritirare o consegnare'); if (rival(this.w.job)) m.set('2', 'Chi paga il doppio'); if (wanted(this.w)) m.set('D', 'Il tuo lavoro, su ruote'); if (this.w.guards.some((g) => g.body.x > -300)) m.set('E', 'La scorta del blindato'); return [...m]; }
+  /** Il percorso fino alla meta, in metri di gioco: bordo scuro, così si legge su ogni fondo. */
+  private trail(c: CanvasRenderingContext2D, k: number): void {
+    c.lineJoin = c.lineCap = 'round'; c.beginPath(); this.guide.path.forEach(([x, z], i) => (i ? c.lineTo(x, z) : c.moveTo(x, z)));
+    for (const [ink, wide] of [['#14110c', 7], [TRAIL, 4]] as const) { c.strokeStyle = ink; c.lineWidth = wide / (k === 1 ? 2 : k); c.stroke(); }
+  }
+  /** Che cosa vogliono dire i segni che si vedono adesso: lettera, colore e nome, una riga per segno. */
+  legend(): [string, string, string][] {
+    const j = this.w.job, m = new Map<string, [string, string, string]>(), add = (t: string, colour: string, n: string): void => { if (!m.has(t + colour)) m.set(t + colour, [t, colour, n]); };
+    add('', '#ffffff', 'Tu'); const { to } = this.guide; if (to) add(to.letter, TRAIL, `Destinazione: ${to.name}`); if (rival(j)) add('2', '#f0b8d8', 'Chi paga il doppio');
+    const D = wanted(this.w); if (D && D.x > -300) add('D', '#ff8a3c', 'Il tuo lavoro, su ruote'); if (this.w.guards.some((g) => g.body.x > -300)) add('E', '#d8502c', 'La scorta del blindato');
+    const f = hunter(j); if (!j.prologue) add(f.letter, f.colour, `${f.name}, ${f.role}`); for (const [, t, colour, n] of this.places()) add(t, colour, n); return [...m.values()];
+  }
 
   /** `u` è l'unità di misura: pixel per punto dello schermo. */
   draw(c: CanvasRenderingContext2D, x0: number, y0: number, W: number, H: number, u: number): void {
     const { w } = this, me = w.car.body, X = x0 + W / 2, Y = y0 + H * 0.6, k = (W * 0.5) / REACH, turn = me.yaw - Math.PI / 2, cos = Math.cos(turn), sin = Math.sin(turn), j = w.job, pad = 9 * u;
     c.save(); c.beginPath(); c.rect(x0, y0, W, H); c.clip(); c.fillStyle = '#14110c'; c.fillRect(x0, y0, W, H);
     c.save(); c.translate(X, Y); c.rotate(turn); c.scale(k / INK, k / INK); c.drawImage(this.paper, -(me.x + EDGE) * INK, -(me.z + EDGE) * INK); c.restore();
+    this.guide.update(); const { to, path } = this.guide; if (path.length) { c.save(); c.translate(X, Y); c.rotate(turn); c.scale(k, k); c.translate(-me.x, -me.z); this.trail(c, k / u); c.restore(); }
     const dot = (p: { x: number; z: number }, letter: string, colour: string, hollow = false) => {
       const px = p.x - me.x, pz = p.z - me.z, dx = (px * cos - pz * sin) * k, dy = (px * sin + pz * cos) * k;
       // fuori dal riquadro resta appoggiato al bordo, nella direzione giusta
@@ -74,14 +90,15 @@ export class MiniMap {
       c.fillStyle = hollow ? colour : '#14110c'; c.font = `600 ${Math.round(r * 1.5)}px Oswald`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(letter, x, y + r * 0.08);
     };
     for (const [p, t, colour] of this.places()) if ((t !== 'C' && t !== '!') || Math.hypot(p.x - me.x, p.z - me.z) < REACH) dot(p, t, colour);
-    const aim = j.prologue ? NOWHERE : target(j); if (aim) dot(aim, 'P', '#ffffff'); const two = rival(w.job), D = wanted(w); if (two) dot(two, '2', '#f0b8d8'); if (D && D.x > -300) dot(D, 'D', '#ff8a3c'); for (const g of w.guards) if (g.body.x > -300) dot(g.body, 'E', '#d8502c');
+    const two = rival(w.job), D = wanted(w); if (two) dot(two, '2', '#f0b8d8'); if (D && D.x > -300) dot(D, 'D', '#ff8a3c'); for (const g of w.guards) if (g.body.x > -300) dot(g.body, 'E', '#d8502c');
     // chi insegue si vede solo se è in vista o a un passo; poi resta l'ultimo punto noto, finché non torna a casa
     const him = w.chaser.body, { letter: A, colour: red } = hunter(j);
     if (j.prologue) this.seen = null; else if (j.phase === 'calma') { this.seen = null; dot(him, A, red); }
     else { const near = Math.hypot(him.x - me.x, him.z - me.z) < 25 || sees(w, me.x, me.z, him.x, him.z); if (near || !this.seen) this.seen = { x: him.x, z: him.z }; dot(this.seen, A, red, !near); }
+    if (to) dot(to, to.letter, TRAIL);
     const a = 10 * u; c.fillStyle = '#e9dfc6'; c.strokeStyle = '#14110c'; c.lineWidth = 1.6 * u; c.beginPath(); c.moveTo(X, Y - a); c.lineTo(X + a * 0.7, Y + a * 0.75); c.lineTo(X, Y + a * 0.4); c.lineTo(X - a * 0.7, Y + a * 0.75); c.closePath(); c.fill(); c.stroke();
     // la via in cui ci si trova
     const i = Math.max(0, Math.min(NX, Math.round(me.x / PITCH_X))), n = Math.max(0, Math.min(NZ, Math.round(me.z / PITCH_Z))), here = w.city.roads ? (w.city.roads(me.x, me.z, 1e9)?.street.name || w.city.name) : Math.abs(me.x - i * PITCH_X) < Math.abs(me.z - n * PITCH_Z) ? w.city.streets.ns[i]! : w.city.streets.ew[n]!;
-    c.fillStyle = '#14110cc8'; c.fillRect(x0, y0 + H - 18 * u, W, 18 * u); c.fillStyle = '#e9dfc6'; c.font = `400 ${11 * u}px Oswald`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(here, X, y0 + H - 8.5 * u, W - 8 * u); c.restore();
+    c.fillStyle = '#14110cc8'; c.fillRect(x0, y0 + H - 18 * u, W, 18 * u); c.fillStyle = '#e9dfc6'; c.font = `400 ${11 * u}px Oswald`; c.textAlign = to ? 'left' : 'center'; c.textBaseline = 'middle'; c.fillText(here, to ? x0 + 6 * u : X, y0 + H - 8.5 * u, W - (to ? 62 : 8) * u); if (to) { c.textAlign = 'right'; c.font = `600 ${13 * u}px Oswald`; c.fillStyle = TRAIL; c.fillText(`${this.guide.left} m`, x0 + W - 6 * u, y0 + H - 8.5 * u); } c.restore();
   }
 }

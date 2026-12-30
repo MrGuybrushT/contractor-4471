@@ -82,10 +82,10 @@ describe('quartieri', () => {
     const w = rich(), j = w.job; put(w, w.city.wash); expect(nearby(w)).toBe('lavaggio'); choose(w, 'lavaggio'); expect(j.wash).toBe(false); j.account = 800; choose(w, 'lavaggio'); expect([j.wash, j.account]).toEqual([true, 0]); wait(w, 60); expect(j.till).toBeCloseTo(100, 0); choose(w, 'incassa'); expect(j.cash).toBeGreaterThan(6095);
     j.till = washFull(j) - 1; wait(w, 30); expect(j.till).toBe(washFull(j)); const s = JSON.parse(JSON.stringify(save(w))); s.job.till = 'pieno'; expect(parse(JSON.stringify(s))).toMatch(/rovinato/);
   });
-  it('contanti, conto, debito e auto seguono; stelle, garage e buco restano, e al ritorno ci sono ancora', () => {
+  it('contanti, conto, debito, stelle e auto seguono; garage e buco restano, e al ritorno ci sono ancora', () => {
     const w = rich(); w.job.open = w.job.home = w.job.wash = true; w.job.stash = 80; w.job.debt = 1200; w.job.grades.gomme = 2; const z = createWorld(seedOf(1)); restore(z, travel(w, 1));
-    expect([z.job.cash, z.job.debt, z.job.grades.gomme]).toEqual([6000, 1200, 2]); expect([z.job.account, stars(z.job.rep), z.job.hole, z.job.open, z.job.home, z.job.wash]).toEqual([700, 2.5, null, false, false, false]); expect(toll(z.job)).toBe(40000); wait(z, 0.1); expect(z.job.offers[0]!.pay).toBeGreaterThan(200); expect(z.car).toBe(z.heap);
-    z.job.cash = 50; z.job.account = 20; const y = createWorld(7); restore(y, travel(z, 0)); expect([y.job.cash, y.job.account, stars(y.job.rep), y.job.open, y.job.hole]).toEqual([50, 20, 4.5, true, { x: 62, z: 0 }]); expect([y.job.home, y.job.stash, y.job.till]).toEqual([true, 80, expect.closeTo(100 / 600, 2)]);
+    expect([z.job.cash, z.job.debt, z.job.grades.gomme]).toEqual([6000, 1200, 2]); expect([z.job.account, stars(z.job.rep), z.job.hole, z.job.open, z.job.home, z.job.wash]).toEqual([700, 4.5, null, false, false, false]); expect(toll(z.job)).toBe(40000); wait(z, 0.1); expect(z.job.offers[0]!.pay).toBeGreaterThan(200); expect(z.car).toBe(z.heap);
+    z.job.cash = 50; z.job.account = 20; z.job.rep = 10; const y = createWorld(7); restore(y, travel(z, 0)); expect([y.job.cash, y.job.account, stars(y.job.rep), y.job.open, y.job.hole]).toEqual([50, 20, 0.5, true, { x: 62, z: 0 }]); expect([y.job.home, y.job.stash, y.job.till]).toEqual([true, 80, expect.closeTo(100 / 600, 2)]);
   });
   it('indietro si torna dal varco ovest, gratis, e il telefono lo dice', () => {
     const z = createWorld(seedOf(1)); restore(z, travel(rich(), 1)); wait(z, 90); expect(z.job.mail.some((m) => /Borgo Sollecito: varco ovest, la V/.test(m.text))).toBe(true);

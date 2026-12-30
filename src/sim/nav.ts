@@ -7,22 +7,22 @@ import type { World } from './world';
 /** Griglia di caselle percorribili: serve a chi guida senza vedere la strada, cioè agli inseguitori. */
 const CELL = 2, OX = -WALL, OZ = -WALL;
 export interface Grid { W: number; H: number }
-const col = ({ W }: Grid, x: number) => clamp(Math.floor((x - OX) / CELL), 0, W - 1), row = ({ H }: Grid, z: number) => clamp(Math.floor((z - OZ) / CELL), 0, H - 1);
-const cx = ({ W }: Grid, k: number) => OX + ((k % W) + 0.5) * CELL, cz = ({ W }: Grid, k: number) => OZ + (Math.floor(k / W) + 0.5) * CELL;
-const AROUND: [number, number, number][] = [[1, 0, 2], [-1, 0, 2], [0, 1, 2], [0, -1, 2], [1, 1, 3], [1, -1, 3], [-1, 1, 3], [-1, -1, 3]];
+export const col = ({ W }: Grid, x: number) => clamp(Math.floor((x - OX) / CELL), 0, W - 1), row = ({ H }: Grid, z: number) => clamp(Math.floor((z - OZ) / CELL), 0, H - 1);
+export const cx = ({ W }: Grid, k: number) => OX + ((k % W) + 0.5) * CELL, cz = ({ W }: Grid, k: number) => OZ + (Math.floor(k / W) + 0.5) * CELL;
+export const AROUND: [number, number, number][] = [[1, 0, 2], [-1, 0, 2], [0, 1, 2], [0, -1, 2], [1, 1, 3], [1, -1, 3], [-1, 1, 3], [-1, -1, 3]];
 
 export interface Nav extends Grid { fixed: Uint8Array; cost: Uint8Array; field: Uint16Array; next: number; stuck: number; back: number; side: number;
   /** Velocità di crociera massima. */
   top: number }
 
-function mark(g: Grid, grid: Uint8Array, b: Body, pad: number, v: number): void {
+export function mark(g: Grid, grid: Uint8Array, b: Body, pad: number, v: number): void {
   const e = b.radius ?? Math.hypot(b.hl, b.hw);
   for (let j = row(g, b.z - e - pad); j <= row(g, b.z + e + pad); j++) for (let i = col(g, b.x - e - pad); i <= col(g, b.x + e + pad); i++) {
     const k = j * g.W + i, [l, t] = toLocal(b, cx(g, k), cz(g, k)), d = b.radius !== undefined ? Math.hypot(l, t) - b.radius : Math.hypot(Math.max(0, Math.abs(l) - b.hl), Math.max(0, Math.abs(t) - b.hw));
     if (d < pad && grid[k]! < v) grid[k] = v;
   }
 }
-const WALLED = 255;
+export const WALLED = 255;
 export function createNav(w: World): Nav {
   const W = Math.ceil((w.city.size.x + 2 * WALL) / CELL), H = Math.ceil((w.city.size.z + 2 * WALL) / CELL), N = W * H, g = { W, H }, fixed = new Uint8Array(N).fill(1);
   // una porta aperta sta sotto terra: non ferma nessuno
@@ -30,12 +30,15 @@ export function createNav(w: World): Nav {
   return { W, H, fixed, cost: fixed.slice(), field: new Uint16Array(N), next: 0, stuck: 0, back: 0, side: 1, top: 23 };
 }
 
-const FAR = 65535, buckets: number[][] = [];
-/** Distanza di ogni casella dal bersaglio (Dijkstra a secchi: poche migliaia di caselle, meno di un millisecondo). */
+export const FAR = 65535; const buckets: number[][] = [];
 function flood(n: Nav, w: World, x: number, z: number, skip: Body[]): void {
-  const { W, H } = n; n.cost.set(n.fixed);
+  n.cost.set(n.fixed);
   for (const b of w.loose) if (!skip.includes(b)) { mark(n, n.cost, b, 2.4, 3); mark(n, n.cost, b, 1.0, 40); }
-  n.field.fill(FAR); const s = row(n, z) * W + col(n, x); n.field[s] = 0; buckets.length = 0; buckets[0] = [s];
+  spread(n, row(n, z) * n.W + col(n, x));
+}
+/** Distanza di ogni casella da quella di partenza (Dijkstra a secchi: poche migliaia di caselle, meno di un millisecondo). */
+export function spread(n: Grid & Pick<Nav, 'cost' | 'field'>, s: number): void {
+  const { W, H } = n; n.field.fill(FAR); n.field[s] = 0; buckets.length = 0; buckets[0] = [s];
   for (let d = 0; d < buckets.length; d++) for (const k of buckets[d] ?? []) {
     if (n.field[k] !== d) continue;
     const i = k % W, j = (k - i) / W;

@@ -59,7 +59,7 @@ I numeri stanno in `src/sim/trade.ts` e `src/sim/parts.ts`.
 | Varchi | $5.000 dal primo quartiere, $40.000 dal secondo. Gli altri sono in ADR-0005 |
 | Secondo quartiere | Paghe, refurtiva e attività valgono 6 volte quelle del primo. I pezzi costano uguale |
 
-Ogni quartiere conserva stelle, garage con migliorie e scaffale, attività, ricettatore e buchi. Seguono il giocatore auto, contanti, conto e debito.
+Ogni quartiere conserva garage con migliorie e scaffale, attività, ricettatore e buchi. Seguono il giocatore auto, contanti, conto, debito e stelle.
 
 ### Attività
 
@@ -96,9 +96,20 @@ Si pagano dal conto, una alla volta, senza scendere dall'auto, e si vedono tutte
 
 **Durata misurata con piloti automatici.** Primo varco (`tools/prova-partita.ts`): 58-111 minuti di gioco e 43-67 consegne, sei partite su sei concluse. Secondo varco (`tools/prova-secondo.ts`): 27-42 minuti e 35-45 lavori, con strategie oneste, disoneste e miste, sei su sei. Onesto e disonesto si equivalgono. Non sono misure su persone, che di solito impiegano di più.
 
+## Orientarsi
+
+C'è sempre al massimo una destinazione. La decide il lavoro in corso: il punto di ritiro o di consegna, l'officina se si traina una carcassa, il garage se si trasporta una cassaforte. Senza lavori la sceglie il giocatore dal telefono, nella pagina della mappa, e si spegne all'arrivo. Durante una fuga resta solo quella di un pacco da consegnare.
+
+- **Percorso sulla mappa**, lungo le strade, con i metri che mancano.
+- **Il punto d'arrivo non sparisce mai**: fuori dal riquadro resta sul bordo, nella direzione giusta.
+- **Un fumogeno sul posto**, più alto dei tetti. Non aggiunge luci e si dirada sotto i cinquanta metri. Le auto in movimento non ce l'hanno.
+- Niente frecce a schermo: provate e bocciate.
+
+La batteria del telefono misura il completamento del gioco, dal 3% al 100%: rottame in moto 5, per ognuno dei primi quattro quartieri garage 2, attività 2 e varco 8, fuoristrada 4, gancio 4, debito fino a 16 in proporzione, acquisto di Mezzavita 20. Finché il finale non c'è, si ferma prima. Con il ciclo giorno/notte le si affiancherà un orologio.
+
 ## Reputazione
 
-Stelle da corriere, sempre visibili sul telefono, disegnate a mezze stelle. In ogni quartiere si comincia da due e mezza.
+Stelle da corriere, sempre visibili sul telefono, disegnate a mezze stelle. Si comincia da due e mezza. La reputazione è una sola: segue il giocatore in tutti i quartieri, in avanti e all'indietro, e non si azzera mai. Da lei dipendono gli incarichi, e un azzeramento a ogni varco toglierebbe valore a come si è giocato.
 
 - **È simmetrica.** Una consegna vale mezza stella e un contratto una intera: in su se è onesto, in giù se non lo è. Ogni lavoro concluso si vede, da qualunque punto si parta.
 - **Due strade che rendono uguale.** Ogni fascia ha un vantaggio e un prezzo, e lo dice una riga di conti, non una predica.
