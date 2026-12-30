@@ -88,7 +88,7 @@ export function createCarView(A: Assets, M: Mats) {
     // i fari restano nell'elenco delle luci anche di giorno, a zero e con l'ombra ferma: toglierli farebbe ricompilare gli shader
     night(n: number) { glowU.value = 0.1 + 1.2 * n; cabU.value = 0.42 * (0.035 / 0.42) ** n; },
     /** Fari di chi guida, da 0 a 1: `near` è vero a tre metri dal muro di casa, dove gli abbaglianti accecano. */
-    beams(v: number, near = false) { beam = v; lampU.value = 0.12 + 4.88 * v; spot.emissiveIntensity = 5 * v; head.intensity = (near ? 60 : 2600) * v; const on = v > 0; if (head.shadow.autoUpdate !== on) { head.shadow.autoUpdate = on; head.shadow.needsUpdate = true; } },
+    beams(v: number, near = false, lit = 1) { beam = v; lampU.value = (0.12 + 4.88 * v) * lit; spot.emissiveIntensity = 5 * v; head.intensity = (near ? 60 : 2600) * v; const on = v > 0; if (head.shadow.autoUpdate !== on) { head.shadow.autoUpdate = on; head.shadow.needsUpdate = true; } },
     /** `p` è lo stato già interpolato tra due passi della simulazione. */
     update(car: Car, p: { x: number; y: number; z: number; yaw: number; pitch: number; roll: number }, braking: boolean, driving = true) {
       g.position.set(p.x, p.y, p.z); g.rotation.set(p.roll, p.yaw, p.pitch);

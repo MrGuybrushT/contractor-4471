@@ -88,11 +88,11 @@ async function main(): Promise<void> {
   // l'altezza scelta vale per un 16:9: una finestra più larga abbassa le righe invece di aggiungere pixel
   function resize(h: number): void { const a = Math.max(0.5, innerWidth / Math.max(1, innerHeight)), k = Math.min(h, innerHeight * devicePixelRatio, h * Math.sqrt(16 / 9 / a)); renderer.setSize(Math.round(k * a), Math.round(k), false); camera.cam.aspect = a; camera.cam.updateProjectionMatrix(); }
   // il buio cambia poco alla volta: si riscrivono i numeri solo quando si vedrebbe la differenza
-  let dusk = -1, beam = -1;
+  let dusk = -1, beam = -1, lit = 1;
   function mood(dt = 0): void {
     const n = dark(world.job), want = world.job.lights ? Math.min(1, n * 3) : 0, v = !dt || beam < 0 ? want : Math.abs(want - beam) < 0.01 ? want : damp(beam, want, 14, dt);
     if (Math.abs(n - dusk) > 0.003 || (n !== dusk && (n === 0 || n === 1)) || !dt) { dusk = n; air.night(n, city.night.emissive); for (const o of [hero, heap, chaser, mark, claw, ward.show, tail, places, handset, gauges, fx, flare]) o?.night(n); dirty = Math.max(dirty, 3); }
-    beam = v; hero.beams(v, inside(world)); if (world.car === world.heap) heap.night(dusk * (n > 0 ? v / Math.min(1, n * 3) : 1));
+    const on = world.job.lights ? 1 : 0; beam = v; lit = !dt || Math.abs(on - lit) < 0.01 ? on : damp(lit, on, 14, dt); hero.beams(v, inside(world), lit); heap.lit(world.car === world.heap ? lit : 1);
   }
   addEventListener('resize', () => { resize(height); dirty = 3; });
 
