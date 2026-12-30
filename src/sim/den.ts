@@ -16,7 +16,7 @@ export const createShelf = (): Shelf => ({ motore: [], gomme: [], ammortizzatori
 export const createDoor = (): Door => ({ shut: 0, siege: -1, knocks: 0, jam: 0 });
 
 export const DECOR = [
-  { what: 'Un divano vero', gain: 'non serve a niente, ma ha i braccioli', price: 300, done: 'Il divano è entrato. Per le scale non chieda.' },
+  { what: 'Un divano vero', gain: 'non serve a niente, ma ha i braccioli', price: 300, done: 'Il divano è entrato. Delle scale non chiedere.' },
   { what: 'Le luci', gain: 'così si vede in che stato è il resto', price: 800, done: 'Luce. Forse era meglio prima.' },
   { what: 'Il neon «4471»', gain: 'non serve a niente, e si vede dalla strada', price: 1500, done: 'Il tuo numero, al neon. Prima lo leggevano solo i creditori.' },
 ] as const;

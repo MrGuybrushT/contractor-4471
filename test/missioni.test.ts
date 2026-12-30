@@ -5,8 +5,10 @@ import { choose, nearby, rival, swap, talk, target, wanted, refit } from '../src
 import { ALARM, bruise, change, crashed, dress, guest, KINDS, meter, plain, special, touched, type Kind } from '../src/sim/missions';
 import { parse, restore, save } from '../src/sim/save';
 import { openShop } from '../src/sim/shop';
-import { accept, circle, doors, fence, FAME, refresh, sellParcel, stars, worth } from '../src/sim/trade';
+import { accept, circle, doors, fence, FAME, refresh, sellParcel, stake, stakes, stars, worth } from '../src/sim/trade';
 import { goal } from '../src/sim/phone';
+import { fillPrice, level as tank, refuel } from '../src/sim/fuel';
+import { level, rivalTune, TUNES } from '../src/sim/job';
 import { createWorld, stepWorld, type World } from '../src/sim/world';
 
 const help = { counter: 0.75 }, wait = (w: World, s: number) => { for (let i = 0; i < s * 120; i++) stepWorld(w, { ...IDLE, handbrake: true }, help); };
@@ -26,6 +28,25 @@ describe('reputazione', () => {
   it('è simmetrica da qualunque valore, anche dal massimo, e non supera mai gli estremi', () => {
     for (let rep = 0; rep <= 100; rep += 10) for (const kind of [undefined, 'fragile', 'conteso'] as const) { const a = load(kind), b = load(kind); a.job.phase = b.job.phase = 'calma'; a.job.rep = b.job.rep = rep; go(a); choose(a, 'contanti'); sellParcel(b); expect(a.job.rep).toBe(Math.min(100, rep + FAME)); expect(b.job.rep).toBe(Math.max(0, rep - FAME)); if (rep > 10) expect(stars(b.job.rep)).toBe(stars(rep) - 0.5); }
   });
+  it('prima di accettare si legge quante stelle si spostano, e il conto finale coincide', () => {
+    const w = ready(1), j = w.job, o = (k: Kind | undefined) => dress(w, { from: 1, to: 3, cargo: 'x', pay: 100, limit: 50, house: false }, k);
+    for (const k of [undefined, 'fragile', 'conteso', 'doppio', 'fidato', 'sporco'] as const) { const q = load(k, k === 'sporco' ? 1 : 0); q.job.phase = 'calma'; const n = stake(q.job.contract!); if (k === 'fragile' || k === 'conteso' || k === 'doppio') delete q.job.contract!.bid; go(q); choose(q, k === 'fidato' ? 'conto' : 'contanti'); expect(q.job.contract, String(k)).toBeNull(); expect(q.job.rep - 50, String(k)).toBe(n * FAME); }
+    j.rep = 70; expect(stakes(j, o(undefined))).toMatch(/^Mezza stella in più\. Apre clienti fidati/); expect(stakes(j, o('funebre'))).toBe('Una stella in meno');
+    j.rep = 80; expect(stakes(j, o('sporco'))).toMatch(/in meno\. Perdi clienti fidati/); j.rep = 30; expect(stakes(j, o('sporco'))).toMatch(/Apre lavori sporchi/); expect(stakes(j, o('credito'))).toMatch(/decidi tu/);
+  });
+  it('agli estremi cambiano benzina, mance e refurtiva, e nel mezzo niente', () => {
+    const at = (rep: number) => { const w = ready(), j = w.job; j.rep = rep; const full = fillPrice(j, 0); w.job.cash = 9999; j.offers = [dress(w, { from: 1, to: 3, cargo: 'x', pay: 100, limit: 50, house: false }, undefined)]; accept(w, 0); go(w); choose(w, 'carica'); const had = j.cash; go(w); choose(w, 'contanti'); const paid = j.cash - had, q = load(undefined); q.job.rep = rep; const c = q.job.cash; sellParcel(q); return [full, paid, q.job.cash - c]; };
+    const [low, mid, high] = [at(10), at(50), at(90)]; expect([low[0], mid[0], high[0]]).toEqual([69, 55, 44]); expect(high[1]).toBe(mid[1]! + 15); expect(low[1]).toBe(mid[1]); expect(high[2]).toBe(mid[2]); expect(low[2]! / mid[2]!).toBeCloseTo(1.3, 1);
+  });
+  it('un pieno a rate costa quanto un pieno intero, in ogni fascia', () => {
+    for (const rep of [10, 50, 90]) { const w = ready(), j = w.job; j.rep = rep; j.fuel.heap = 0; const full = fillPrice(j, 0), half = Math.floor(full / 2); j.cash = half; refuel(w, 'cash'); expect(tank(w)).toBeCloseTo(half / full, 1); j.cash = 9999; refuel(w, 'cash'); expect(tank(w)).toBe(1); expect(Math.abs(9999 - j.cash + half - full)).toBeLessThanOrEqual(1); }
+  });
+  it('chi cambia fascia riceve un messaggio, chi ci resta no', () => {
+    for (const [rep, sign, says] of [[70, 1, /Quattro stelle/], [80, -1, /Sotto le quattro/], [30, -1, /4471, una stella/], [20, 1, /momento di onestà/], [50, 1, null], [90, 1, null]] as const) { const w = load(undefined, 1); w.job.rep = rep; w.job.post.length = 0; if (sign > 0) { go(w); choose(w, 'contanti'); } else sellParcel(w); const t = w.job.post.map((m) => m.text).join(' '); if (says) expect(t).toMatch(says); else expect(t).not.toMatch(/stell|onestà/); }
+  });
+  it('dal secondo quartiere chi insegue cresce con chi scappa; Attilio no', () => {
+    for (let h = 0; h < 5; h++) { const a = ready(), b = ready(1); for (const w of [a, b]) { w.job.heists = h; w.job.grades.motore = w.job.grades.gomme = 3; w.job.extras.turbo = true; } expect(rivalTune(a.job)).toBe(TUNES[level(a.job)]); const t = rivalTune(b.job), u = TUNES[level(b.job)]!; expect(t.top).toBeGreaterThan(u.top); expect(t.power).toBeGreaterThan(u.power); expect(t.head).toBeGreaterThan(1); expect(t.top).toBeLessThan(33); b.job.grades.motore = b.job.grades.gomme = 0; b.job.extras.turbo = false; expect(rivalTune(b.job)).toBe(u); }
+  });
   it('un contratto vale una stella intera; andare male o rubare a un ricettatore non ne vale nessuna', () => {
     for (const [act, d] of [['mancia', -20], ['grazia', 20], ['riscuoti', 0]] as const) { const w = start('credito', 1); wait(w, 0.2); for (let i = 0; i < 3; i++) { w.mission.cool = 0; touched(w, 5); } near(w, w.mark.body); expect(nearby(w)).toBe('debitore'); choose(w, act); expect(w.job.rep - 50).toBe(d); expect(w.job.contract).toBeNull(); }
     const n = load('fragile'); n.job.contract!.cargo = 'nitroglicerina, agitata di suo'; for (let i = 0; i < 9 && n.job.contract; i++) bruise(n, 9); expect(n.job.contract).toBeNull(); expect(n.job.rep).toBe(50);
@@ -35,7 +56,7 @@ describe('reputazione', () => {
     expect(doors(ready(1).job)).toMatch(/Pompe Funebri/);
   });
   it('alternare onesto e disonesto lascia nel mezzo e rende meno dei due estremi', () => {
-    const run = (honest: (i: number) => boolean) => { const w = ready(); let sum = 0, doorsOpen = 0; w.job.done = 0; w.job.escapes = 0; for (let i = 0; i < 60; i++) { refresh(w); const j = w.job, o = [...j.offers].sort((a, b) => b.pay - a.pay)[0]!; if (circle(j) !== 'mezzo') doorsOpen++; accept(w, j.offers.indexOf(o)); const c = j.contract!; c.stage = 'consegna'; const good = honest(i); sum += good || c.kind === 'sporco' ? worth(c) : fence(c); if (good && c.kind !== 'sporco') { go(w); choose(w, 'conto'); } else sellParcel(w); } return { sum, doorsOpen, rep: w.job.rep }; };
+    const run = (honest: (i: number) => boolean) => { const w = ready(); let sum = 0, doorsOpen = 0; w.job.done = 0; w.job.escapes = 0; for (let i = 0; i < 60; i++) { refresh(w); const j = w.job, o = [...j.offers].sort((a, b) => b.pay - a.pay)[0]!; if (circle(j) !== 'mezzo') doorsOpen++; accept(w, j.offers.indexOf(o)); const c = j.contract!; c.stage = 'consegna'; const good = honest(i); const had = j.cash + j.account; if (good && c.kind !== 'sporco') { go(w); choose(w, 'conto'); } else sellParcel(w); sum += j.cash + j.account - had; } return { sum, doorsOpen, rep: w.job.rep }; };
     const good = run(() => true), bad = run(() => false), mix = run((i) => i % 2 === 0); expect(mix.doorsOpen).toBe(0); expect(mix.rep).toBe(50); expect(good.rep).toBe(100); expect(bad.rep).toBe(0); console.log('onesto', good.sum, 'disonesto', bad.sum, 'alterna', mix.sum); expect(mix.sum).toBeLessThan(good.sum * 0.9); expect(mix.sum).toBeLessThan(bad.sum * 0.9);
   });
 });

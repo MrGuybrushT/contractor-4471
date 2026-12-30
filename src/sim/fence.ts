@@ -1,4 +1,4 @@
-import { circle, rate } from './trade';
+import { circle, HOT, rate } from './trade';
 import type { Job } from './job';
 import { PARTS, type Gear } from './parts';
 
@@ -30,9 +30,9 @@ export const FENCES: readonly Fence[] = [
   },
   {
     name: 'Wanda', role: 'antiquariato recente', letter: 'W', badge: '2137', from: 2, to: 5, paint: [0.05, 0.11, 0.2], sign: ['ANTICHITÀ DI IERI', 'chi rompe scappa. Wanda'],
-    remarks: ['Pezzi unici, tutti di provenienza altrui. Si guarda con gli occhi, si paga con le mani in vista.', 'Attilio? Ah, quello del frigo. E lei, scommetto, quello della batteria. Ho un ottimo occhio per i falsi, e il tuo sorriso lo era.', 'Ho fatto tarare il motore da un orologiaio. Morto, ma preciso.', 'Tocca ancora qualcosa e ti metto in vetrina.'],
-    rants: ['Era del Settecento. Settecento metri da qui, ma sempre storia.', 'Ho una lista clienti. Lei è in un’altra lista.', 'Il collezionista rivuole il pezzo. Io rivoglio lei.', 'Complimenti. La stimo in crescita, come tutto ciò che è raro e sta per sparire.'],
-    caught: 'Restituzione spontanea. Le ho tolto anche il disturbo, in contanti.',
+    remarks: ['Pezzi unici, tutti di provenienza altrui. Si guarda con gli occhi, si paga con le mani in vista.', 'Attilio? Ah, quello del frigo. E tu, scommetto, la storia della batteria. Ho un ottimo occhio per i falsi, e il tuo sorriso lo era.', 'Ho fatto tarare il motore da un orologiaio. Morto, ma preciso.', 'Tocca ancora qualcosa e ti metto in vetrina.'],
+    rants: ['Era del Settecento. Settecento metri da qui, ma sempre storia.', 'Ho una lista clienti. Tu sei in un’altra lista.', 'Il collezionista rivuole il pezzo. Io rivoglio te.', 'Complimenti. Ti stimo in crescita, come tutto ciò che è raro e sta per sparire.'],
+    caught: 'Restituzione spontanea. Ti ho tolto anche il disturbo, in contanti.',
     goods: [{ name: 'l’organo da chiesa, tascabile', value: 140 }, gear('ammortizzatori', 3), { name: 'il quadro del Notaio, col Notaio', value: 170 }, gear('gomme', 3)], always: { name: 'l’orologio di un morto puntuale', value: 150 },
   },
   {
@@ -47,6 +47,6 @@ export const boss = (j: Job): Fence => FENCES[Math.min(j.city, FENCES.length - 1
 /** Pezzi che servono ancora al rottame. Li tiene solo chi comanda nel primo quartiere. */
 export const spares = (j: Job): Goods[] => (j.city || j.runs ? [] : SPARES.filter((g) => !j.have[g.part!] && !j.mounted[g.part!]));
 /** Che cosa tiene in vista adesso. */
-export const wares = (j: Job): Goods => { const g = spares(j)[0] ?? boss(j).goods[j.heists] ?? boss(j).always; return g.gear || g.part ? g : { ...g, value: Math.round((g.value * (j.city ? rate(j) : 1) * (circle(j) === 'basso' ? 1.3 : 1)) / 5) * 5 }; };
+export const wares = (j: Job): Goods => { const g = spares(j)[0] ?? boss(j).goods[j.heists] ?? boss(j).always; return g.gear || g.part ? g : { ...g, value: Math.round((g.value * (j.city ? rate(j) : 1) * (circle(j) === 'basso' ? HOT : 1)) / 5) * 5 }; };
 /** Migliorie di motore e gomme che servono per avere una speranza, per gradino di chi insegue. Misurate con `tools/prova-fuga.ts`. */
 export const NEED = [0, 2, 3, 4, 5, 6] as const;

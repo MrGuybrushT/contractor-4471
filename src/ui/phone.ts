@@ -5,16 +5,16 @@ import { diagnosis, goal, tasks } from '../sim/phone';
 import { ready, target } from '../sim/job';
 import { boss, wares } from '../sim/fence';
 import { ledger } from '../sim/business';
-import { accept, FEE, giveUp, money, pay, RATE, doors, standing, stars, worth } from '../sim/trade';
+import { accept, FEE, giveUp, money, pay, RATE, doors, stake, stakes, standing, stars, worth } from '../sim/trade';
 import type { World } from '../sim/world';
 import { MiniMap } from './map';
 
 const PAGES = ['Mappa', 'Lavori', 'Banca', 'Auto', 'Messaggi'] as const, POST = 4, W = 180, H = 340, TOP = 46, FOOT = 26;
 const INK = '#14110c', PAPER = '#e9dfc6', GOLD = '#e0b322', FAINT = '#a59b83';
 
-function star(c: CanvasRenderingContext2D, x: number, y: number, r: number, on: number): void {
+function star(c: CanvasRenderingContext2D, x: number, y: number, r: number, on: number, ink = INK): void {
   c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath();
-  c.strokeStyle = c.fillStyle = INK; c.lineWidth = 1; c.stroke(); if (on >= 1) c.fill(); else if (on > 0) { c.save(); c.beginPath(); c.rect(x - r - 1, y - r - 1, r + 1, 2 * r + 2); c.clip(); c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.fill(); c.restore(); }
+  c.strokeStyle = c.fillStyle = ink; c.lineWidth = 1; c.stroke(); if (on >= 1) c.fill(); else if (on > 0) { c.save(); c.beginPath(); c.rect(x - r - 1, y - r - 1, r + 1, 2 * r + 2); c.clip(); c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.fill(); c.restore(); }
 }
 /** Schermo del telefono aziendale. Lo stesso disegno va nell'angolo dell'interfaccia e sul cruscotto. */
 export class Phone {
@@ -28,9 +28,9 @@ export class Phone {
   get current(): number { return this.page; }
   turn(d: number): void { this.page = (this.page + d + PAGES.length) % PAGES.length; this.at = -1; this.key = ''; }
   /** Cose che si possono fare dalla pagina aperta. */
-  private items(): { label: string; note: string; no?: boolean; run: () => void }[] {
+  private items(): { label: string; note: string; no?: boolean; stars?: number; tell?: string; run: () => void }[] {
     const { w } = this, j = w.job, c = j.contract;
-    if (this.page === 1) return c ? (c.stage !== 'consegna' ? [{ label: 'Rinuncia', note: 'Ne arriveranno altri. Purtroppo', run: () => giveUp(w) }] : []) : j.offers.map((o, i) => ({ label: label(j, o)?.[0] ?? `${j.stops[o.from]!.name} ▸ ${j.stops[o.to]!.name}`, note: `${money(o.pay)} · ${label(j, o)?.[1] ?? `${o.limit} s${o.house ? ' · Mezzavita' : ''}`}`, no: j.phase === 'fuga', run: () => { if (accept(w, i)) this.home(); } }));
+    if (this.page === 1) return c ? (c.stage !== 'consegna' ? [{ label: 'Rinuncia', note: 'Ne arriveranno altri. Purtroppo', run: () => giveUp(w) }] : []) : j.offers.map((o, i) => ({ label: label(j, o)?.[0] ?? `${j.stops[o.from]!.name} ▸ ${j.stops[o.to]!.name}`, note: `${money(o.pay)} · ${label(j, o)?.[1] ?? `${o.limit} s${o.house ? ' · Mezzavita' : ''}`}`, no: j.phase === 'fuga', stars: stake(o), tell: j.boom ? stakes(j, o) : '', run: () => { if (accept(w, i)) this.home(); } }));
     if (this.page === 2) { const some = Math.min(RATE, j.debt), all = j.debt > 0 && j.account >= j.debt + FEE; return [{ label: `Paga ${money(some || RATE)} di debito`, note: !j.debt ? 'Nessun debito' : j.account < some + FEE ? 'Conto insufficiente' : `Commissione ${money(FEE)}`, no: !some || j.account < some + FEE, run: () => { pay(w, 'account', RATE); } }, ...(all ? [{ label: 'Estingui il debito', note: `${money(j.debt)}, commissione ${money(FEE)}`, run: () => { pay(w, 'account', Infinity); } }] : [])]; }
     return [];
   }
@@ -72,13 +72,13 @@ export class Phone {
     if (this.page === 1 && j.contract) { const o = j.contract; line(goal(j), PAPER, 15); line(o.cargo[0]!.toUpperCase() + o.cargo.slice(1), FAINT, 13, 16); line(`Vale ${money(worth(o))}${o.hits && !o.kind ? `, botte ${o.hits}` : ''}`, GOLD); const m = meter(w); if (m) line(m.text, m.bad ? '#e0653f' : PAPER, 14); }
     if (this.page === 2) { line('Debito', FAINT, 12, 14); c.fillStyle = PAPER; c.font = '500 26px Oswald'; c.fillText(money(j.debt), 10, y + 8); y += 34; line('Conto', FAINT, 12, 14); c.fillStyle = PAPER; c.font = '500 20px Oswald'; c.fillText(money(j.account), 10, y + 3); y += 28; }
     this.items().forEach((i, k) => {
-      const on = k === this.at; c.fillStyle = on ? GOLD : '#2a241a'; c.fillRect(6, y - 14, W - 12, 38); c.fillStyle = on ? INK : i.no ? FAINT : PAPER; c.font = '500 13px Oswald'; c.fillText(i.label, 12, y + 1, W - 24); c.fillStyle = on ? INK : i.no ? FAINT : GOLD; c.font = '400 12px Oswald'; c.fillText(i.note, 12, y + 17, W - 24); y += 43;
+      const on = k === this.at; c.fillStyle = on ? GOLD : '#2a241a'; c.fillRect(6, y - 14, W - 12, 38); c.fillStyle = on ? INK : i.no ? FAINT : PAPER; c.font = '500 13px Oswald'; c.fillText(i.label, 12, y + 1, W - 24); c.fillStyle = on ? INK : i.no ? FAINT : GOLD; c.font = '400 12px Oswald'; c.fillText(i.note, 12, y + 17, W - (i.stars === undefined ? 24 : 58)); if (i.stars !== undefined) { c.textAlign = 'right'; c.fillText(i.stars ? `${i.stars > 0 ? '+' : '−'}${Math.abs(i.stars) > 1 ? '1' : '½'}` : '±1', W - 26, y + 17); c.textAlign = 'left'; star(c, W - 17, y + 13, 5.5, 1, on ? INK : i.no ? FAINT : GOLD); } y += 43;
     });
-    if (this.page === 2) { if (j.home) line(`In garage ${money(j.stash)} su ${money(vault(j))}`, PAPER, 13, 16); for (const t of ledger(w)) line(t, PAPER, 13, 16); line(j.debt > RATE * 365 ? `A ${money(RATE)} al giorno, ${Math.ceil(j.debt / RATE / 365)} anni.` : 'Il conto la segue ovunque.', FAINT, 12, 15, 3); }
-    if (this.page === 1 && !j.contract && j.boom) { line(doors(j), PAPER, 12, 15, 2); const can = ready(j), g = wares(j); line(`${boss(j).name}: ${g.name}, ${money(g.value)}. ${can ? 'Ci si può provare' : 'Serve più auto'}`, can ? PAPER : FAINT, 12, 15, 2); }
+    if (this.page === 2) { if (j.home) line(`In garage ${money(j.stash)} su ${money(vault(j))}`, PAPER, 13, 16); for (const t of ledger(w)) line(t, PAPER, 13, 16); line(j.debt > RATE * 365 ? `A ${money(RATE)} al giorno, ${Math.ceil(j.debt / RATE / 365)} anni.` : 'Il conto ti segue ovunque.', FAINT, 12, 15, 3); }
+    if (this.page === 1 && !j.contract && j.boom) { const tell = this.items()[this.at]?.tell; line(tell || doors(j), tell ? GOLD : PAPER, 12, 15, tell ? 3 : 2); const can = ready(j), g = wares(j); line(`${boss(j).name}: ${g.name}, ${money(g.value)}. ${can ? 'Ci si può provare' : 'Serve più auto'}`, can ? PAPER : FAINT, 12, 15, 2); }
     if (this.page === 1) for (const t of tasks(w.job).filter((q) => !q.done).slice(0, 1)) { c.strokeStyle = t.done ? FAINT : GOLD; c.lineWidth = 1.5; c.strokeRect(11, y - 11, 11, 11); if (t.done) { c.beginPath(); c.moveTo(13, y - 6); c.lineTo(16, y - 2.5); c.lineTo(22, y - 12); c.stroke(); } c.fillStyle = t.done ? FAINT : PAPER; c.font = '400 14px Oswald'; y = this.wrap(t.text, 30, y, W - 40, 17, 2) + 26; }
     if (this.page === 3) { c.fillStyle = FAINT; c.font = '400 13px Oswald'; c.fillText(w.car === w.hero ? (w.job.city ? 'Fuoristrada aziendale, in prestito' : 'Fuoristrada aziendale, in preavviso') : 'Il tuo rottame', 10, y - 2); y += 22; for (const [k, v] of diagnosis(w)) { c.fillStyle = FAINT; c.font = '400 12px Oswald'; c.fillText(k, 10, y); c.fillStyle = PAPER; c.font = '400 14px Oswald'; y = this.wrap(v, 10, y + 17, W - 20, 17, 2) + 21; } }
-    if (this.page === POST) { if (!w.job.mail.length) { c.fillStyle = FAINT; c.font = '400 14px Oswald'; c.fillText('Nessuno. Si goda il silenzio.', 10, y); } for (const m of w.job.mail) { if (y > H - FOOT - 40) break; c.fillStyle = GOLD; c.font = '500 12px Oswald'; c.fillText(m.from, 10, y); c.fillStyle = PAPER; c.font = '400 13px Oswald'; y = this.wrap(m.text, 10, y + 16, W - 20, 16, 4) + 24; } }
+    if (this.page === POST) { if (!w.job.mail.length) { c.fillStyle = FAINT; c.font = '400 14px Oswald'; c.fillText('Nessuno. Goditi il silenzio.', 10, y); } for (const m of w.job.mail) { if (y > H - FOOT - 40) break; c.fillStyle = GOLD; c.font = '500 12px Oswald'; c.fillText(m.from, 10, y); c.fillStyle = PAPER; c.font = '400 13px Oswald'; y = this.wrap(m.text, 10, y + 16, W - 20, 16, 4) + 24; } }
   }
   /** Scrive a capo e restituisce la quota dell'ultima riga. */
   private wrap(t: string, x: number, y: number, max: number, step: number, lines: number): number {

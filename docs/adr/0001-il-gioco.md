@@ -14,7 +14,7 @@ Il gioco parte da quattro vincoli, nati dalle prove di un primo esperimento oggi
 
 Il giocatore è il Collaboratore 4471 di Mezzavita, un'app di consegne che è anche una banca. Perde un carico di scorie, viene licenziato e si ritrova con un debito che non può pagare. Rimette in moto un rottame, lo migliora, mette insieme i contanti per corrompere una guardia e cambia quartiere.
 
-Il tono è commedia nera. Il protagonista è muto, senza nome e di sesso non dichiarato. Mezzavita dà del Lei e scrive "Collaboratore", al maschile, a chiunque: il modulo prevede un campo solo. Si evitano i participi che, con il Lei, suonano femminili.
+Il tono è commedia nera. Il protagonista è muto, senza nome e di sesso non dichiarato. Tutti gli danno del tu, Mezzavita compresa: la sua freddezza sta nel tono, non nel pronome (Emanuele, 30 dicembre 2026, su segnalazione dei tester; prima alcuni usavano il Lei). Vale per messaggi, menu, insegne e README. Mezzavita scrive "Collaboratore", al maschile, a chiunque: il modulo prevede un campo solo.
 
 ## Regole generali
 
@@ -100,13 +100,14 @@ Si pagano dal conto, una alla volta, senza scendere dall'auto, e si vedono tutte
 Stelle da corriere, sempre visibili sul telefono, disegnate a mezze stelle. In ogni quartiere si comincia da due e mezza.
 
 - **È simmetrica.** Una consegna vale mezza stella e un contratto una intera: in su se è onesto, in giù se non lo è. Ogni lavoro concluso si vede, da qualunque punto si parta.
-- **Apre porte, non dà multe.** Non cambia le paghe dei lavori comuni.
+- **Due strade che rendono uguale.** Ogni fascia ha un vantaggio e un prezzo, e lo dice una riga di conti, non una predica.
+- **Si legge prima.** Ogni offerta mostra le stelle che sposta; scegliendola, il telefono dice che cosa si apre o si perde. Al cambio di fascia arriva un messaggio.
 
 | Stelle | Che cosa si apre |
 | --- | --- |
-| Da 4 in su | Clienti fidati: pagano il doppio, solo sul conto |
+| Da 4 in su | Clienti fidati: pagano il doppio, solo sul conto. Mancia del 15% su ogni consegna intera e puntuale. Pieno scontato del 20% |
 | In mezzo | Clienti comuni |
-| Da 1 in giù | Lavori senza mittente al doppio, solo in contanti; dal secondo quartiere le Pompe Funebri Rapide. Il ricettatore vende con lo sconto e la refurtiva vale il 30% in più |
+| Da 1 in giù | Lavori senza mittente al doppio, solo in contanti; dal secondo quartiere le Pompe Funebri Rapide. Il ricettatore vende con lo sconto e la refurtiva vale il 30% in più, come i pacchi venduti a Ines. La benzina costa il 25% in più |
 
 - Una consegna di Mezzavita c'è sempre, per chiunque.
 - Rubare a un ricettatore non muove le stelle. Nemmeno andare male: un pacco esploso o perso costa la paga, non la reputazione.
@@ -128,7 +129,7 @@ Ogni lavoro chiede di guidare in modo diverso, si fa senza scendere dall'auto e 
 | Trasporto del caro estinto | Secondo quartiere, dopo tre contratti | Bara sul tetto e due auto di parenti dietro. Sotto i 45 km/h e senza inchiodare. Con il V8 da carro funebre il 30% in più |
 | Auto su ordinazione | Secondo quartiere, dopo tre contratti | Rubare un fuoristrada di Mezzavita e portarlo intero al ricettatore. L'antifurto lo spegne se resta a lungo sotto i 30 km/h. In alternativa si vende a pezzi da Bielle o si tiene in garage |
 
-Chi insegue deve potersi seminare anche con il rottame di serie. Il pacco conteso e la caccia a chi ha in tasca i soldi del varco sono gli unici casi in cui il ricettatore attacca per primo.
+Chi insegue deve potersi seminare anche con il rottame di serie. Dal secondo quartiere il ricettatore migliora l'auto insieme al giocatore: ogni miglioria oltre il minimo richiesto per la fuga gli dà un po' di velocità, spinta e intuito, fino a quattro passi. Attilio non cambia. I piloti automatici con l'auto al massimo si salvano con frequenza simile nei due casi. Il pacco conteso e la caccia a chi ha in tasca i soldi del varco sono gli unici casi in cui il ricettatore attacca per primo.
 
 ## L'auto
 
@@ -149,7 +150,7 @@ Restare in un quartiere costa, ma non lascia mai a piedi. Le cifre stanno in `sr
 | Situazione | Regola |
 | --- | --- |
 | Pieno | Dura 15-20 minuti di guida normale. Meno correndo, molto meno con il V8 e il turbo |
-| Prezzo | Mezza consegna, circa $55 nel primo quartiere, e cresce con le paghe. Da Ines, in contanti o dal conto, senza commissione. Se i soldi non bastano si mette ciò che c'è |
+| Prezzo | Mezza consegna, circa $55 nel primo quartiere, e cresce con le paghe; varia con le stelle. Da Ines, in contanti o dal conto, senza commissione. Se i soldi non bastano si mette ciò che c'è |
 | Riserva | Sotto il 20%: spia e messaggio di Mezzavita. Basta per un lavoro e per arrivare al distributore |
 | Serbatoio vuoto | L'auto procede piano e tossendo, ma non si ferma. Durante una fuga il vuoto non ha effetto |
 | Senza soldi | Con il tubo si succhia gratis dai relitti, solo in riserva e una volta per relitto |

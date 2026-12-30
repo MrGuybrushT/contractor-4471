@@ -7,7 +7,7 @@ import { createWorld, stepWorld } from '../src/sim/world';
 
 const D = 1 / 120, HEISTS = Number(process.argv[2] ?? 0), CAR = process.argv[3] ?? 'fuoristrada', CITY = Number(process.argv[4] ?? 0), row: string[] = []; let all = 0, ok = '';
 for (const [name, gas, react, top] of [['nonno', 0.55, 40, 16], ['distratto', 0.8, 25, 22], ['medio', 0.95, 10, 26], ['bravo', 1, 1, 30], ['lesto', 1, 1, 40]] as const) {
-  let won = 0, hold = 0, time = 0; const N = 12;
+  let won = 0, hold = 0, time = 0; const N = Number(process.env.N ?? 12);
   for (let k = 0; k < N; k++) {
     const w = createWorld(seedOf(CITY)), j = w.job, a = j.places.attilio; j.city = CITY; j.heists = CITY || !HEISTS ? HEISTS : HEISTS - 1; if (HEISTS) j.runs = true;
     if (CAR !== 'fuoristrada') { j.runs = j.boom = true; j.mounted.batteria = j.mounted.carburatore = true; const [m, g, t] = [...CAR].map(Number); j.grades.motore = m!; j.grades.gomme = g!; j.extras.turbo = !!t; swap(w); refit(w); Object.assign(w.hero.body, { x: -300, z: -300 }); }

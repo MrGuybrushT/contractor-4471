@@ -68,7 +68,7 @@ export function dress(w: World, o: Offer, kind: Kind | undefined): Offer {
   if (kind === 'fragile') return { ...q, limit: 0, cargo: FRAGILE[(j.round >> 1) % 2]![0] };
   if (kind === 'conteso') return { ...q, limit: 0, cargo: 'una cosa che si muove, ma poco' };
   if (kind === 'estinto') { const a = j.stops[0]!, l = j.stops.map((s, i) => [far(a, s), i] as const).sort((p, r) => r[0] - p[0]), to = l[j.round % 3]![1]; return { ...q, from: 0, to, limit: 0, cargo: 'il caro estinto', pay: Math.round((100 * WORTH.estinto) / 5) * 5 * rate(j) }; }
-  if (kind === 'sporco') return { ...q, cargo: 'niente. Lei non ha visto niente' };
+  if (kind === 'sporco') return { ...q, cargo: 'niente. Tu non hai visto niente' };
   if (kind === 'credito' || kind === 'funebre' || kind === 'ordine') return { ...q, limit: 0, to: 0, house: kind === 'credito', cargo: kind === 'credito' ? 'un debito altrui' : kind === 'funebre' ? 'un cliente, quasi' : 'un’auto non tua', pay: Math.round((105 * WORTH[kind]) / 5) * 5 * rate(j) };
   return q;
 }
@@ -82,7 +82,7 @@ export function label(j: Job, o: Offer): [string, string] | null {
     case 'funebre': return ['Pompe Funebri Rapide', 'serve un incidente'];
     case 'estinto': return [`Caro estinto ${to}`, 'max 45 km/h'];
     case 'ordine': return ['Auto su ordinazione', `per ${boss(j).name}`];
-    case 'fidato': return [`Cliente fidato ${to}`, `${o.limit} s · sul conto`];
+    case 'fidato': return [`Chiede di te ${to}`, `${o.limit} s · sul conto`];
     case 'sporco': return [`Senza mittente ${to}`, `${o.limit} s · contanti`];
     default: return null;
   }
@@ -102,8 +102,8 @@ function release(w: World): void {
 function plant(w: World): void { const j = w.job, s = j.stops[j.contract!.from]!, c = Math.cos(s.yaw), n = Math.sin(s.yaw), p = freeSpot(w, s.x + c * 9 - n * 2.6, s.z - n * 9 - c * 2.6, s.yaw, 2.2, 0.95); set(w, w.hero, p.x, p.z, s.yaw); rest(w, w.hero); }
 export function begun(w: World): void {
   const j = w.job, c = j.contract!; if (!c.kind) return; c.care = 100; const once = (id: string, from: string, text: string, wait = 1) => { if (j.told.includes(id)) return; j.told.push(id); send(w, from, text, wait); };
-  if (c.kind === 'credito') { c.stage = 'caccia'; release(w); once('m-credito', 'Mezzavita Recupero', 'Il debitore è la D sulla mappa. Lo tamponi finché si ricorda di noi. Tre volte, di solito.'); }
-  if (c.kind === 'funebre') { c.stage = 'caccia'; release(w); once('m-funebre', 'Pompe Funebri Rapide', 'Carissimo, il cliente è la D e ancora non lo sa: non glielo dica, sarebbe scortese. Lo accompagni contro un muro, con garbo. Più sembra un incidente, più le siamo riconoscenti.'); }
+  if (c.kind === 'credito') { c.stage = 'caccia'; release(w); once('m-credito', 'Mezzavita Recupero', 'Il debitore è la D sulla mappa. Tamponalo finché si ricorda di noi. Tre volte, di solito.'); }
+  if (c.kind === 'funebre') { c.stage = 'caccia'; release(w); once('m-funebre', 'Pompe Funebri Rapide', 'Carissimo, il cliente è la D e ancora non lo sa: non dirglielo, sarebbe scortese. Accompagnalo contro un muro, con garbo. Più sembra un incidente, più ti siamo riconoscenti.'); }
   if (c.kind === 'ordine') { c.stage = 'caccia'; plant(w); once('m-ordine', boss(j).name, 'Voglio un fuoristrada di Mezzavita, intero. È la D. Con quello che hai fatto al tuo, non ne restano molti.'); }
 }
 /** Il pacco è a bordo: qui i lavori cominciano ad andare storti. */
@@ -142,7 +142,7 @@ export function touched(w: World, v: number): void {
 /** L'auto della D ha preso qualcosa che non è il giocatore. */
 export function crashed(w: World, v: number): void {
   const c = w.job.contract, m = w.mission; if (c?.kind !== 'funebre' || c.stage !== 'caccia' || m.touch > 3) return; m.harm += v; if (m.harm < WRECKED) return;
-  rest(w, w.mark); c.stage = 'consegna'; c.to = 0; say(w, 'tonfo', (c.care ?? 100) > 70 ? 'Incidente. Tragico, banale, perfetto.' : 'Incidente, diciamo. Il verbale sarà creativo.'); send(w, 'Pompe Funebri Rapide', 'La ringrazio, carissimo. Il carro era già lì. Quando le è comodo passi da noi per il compenso, la P. E guidi piano, mi raccomando.', 4);
+  rest(w, w.mark); c.stage = 'consegna'; c.to = 0; say(w, 'tonfo', (c.care ?? 100) > 70 ? 'Incidente. Tragico, banale, perfetto.' : 'Incidente, diciamo. Il verbale sarà creativo.'); send(w, 'Pompe Funebri Rapide', 'Ti ringrazio, carissimo. Il carro era già lì. Quando ti è comodo passa da noi per il compenso, la P. E guida piano, mi raccomando.', 4);
 }
 
 /** Comandi dell'auto della D, o niente se non sta guidando. */
@@ -207,8 +207,8 @@ export function change(w: World): void { const j = w.job, { x, z, yaw } = w.car.
 export function settle(w: World, how: 'riscuoti' | 'mancia' | 'grazia'): void {
   const j = w.job, c = j.contract; if (c?.kind !== 'credito' || c.stage !== 'caccia' || c.hits < BLOWS) return;
   if (how === 'riscuoti') { j.account += c.pay; say(w, 'soldi', `Riscosso. +${money(c.pay)} sul conto. Lui ha detto grazie, per abitudine.`); }
-  if (how === 'mancia') { const v = tip(c); j.cash += v; say(w, 'soldi', `+${money(v)} in contanti. Non l’hai mai visto.`); send(w, 'Mezzavita Recupero', 'Debitore irreperibile, dice lei. Curioso: ha la sua vernice sul paraurti.', 5); }
-  if (how === 'grazia') { say(w, 'pezzo', 'Se n’è andato senza salutare. Era commosso, o in seconda.'); send(w, 'Numero sconosciuto', 'Non ho soldi, ma ho amici. Ho detto a tutti che lei è una persona. Qualcuno ci ha creduto.', 7); }
+  if (how === 'mancia') { const v = tip(c); j.cash += v; say(w, 'soldi', `+${money(v)} in contanti. Non l’hai mai visto.`); send(w, 'Mezzavita Recupero', 'Debitore irreperibile, dici tu. Curioso: hai la sua vernice sul paraurti.', 5); }
+  if (how === 'grazia') { say(w, 'pezzo', 'Se n’è andato senza salutare. Era commosso, o in seconda.'); send(w, 'Numero sconosciuto', 'Non ho soldi, ma ho amici. Ho detto a tutti che sei una persona. Qualcuno ci ha creduto.', 7); }
   close(w, how === 'mancia' ? -1 : how === 'grazia' ? 1 : 0);
 }
 export const tip = (c: Contract): number => Math.round((c.pay * 1.6) / 5) * 5;

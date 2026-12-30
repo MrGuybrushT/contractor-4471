@@ -72,7 +72,7 @@ export function offer(w: World): Talk {
   const full = j.till >= washFull(j), sums = `In cassa ci sono ${money(Math.floor(j.till))}. Ce ne stanno ${money(washFull(j))}, poi basta.`, f = found(j), away = others(w).filter((q) => q.wash).length;
   const text = k === 'lavaggio' ? (full ? 'La cassa è piena: finché non passi, i clienti escono sporchi e gratis.' : sums)
     : k === 'pizzo' ? `${sums} I ragazzi ${away ? 'girano da soli nei quartieri vecchi. Nell’ultimo' : 'giocano a carte: qui'} si muovono solo quando chiudi un lavoro.`
-    : `${sums} ${f ? 'E c’è un pezzo da parte. Non chieda di chi era: potrebbe essere ancora caldo.' : 'Da parte non c’è niente. Di notte si lavora meglio.'}`;
+    : `${sums} ${f ? 'E c’è un pezzo da parte. Non chiedere di chi era: potrebbe essere ancora caldo.' : 'Da parte non c’è niente. Di notte si lavora meglio.'}`;
   return { spot, who, text, choices: [{ act: 'incassa', label: `Ritira ${money(Math.floor(j.till))} in contanti`, ...(j.till >= 1 ? {} : { no: 'Ancora niente' }) }, ...(f ? [...('junk' in f ? [] : [{ act: 'montararo' as const, label: `Monta: ${nameOf(f)}, gratis`, ...(w.car === w.heap ? {} : { no: 'Sulla tua auto, non su questa' }) }]), { act: 'vendiraro' as const, label: `Rivendi: ${nameOf(f)}, ${money(resale(j))}` }] : []), bye] };
 }
 /** Una riga per il telefono. */

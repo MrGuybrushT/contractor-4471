@@ -54,7 +54,7 @@ Saldato il debito arrivano tre cose, in quest'ordine:
 
 1. **La ricevuta.** "Pratica 4471 chiusa."
 2. **La telefonata del 4472,** disperato: ha perso il carico e l'hanno licenziato. Il giocatore sa chi glielo ha strappato. Lui no.
-3. **L'offerta di Mezzavita:** diventare **socio**, con il 10% del debito di ogni corriere rovinato, $50.000 a testa. L'offerta arriva anche a chi l'ha rapinata, perché una macchina non serba rancore: "Abbiamo calcolato che come socio lei ci costa il 38% in meno."
+3. **L'offerta di Mezzavita:** diventare **socio**, con il 10% del debito di ogni corriere rovinato, $50.000 a testa. L'offerta arriva anche a chi l'ha rapinata, perché una macchina non serba rancore: "Abbiamo calcolato che come socio ci costi il 38% in meno."
 
 | Strada | Guadagno | Prezzo di Mezzavita |
 | --- | --- | --- |

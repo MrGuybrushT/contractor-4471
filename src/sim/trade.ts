@@ -65,10 +65,28 @@ export function esteem(j: Job, sign: 1 | -1, kind?: Kind): void { j.rep = Math.m
 /** Le stelle aprono porte, non danno multe: da quattro in su i clienti onesti, da una in giù quelli che pagano in contanti. In mezzo, il lavoro di tutti. */
 export const HIGH = 4, LOW = 1;
 export const circle = (j: Job): 'alto' | 'basso' | 'mezzo' => (stars(j.rep) >= HIGH ? 'alto' : stars(j.rep) <= LOW ? 'basso' : 'mezzo');
+/** Che cosa cambia agli estremi della scala: mancia di chi si fida, prezzo della benzina da Ines, sovrapprezzo su refurtiva e pacchi venduti. */
+export const TIP = 0.15, PUMP = { alto: 0.8, mezzo: 1, basso: 1.25 } as const, HOT = 1.3;
+/** Mezze stelle che un'offerta sposta, col segno. Zero se decide chi guida, a lavoro fatto. */
+export const stake = (o: Offer): number => (o.kind === 'credito' ? 0 : o.kind === 'funebre' || o.kind === 'ordine' ? -2 : o.kind === 'sporco' ? -1 : o.kind === 'estinto' ? 2 : 1);
+const GATES = { alto: 'clienti fidati, mance e pieno scontato', basso: 'lavori sporchi, ma la benzina costa di più' } as const;
+/** Che cosa succede alla reputazione accettando: lo si legge prima, non dopo. */
+export function stakes(j: Job, o: Offer): string {
+  const n = stake(o); if (!n) return 'Una stella in più o in meno: decidi tu, davanti al debitore';
+  const was = circle(j), now = circle({ ...j, rep: Math.max(0, Math.min(100, j.rep + n * FAME)) }), size = `${Math.abs(n) > 1 ? 'Una stella' : 'Mezza stella'} in ${n > 0 ? 'più' : 'meno'}`;
+  return was === now ? (was === 'mezzo' ? size : `${size}. Resti in fascia ${was === 'alto' ? 'alta' : 'bassa'}`) : now !== 'mezzo' ? `${size}. Apre ${GATES[now]}` : `${size}. Perdi ${was === 'alto' ? GATES.alto : 'i lavori sporchi, e la benzina torna normale'}`;
+}
+/** Chi scrive quando si entra in una fascia o se ne esce. La voce gentile delle Pompe Funebri non si presenta: per quello c'è tempo. */
+function moved(w: World, was: ReturnType<typeof circle>): void {
+  const j = w.job, now = circle(j); if (now === was) return; const say = (from: string, text: string): void => send(w, from, text, 9);
+  if (now === 'alto') say('Mezzavita Valutazioni', `Quattro stelle. Da adesso i clienti chiedono di te e lasciano il ${TIP * 100}% di mancia, e Ines ti fa il 20% di sconto sul pieno. Non affezionarti: è a noleggio.`);
+  else if (now === 'basso') say(j.city ? 'Pompe Funebri Rapide' : 'Una voce gentile', `Carissimo 4471, una stella! Finalmente un professionista. Lavori sporchi in contanti, e tutto quello che non è tuo vale il 30% in più. La benzina invece costa il 25% in più: Ines ha una morale.`);
+  else if (was === 'alto') say('Mezzavita Valutazioni', 'Sotto le quattro stelle: niente mance, niente sconto. I clienti fidati si fidano di un altro.');
+  else say(j.city ? 'Pompe Funebri Rapide' : 'Una voce gentile', 'Carissimo, più di una stella? Capita a tutti un momento di onestà. Ines torna al prezzo normale, noi aspettiamo che ti passi.');
+}
 /** La riga sotto le offerte: dove portano le stelle, in su e in giù. */
 export function doors(j: Job): string {
-  const low = j.city ? 'Pompe Funebri e lavori sporchi' : 'lavori sporchi';
-  return circle(j) === 'alto' ? 'Clienti fidati: pagano doppio, sul conto. Finché dura' : circle(j) === 'basso' ? `${low[0]!.toUpperCase()}${low.slice(1)}: contanti, tanti` : j.city ? `Da ${HIGH} stelle paga doppia, da ${LOW} in giù Pompe Funebri` : `Da ${HIGH} stelle clienti che pagano doppio, da ${LOW} in giù lavori sporchi`;
+  return circle(j) === 'alto' ? `Clienti fidati, mance del ${TIP * 100}%, pieno scontato` : circle(j) === 'basso' ? `${j.city ? 'Pompe Funebri' : 'Lavori sporchi'}, refurtiva +30%, benzina +25%` : j.city ? `Da ${HIGH} stelle paga doppia, da ${LOW} in giù Pompe Funebri` : `Da ${HIGH} stelle clienti che pagano doppio, da ${LOW} in giù lavori sporchi`;
 }
 export const late = (c: Contract): boolean => c.limit > 0 && c.left <= 0;
 
@@ -93,32 +111,32 @@ export function giveUp(w: World): void { const j = w.job; if (!j.contract || j.c
 /** Quanto vale il pacco adesso: il ritardo dimezza, ogni botta toglie un decimo fino a metà. */
 export function worth(c: Contract): number { return Math.max(5, Math.round((c.pay * (late(c) ? 0.5 : 1) * share(c) * (ordinary(c) ? Math.max(0.5, 1 - c.hits * 0.1) : 1)) / 5) * 5); }
 /** Ines paga un pacco quanto vale un pacco: dei sovrapprezzi altrui non sa che farsene. */
-export const fence = (c: Contract): number => Math.round((plain(c) * 1.8) / 5) * 5;
+export const fence = (c: Contract, k = 1): number => Math.round((plain(c) * 1.8 * k) / 5) * 5;
 export const net = (v: number): number => Math.round(v * (1 - CUT));
 
 export function pickUp(w: World): void { const c = w.job.contract; if (c?.stage !== 'ritiro') return; c.stage = 'consegna'; c.left = c.limit; w.notices.push({ kind: 'tonfo', text: `A bordo: ${c.cargo}.${c.limit ? ` ${c.limit} secondi.` : ''}` }); loaded(w); }
 export function deliver(w: World, how: 'contanti' | 'conto', second = false): void {
-  const j = w.job, c = j.contract; if (c?.stage !== 'consegna') return; const bid = second ? c.bid : undefined, v = bid ? bid.pay : worth(c), clean = !late(c) && !c.hits && (c.care ?? 100) > 60, got = how === 'contanti' ? v : net(v);
+  const j = w.job, c = j.contract; if (c?.stage !== 'consegna') return; const bid = second ? c.bid : undefined, v = bid ? bid.pay : worth(c), clean = !late(c) && !c.hits && (c.care ?? 100) > 60, sign = bid || c.kind === 'funebre' || c.kind === 'sporco' ? -1 : 1, extra = sign > 0 && clean && circle(j) === 'alto' ? Math.max(1, Math.round((v * TIP) / 5)) * 5 : 0, got = (how === 'contanti' ? v : net(v)) + extra;
   if (how === 'contanti') j.cash += got; else j.account += got;
-  close(w, bid || c.kind === 'funebre' || c.kind === 'sporco' ? -1 : 1);
-  w.notices.push({ kind: 'soldi', text: `Consegnato. +${money(got)}${how === 'conto' ? ' sul conto' : ''}.` });
+  close(w, sign);
+  w.notices.push({ kind: 'soldi', text: `Consegnato. +${money(got)}${how === 'conto' ? ' sul conto' : ''}${extra ? `, con ${money(extra)} di mancia` : ''}.` });
   if (bid) { send(w, j.stops[c.to]!.name, 'Il mio pacco è arrivato a un altro. Le stelle invece le ho consegnate io, a chi di dovere: mezza in meno.', 5); return; }
-  if (c.bid) { send(w, j.stops[c.to]!.name, 'So che le hanno offerto il doppio. Non lo dimentico. Non pago di più, ma non lo dimentico.', 4); return; }
-  if (c.kind === 'funebre' || c.kind === 'estinto') { send(w, c.kind === 'funebre' ? 'Pompe Funebri Rapide' : 'I parenti', c.kind === 'funebre' ? ((c.care ?? 0) > 70 ? 'Il perito ha scritto: distrazione. Ha anche pianto. Lavorare con lei è un privilegio, carissimo.' : 'Non è un rimprovero, carissimo, ma il perito ha contato i segni del suo paraurti. Abbiamo dovuto assumere il perito.') : (c.care ?? 0) > 70 ? 'Una cerimonia sobria. Il defunto avrebbe approvato, ma non era tipo da dirlo.' : 'Lo zio ha il collare, la zia ha l’avvocato. Il defunto sta come prima.', 5); return; }
+  if (c.bid) { send(w, j.stops[c.to]!.name, 'So che ti hanno offerto il doppio. Non lo dimentico. Non pago di più, ma non lo dimentico.', 4); return; }
+  if (c.kind === 'funebre' || c.kind === 'estinto') { send(w, c.kind === 'funebre' ? 'Pompe Funebri Rapide' : 'I parenti', c.kind === 'funebre' ? ((c.care ?? 0) > 70 ? 'Il perito ha scritto: distrazione. Ha anche pianto. Lavorare con te è un privilegio, carissimo.' : 'Non è un rimprovero, carissimo, ma il perito ha contato i segni del tuo paraurti. Abbiamo dovuto assumere il perito.') : (c.care ?? 0) > 70 ? 'Una cerimonia sobria. Il defunto avrebbe approvato, ma non era tipo da dirlo.' : 'Lo zio ha il collare, la zia ha l’avvocato. Il defunto sta come prima.', 5); return; }
   if (!clean) send(w, j.stops[c.to]!.name, !late(c) ? 'Arrivato in orario. A pezzi, ma in orario.' : 'Era urgente ieri. Oggi è un soprammobile.', 4);
 }
 /** Lavoro concluso: le stelle si muovono, il telefono ne propone altri. Zero se nessuno ha di che recensire. */
-export function close(w: World, sign: 1 | 0 | -1): void { const j = w.job, c = j.contract!; j.done++; if (sign) esteem(j, sign, c.kind); if (DEALS.includes(c.kind)) j.deals++; j.latest = c.kind ?? ''; j.contract = null; cleared(w); refresh(w); jobDone(w); }
+export function close(w: World, sign: 1 | 0 | -1): void { const j = w.job, c = j.contract!, was = circle(j); j.done++; if (sign) { esteem(j, sign, c.kind); moved(w, was); } if (DEALS.includes(c.kind)) j.deals++; j.latest = c.kind ?? ''; j.contract = null; cleared(w); refresh(w); jobDone(w); }
 /** Fregare chi spedisce: rende quasi il doppio, e si viene a sapere. */
 export function sellParcel(w: World): void {
-  const j = w.job, c = j.contract; if (c?.stage !== 'consegna' || !parcel(c)) return; const v = fence(c); j.cash += v; j.done--; close(w, -1);
-  w.notices.push({ kind: 'soldi', text: `Pacco venduto. +${money(v)}. La voce gira già.` }); send(w, c.house ? 'Mezzavita Reclami' : j.stops[c.from]!.name, c.house ? 'Il pacco era nostro. Anche lei, in un certo senso.' : 'Il pacco non è mai arrivato. La sua fama invece sì.', 5);
+  const j = w.job, c = j.contract; if (c?.stage !== 'consegna' || !parcel(c)) return; const v = fence(c, circle(j) === 'basso' ? HOT : 1); j.cash += v; j.done--; close(w, -1);
+  w.notices.push({ kind: 'soldi', text: `Pacco venduto. +${money(v)}. La voce gira già.` }); send(w, c.house ? 'Mezzavita Reclami' : j.stops[c.from]!.name, c.house ? 'Il pacco era nostro. Anche tu, in un certo senso.' : 'Il pacco non è mai arrivato. La tua fama invece sì.', 5);
 }
 
 /** Paga il debito. Dal telefono si usa il conto e si paga la commissione; allo sportello si usano i contanti, senza. */
 export function pay(w: World, from: 'cash' | 'account', most: number): number {
   const j = w.job, fee = from === 'account' ? FEE : 0, v = Math.min(most, j.debt, Math.max(0, j[from] - fee)); if (v <= 0) return 0;
-  j[from] -= v + fee; j.debt -= v; if (!j.debt) send(w, 'Mezzavita Banca', 'Debito estinto. Ci mancherà. Le alleghiamo un preventivo per il prossimo.', 5); w.notices.push({ kind: 'soldi', text: j.debt ? `Pagati ${money(v)}. Ne restano ${money(j.debt)}.` : 'Debito estinto. Il silenzio è assordante.' }); return v;
+  j[from] -= v + fee; j.debt -= v; if (!j.debt) send(w, 'Mezzavita Banca', 'Debito estinto. Ci mancherà. Ti alleghiamo un preventivo per il prossimo.', 5); w.notices.push({ kind: 'soldi', text: j.debt ? `Pagati ${money(v)}. Ne restano ${money(j.debt)}.` : 'Debito estinto. Il silenzio è assordante.' }); return v;
 }
 export function deposit(w: World): void { const j = w.job; if (!j.cash) return; const v = net(j.cash); j.account += v; j.cash = 0; w.notices.push({ kind: 'soldi', text: `Versati. Sul conto arrivano ${money(v)}, puliti.` }); }
 export function withdraw(w: World, most: number): void { const j = w.job, n = Math.min(most, j.account); if (n <= 0) return; j.account -= n; j.cash += n; w.notices.push({ kind: 'soldi', text: `Prelevati ${money(n)}.` }); }

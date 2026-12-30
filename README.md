@@ -4,8 +4,8 @@
 
 ![Un fuoristrada arrugginito con una cassa radioattiva sul tetto, tra palazzi sventrati](docs/bozzetti/6-auto-v2.jpg)
 
-Lei è il Collaboratore 4471. Aveva una cassa di scorie sul tetto, un indirizzo e un'auto un po' troppo vicina. Ora c'è un
-buco nella strada, un licenziamento sul telefono e un debito di $500.000, di cui uno per il messaggio che glielo comunica.
+Sei il Collaboratore 4471. Avevi una cassa di scorie sul tetto, un indirizzo e un'auto un po' troppo vicina. Ora c'è un
+buco nella strada, un licenziamento sul telefono e un debito di $500.000, di cui uno per il messaggio che te lo comunica.
 
 Il piano di rientro:
 
@@ -14,7 +14,7 @@ Il piano di rientro:
 3. **Migliorarla.** Una ex veterinaria trapianta motori di ambulanza e di carro funebre. Il paziente scalcia.
 4. **Fare consegne.** Il pacco va da A a B. Oppure non arriva affatto, ed è un modello di business.
 5. **Investire.** Un garage, vendesi causa decesso. Un autolavaggio con l'acqua che brilla. Una pizzeria col forno spento. Il mattone, insomma.
-6. **Corrompere una guardia.** $5.000 in contanti. Di là non la conosce nessuno: è il suo lato migliore.
+6. **Corrompere una guardia.** $5.000 in contanti. Di là non ti conosce nessuno: è il tuo lato migliore.
 
 Il debito non fa interessi e non scade. Aspetta. È molto più inquietante.
 
@@ -28,7 +28,7 @@ Il debito non fa interessi e non scade. Aspetta. È molto più inquietante.
 | Prologo, rottame, esplosione | Ci sono. L'ultima una volta sola |
 | Furti e fughe, con un ricettatore per quartiere | Ci sono, e si offendono |
 | Officina, motori sbagliati, rollbar, grate, paraurti | Ci sono e si vedono |
-| Consegne e banca | Ci sono. Il debito prova lei |
+| Consegne e banca | Ci sono. Il debito prova te |
 | Attività, una per quartiere | Autolavaggio radioattivo, Pony Pizzo, ricambi «recuperati». L'autonoleggio ha già il cartello e il primo graffio |
 | Garage da migliorare | Dal materasso al neon. La cassaforte era di qualcuno |
 | Nitroglicerina, torte della nonna, pacchi contesi | Ci sono. Le prime due non vanno confuse |
@@ -37,7 +37,7 @@ Il debito non fa interessi e non scade. Aspetta. È molto più inquietante.
 | Quarto quartiere e successivi | Si visitano. Per ora sono molto tranquilli |
 | Salvataggi | Automatici, nel browser. In incognito muoiono con la finestra: c'è l'esportazione su file |
 
-Il perché delle scelte sta nelle [decisioni](docs/adr/). La numero 5 racconta anche il finale: poi non dica che nessuno l'aveva scritto.
+Il perché delle scelte sta nelle [decisioni](docs/adr/). La numero 5 racconta anche il finale: poi non dire che nessuno l'aveva scritto.
 
 ## Si parte
 
@@ -66,12 +66,12 @@ Il gioco è su <http://localhost:8080>. Per gli altri comandi, `make` da solo li
 I lavori si accettano dal telefono, si ritirano alla cassetta con il lume acceso e si consegnano prima che scada il tempo.
 Il pacco si può anche vendere a Ines: rende quasi il doppio e costa mezza stella, esattamente quanta ne darebbe consegnarlo. In
 cima alla scala ci sono clienti che si fidano, in fondo clienti che non esistono. Pagano bene entrambi. La mappa intera, con i nomi delle
-vie, è nel menu di pausa. Un indirizzo non lo troverà: non insista.
+vie, è nel menu di pausa. Un indirizzo non lo troverai: non insistere.
 
 La benzina finisce. Si compra da Ines, alla I, in contanti o dal conto. Chi non ha né gli uni né l'altro ha comunque un tubo e dei
 relitti che non protestano. A ogni cambio di quartiere si arriva in riserva: la strada in mezzo è più lunga di quanto Mezzavita ammetta.
 
-Il traverso si fa così: freno a mano, sterzo, gas. Se finisce contro un lampione, il lampione cede. Il muro no.
+Il traverso si fa così: freno a mano, sterzo, gas. Se finisci contro un lampione, il lampione cede. Il muro no.
 
 **F** mostra il contatore e registra in memoria. **F** di nuovo salva gli ultimi 30 secondi, fotogramma per fotogramma, nei
 Download del browser. Nel file ci sono solo misure, il modello del browser e nessun segreto.

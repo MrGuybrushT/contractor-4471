@@ -76,8 +76,8 @@ export function parse(text: string, alone = true): Save | string {
   for (const [k, v] of Object.entries(rest)) { const r = parse(JSON.stringify({ ...(v as object), elsewhere: {} }), false); if (typeof r === 'string' || String(r.job.city) !== k || k === String(q.city)) return 'Il salvataggio è rovinato.'; const { elsewhere: _, ...local } = r; rest[k] = local; if (old && r.job.wash) r.job.till = washFull(r.job); }
   // prima di `books` c'era un autolavaggio in ogni quartiere: dove ora c'è altro cambia insegna, dove non c'è più niente si riprendono i soldi
   if (alone) for (const l of [q, ...Object.values(rest).map((v) => (v as Local).job)]) if (l.wash && !business(l)) { q.account += washPrice(l) + Math.floor(l.till); l.wash = false; l.till = 0; }
-  if (old && q.wash && q.city && business(q)) q.post.push({ from: 'Agenzia Buonanima', text: `Il suo autolavaggio ha cambiato attività: adesso è ${business(q) === 'pizzo' ? 'Pony Pizzo' : 'Ricambi «recuperati»'}. Stesso proprietario, stessa cassa. Clienti diversi, per fortuna.`, at: (s.time as number) + 4 });
-  if (moved) q.post.push({ from: 'Comune, ufficio Urbanistica', text: 'Nella notte il quartiere è stato riqualificato. Le strade sono altre. La Sua auto è all’ingresso, i Suoi soldi dove li ha lasciati. Non ringrazi.', at: (s.time as number) + 3 });
+  if (old && q.wash && q.city && business(q)) q.post.push({ from: 'Agenzia Buonanima', text: `Il tuo autolavaggio ha cambiato attività: adesso è ${business(q) === 'pizzo' ? 'Pony Pizzo' : 'Ricambi «recuperati»'}. Stesso proprietario, stessa cassa. Clienti diversi, per fortuna.`, at: (s.time as number) + 4 });
+  if (moved) q.post.push({ from: 'Comune, ufficio Urbanistica', text: 'Nella notte il quartiere è stato riqualificato. Le strade sono altre. La tua auto è all’ingresso, i tuoi soldi dove li hai lasciati. Non ringraziare.', at: (s.time as number) + 3 });
   return s as unknown as Save;
 }
 /** Una partita lasciata sulla pianta di prima: si tiene tutto tranne le posizioni, che adesso cadrebbero dentro un muro. */

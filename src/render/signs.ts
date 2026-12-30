@@ -24,8 +24,8 @@ const shop = (bg: string, ink: string, name: string, sub: string, subInk = ink, 
 
 /** Insegne lunghe, da mettere sopra il piano terra. */
 export const SHOPS: Draw[] = [
-  shop('#c9b48a', '#7a1e12', 'RICAMBI USATI E RIMPIANTI', 'se era suo, glielo rivendiamo', '#2b241c'),
-  shop('#143a34', '#e8d9a0', 'BANCA MEZZAVITA', 'il suo debito è al sicuro con noi', '#e8d9a0', ST),
+  shop('#c9b48a', '#7a1e12', 'RICAMBI USATI E RIMPIANTI', 'se era tuo, te lo rivendiamo', '#2b241c'),
+  shop('#143a34', '#e8d9a0', 'BANCA MEZZAVITA', 'il tuo debito è al sicuro con noi', '#e8d9a0', ST),
   shop('#d9c9a4', '#1c3d5a', 'DENTISTA E GOMMISTA', 'stessi attrezzi', '#8a2a18'),
   shop('#3b1512', '#f0c27a', 'POMPE FUNEBRI RAPIDE', 'si accettano prenotazioni', '#e0a060'),
   shop('#26323a', '#d8d2bc', 'ASSICURAZIONI', 'no', '#ff7a4a'),
@@ -75,11 +75,11 @@ export const PIZZO_NEON = (lit: boolean): Draw => (x, W, H) => {
   if (!lit) { x.textAlign = 'center'; x.fillStyle = '#23402a'; fit(x, 'il pizzo a domicilio', BR, W * 0.9, H * 0.26, H * 0.91); grime(x, W, H, 0.9); }
 };
 const list = (paper: string, band: string, title: string, rows: [string, string][], foot: string): Draw => (x, W, H) => { x.fillStyle = paper; x.fillRect(0, 0, W, H); x.fillStyle = band; x.fillRect(0, 0, W, H * 0.2); x.textAlign = 'center'; x.fillStyle = '#e8dfc2'; fit(x, title, ST, W, H * 0.15, H * 0.15); x.fillStyle = '#1f1a12'; rows.forEach(([a, b], i) => { fit(x, a, OS, W, H * 0.115, H * (0.35 + i * 0.2)); fit(x, b, BR, W * 0.96, H * 0.08, H * (0.43 + i * 0.2)); }); x.fillStyle = band; fit(x, foot, BR, W * 0.96, H * 0.085, H * 0.95); grime(x, W, H, 0.7); };
-export const PIZZO_MENU = list('#ddd2ae', '#7a1e12', 'MENÙ', [['MARGHERITA', 'un avvertimento'], ['DIAVOLA', 'con incendio'], ['QUATTRO STAGIONI', 'rate trimestrali']], 'il calzone non chieda');
+export const PIZZO_MENU = list('#ddd2ae', '#7a1e12', 'MENÙ', [['MARGHERITA', 'un avvertimento'], ['DIAVOLA', 'con incendio'], ['QUATTRO STAGIONI', 'rate trimestrali']], 'del calzone non chiedere');
 export const PARTS_LIST = list('#c9c2a4', '#2b3a40', 'ARRIVI', [['MOTORE', 'tiepido'], ['PORTIERA', 'finestrino aperto a mano'], ['VOLANTE', 'con guanti compresi']], 'provenienza: sì');
 export const PIZZA: Draw = (x, W, H) => { const R = W / 2, c = (a: number, b: number, r: number, f: string) => { x.fillStyle = f; x.beginPath(); x.arc(R + a * R, H / 2 + b * R, r * R, 0, 7); x.fill(); }; x.fillStyle = '#8a5a24'; x.fillRect(0, 0, W, H); c(0, 0, 0.98, '#b87a34'); c(0, 0, 0.84, '#a83018'); c(0, 0, 0.78, '#d8a848'); for (let i = 0; i < 11; i++) { const a = i * 2.4, d = 0.2 + (i % 4) * 0.15; c(Math.cos(a) * d, Math.sin(a) * d, 0.105, '#8c1c12'); } for (let i = 0; i < 7; i++) c(Math.cos(i * 1.7 + 0.5) * 0.45, Math.sin(i * 1.7 + 0.5) * 0.45, 0.04, '#17140c'); grime(x, W, H, 0.7); };
 export const PIZZA_BOX: Draw = (x, W, H) => { x.fillStyle = '#c2ab7c'; x.fillRect(0, 0, W, H); x.textAlign = 'center'; x.fillStyle = '#7a1e12'; fit(x, 'PONY PIZZO', ST, W * 0.9, H * 0.3, H * 0.45); fit(x, 'non contare davanti al fattorino', BR, W * 0.9, H * 0.14, H * 0.7); grime(x, W, H, 0.6); };
-export const PARTS_SIGN = shop('#2a2f2c', '#e0b322', 'RICAMBI «RECUPERATI»', 'se era suo, lo dimostri', '#d8d2bc', ST);
+export const PARTS_SIGN = shop('#2a2f2c', '#e0b322', 'RICAMBI «RECUPERATI»', 'se era tuo, dimostralo', '#d8d2bc', ST);
 export const PLATES: Draw = (x, W, H) => { x.fillStyle = '#231d16'; x.fillRect(0, 0, W, H); ['ERA MIA', 'TR0 VAT4', '4B 0RSA', 'N0N S0', 'CH1 L0 SA', 'MAI V1STA', 'IGN 0TO', 'D1 N0TTE'].forEach((t, i) => { const c = i % 2, r = i >> 1; x.save(); x.translate(W * (0.27 + c * 0.47), H * (0.14 + r * 0.24)); x.rotate(((i * 37) % 11 - 5) * 0.012); x.fillStyle = i % 3 ? '#cfc7ad' : '#b79a3c'; x.fillRect(-W * 0.21, -H * 0.085, W * 0.42, H * 0.17); x.textAlign = 'center'; x.fillStyle = '#17140c'; fit(x, t, OS, W * 0.4, H * 0.13, H * 0.045, 0); x.restore(); }); grime(x, W, H, 0.8); };
 export const ASIDE = board('#d9d2ba', '#7a1e12', 'PER IL CAPO', 'non annusare');
 export const SOON: Draw = (x, W, H) => { x.fillStyle = '#26323a'; x.fillRect(0, 0, W, H); x.textAlign = 'center'; x.fillStyle = '#e8dfc2'; fit(x, 'AUTONOLEGGIO', ST, W, H * 0.3, H * 0.36); x.fillStyle = '#e0b322'; fit(x, 'prossima apertura', OS, W * 0.8, H * 0.17, H * 0.6); x.fillStyle = '#d8d2bc'; fit(x, 'il graffio c’è già', BR, W * 0.8, H * 0.18, H * 0.86); grime(x, W, H, 0.9); };

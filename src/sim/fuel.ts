@@ -3,7 +3,7 @@ import { OFFROADER } from './car';
 import type { Job } from './job';
 import { toLocal } from './body';
 import { send } from './phone';
-import { money, rate } from './trade';
+import { circle, money, PUMP, rate } from './trade';
 import type { World } from './world';
 
 /** Benzina: si consuma guidando, si compra da Ines, si succhia dai relitti. Restare in un quartiere costa, ma non lascia mai a piedi. */
@@ -23,7 +23,9 @@ export const which = (w: World): keyof Tank => (w.car === w.hero ? 'hero' : 'hea
 export const level = (w: World): number => w.job.fuel[which(w)];
 /** Nel primo quartiere il fuoristrada è aziendale, e la benzina la mette Mezzavita. È l'unica cosa. */
 const paid = (w: World): boolean => w.car === w.heap ? w.job.runs : w.job.city > 0;
-export const fillPrice = (j: Job, fuel: number): number => Math.ceil(FULL * rate(j) * (1 - fuel));
+const tankful = (j: Job): number => FULL * rate(j) * PUMP[circle(j)];
+/** Quanto manca al pieno, al prezzo che Ines fa a gente così: la reputazione arriva fino alla pompa. */
+export const fillPrice = (j: Job, fuel: number): number => Math.ceil(tankful(j) * (1 - fuel));
 
 /** Consumo di un passo, da 0 a 1 di serbatoio. */
 export function burn(j: Job, car: Car, gas: number, heap: boolean, dt: number): number {
@@ -34,7 +36,7 @@ export function stepFuel(w: World, gas: number, dt: number): void {
   const j = w.job, k = which(w), was = j.fuel[k];
   if (!paid(w) || j.prologue || j.crank || j.serve?.off) return;
   const now = (j.fuel[k] = Math.max(0, was - burn(j, w.car, gas, k === 'heap', dt)));
-  if (was >= RESERVE && now < RESERVE) send(w, 'Mezzavita Mobilità', 'La sua auto è in riserva. Le siamo vicini. Il distributore no: la I sulla mappa.', 1);
+  if (was >= RESERVE && now < RESERVE) send(w, 'Mezzavita Mobilità', 'La tua auto è in riserva. Ti siamo vicini. Il distributore no: la I sulla mappa.', 1);
   if (was > 0 && !now) send(w, 'Mezzavita Mobilità', 'Serbatoio vuoto. Il veicolo prosegue per abitudine. Da Ines si paga, dai relitti si aspira.', 0);
 }
 /** Potenza che resta. A metà di una fuga il serbatoio vuoto aspetta: lì si perde per come si guida, non per una spia. */
@@ -47,7 +49,7 @@ export function starveHero(w: World): void { const p = starve(w, OFFROADER.power
 /** Il pieno, o quanto ne viene con i soldi che ci sono. Contanti o conto: Ines non fa differenza, la banca sì, ma non sulla benzina. */
 export function refuel(w: World, from: 'cash' | 'account'): void {
   const j = w.job, k = which(w), all = fillPrice(j, j.fuel[k]), n = Math.min(all, Math.floor(j[from])); if (n <= 0) return;
-  j[from] -= n; j.fuel[k] = n === all ? 1 : Math.min(1, j.fuel[k] + n / (FULL * rate(j)));
+  j[from] -= n; j.fuel[k] = n === all ? 1 : Math.min(1, j.fuel[k] + n / tankful(j));
   w.notices.push({ kind: 'soldi', text: n === all ? `Pieno. Meno ${money(n)}.` : `Meno ${money(n)}, quello che c’era. La lancetta apprezza il gesto.` });
 }
 /** Il relitto a portata di tubo, se serve e se dentro c'è ancora qualcosa. */

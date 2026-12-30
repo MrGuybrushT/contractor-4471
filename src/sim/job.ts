@@ -14,7 +14,7 @@ import { bench, best, createDen, createDoor, createShelf, fit, improve, inside, 
 import { stepStory } from './story';
 import { EXTRA_LIST, EXTRAS, FOUND, GEAR_LIST, breathe, heapSpec, PARTS, shield, type Breath, TOP_GRADE, type Extra, type Extras, type Gear, type Grades } from './parts';
 import { send, stepPhone, WELCOME, type Mail } from './phone';
-import { ADDRESSES, circle, createTrade, DEBT, knock, late, toll, deliver, deposit, fence, money, net, pay, pickUp, RATE, refresh, sellParcel, stepTrade, withdraw, worth, type Contract, type Stop, type Trade } from './trade';
+import { ADDRESSES, circle, createTrade, DEBT, HOT, knock, late, toll, deliver, deposit, fence, money, net, pay, pickUp, RATE, refresh, sellParcel, stepTrade, withdraw, worth, type Contract, type Stop, type Trade } from './trade';
 import type { World } from './world';
 
 /** Il giro del quartiere: un pezzo si ruba, l'altro si paga, poi si rimette in moto il rottame e si lavora per andarsene. */
@@ -71,6 +71,10 @@ export const TUNES: readonly Tune[] = [
   { head: 1.8, top: 30, close: 0.8, mid: 1, hunch: 1.8, power: 1 },
   { head: 1.7, top: 31, close: 0.85, mid: 1, hunch: 1.9, power: 1.1 },
 ];
+/** Dal secondo quartiere chi insegue spende quanto te: ogni miglioria oltre il necessario gli costa il sonno, e un pezzo nuovo. Attilio no: ha già venduto il frigo. */
+const FEAR = 4;
+export const fear = (j: Job): number => (j.city ? Math.max(0, Math.min(FEAR, j.grades.motore + j.grades.gomme + (j.extras.turbo ? 1 : 0) - NEED[level(j)]!)) : 0);
+export function rivalTune(j: Job, step = level(j)): Tune { const t = TUNES[step]!, e = fear(j); return e ? { head: t.head - 0.1 * e, top: t.top + 0.7 * e, close: Math.min(0.92, t.close + 0.025 * e), mid: Math.min(1, t.mid + 0.02 * e), hunch: t.hunch + 0.05 * e, power: t.power + 0.07 * e } : t; }
 export const level = (j: Job): number => (j.city || j.runs ? Math.min(boss(j).from + j.heists + (j.city ? 0 : 1), boss(j).to) : 0);
 /** Il rottame è abbastanza preparato per provarci? Il fuoristrada non fa testo: serve solo per il primo furto. */
 export const ready = (j: Job): boolean => j.grades.motore + j.grades.gomme + (j.extras.turbo ? 1 : 0) >= NEED[level(j)]!;
@@ -193,7 +197,7 @@ export function talk(w: World, spot: Spot): Talk {
   const j = w.job, bye: Choice = { act: 'via', label: 'Lascia stare' };
   if (spot === 'debitore') {
     const c = j.contract!, v = tip(c);
-    return { spot, who: 'Il debitore, dal finestrino', text: `Portavo una cassa sul tetto. È caduta. Adesso devo ${money(DEBT)} e un buco. Lei sa com’è? No, scusi, che domanda.`, choices: [{ act: 'riscuoti', label: `Riscuoti per Mezzavita: ${money(c.pay)} sul conto` }, { act: 'mancia', label: `Accetta la mancia: ${money(v)} in contanti, una stella in meno` }, { act: 'grazia', label: 'Lascialo andare. Niente soldi, una stella in più' }] };
+    return { spot, who: 'Il debitore, dal finestrino', text: `Portavo una cassa sul tetto. È caduta. Adesso devo ${money(DEBT)} e un buco. Sai com’è? No, scusa, che domanda.`, choices: [{ act: 'riscuoti', label: `Riscuoti per Mezzavita: ${money(c.pay)} sul conto` }, { act: 'mancia', label: `Accetta la mancia: ${money(v)} in contanti, una stella in meno` }, { act: 'grazia', label: 'Lascialo andare. Niente soldi, una stella in più' }] };
   }
   if (spot === 'preda') return { spot, who: 'Un fuoristrada di Mezzavita', text: 'Chiavi nel quadro, cinghie nuove, e sul tetto il segno di una cassa. Identico al tuo, prima.', choices: [{ act: 'furto', label: 'Ruba il fuoristrada' }, bye] };
   if (spot === 'sosta' && rival(j) && away(w, rival(j)!) < away(w, target(j)!)) { const v = j.contract!.bid!.pay; return { spot, who: rival(j)!.name, text: 'Che combinazione: ha sbagliato indirizzo proprio qui.', choices: [{ act: 'doppio', label: `${money(v)} in contanti, mezza stella in meno` }, { act: 'doppioconto', label: `${money(net(v))} sul conto, mezza stella in meno` }, bye] }; }
@@ -208,11 +212,11 @@ export function talk(w: World, spot: Spot): Talk {
     }
     if (c.stage === 'consegna' && !ordinary(c)) return { spot, who: s.name, text: c.kind === 'funebre' ? 'Condoglianze. Cioè, complimenti. Ecco il compenso, al netto dei dubbi del perito.' : share(c) > 0.7 ? 'Intero. Non sappiamo che cosa dire, non era previsto.' : c.kind === 'estinto' ? 'È arrivato. Non tutti, ma lui sì.' : 'Ne è arrivata una parte. Paghiamo quella.', choices: [...purse(c), bye] };
     if (c.stage === 'ritiro') return { spot, who: s.name, text: `C’è ${c.cargo}, da portare ${j.stops[c.to]!.to}. ${c.limit} secondi, poi la paga si dimezza. Le botte si pagano a parte.`, choices: [{ act: 'carica', label: `Carica, vale ${money(c.pay)}` }, bye] };
-    return { spot, who: s.name, text: late(c) ? 'Tardi. Ma che cos’è il tempo, dopo la fine del mondo? Metà paga, ecco che cos’è.' : c.hits ? 'In orario. Il contenuto invece ha avuto una giornata difficile.' : 'In orario e intero. Non si abitui: qui la gente si commuove.', choices: [...purse(c), bye] };
+    return { spot, who: s.name, text: late(c) ? 'Tardi. Ma che cos’è il tempo, dopo la fine del mondo? Metà paga, ecco che cos’è.' : c.hits ? 'In orario. Il contenuto invece ha avuto una giornata difficile.' : 'In orario e intero. Non farci l’abitudine: qui la gente si commuove.', choices: [...purse(c), bye] };
   }
   if (spot === 'banca') {
     const no = (t: boolean, why: string) => (t ? { no: why } : {}), some = Math.min(RATE, j.debt || RATE), free = 'Nessun debito. Strano.';
-    return { spot, who: 'Mezzavita Banca, sportello automatico', text: `Debito ${money(j.debt)}. Conto ${money(j.account)}.${j.debt > RATE * 365 ? ` Con una rata al giorno la salutiamo tra ${Math.ceil(j.debt / RATE / 365)} anni. Noi abbiamo tempo.` : ''}`, choices: [
+    return { spot, who: 'Mezzavita Banca, sportello automatico', text: `Debito ${money(j.debt)}. Conto ${money(j.account)}.${j.debt > RATE * 365 ? ` Con una rata al giorno ti salutiamo tra ${Math.ceil(j.debt / RATE / 365)} anni. Noi abbiamo tempo.` : ''}`, choices: [
       { act: 'versa', label: j.cash ? `Versa ${money(j.cash)}: sul conto ne arrivano ${money(net(j.cash))}` : 'Versa sul conto', ...no(!j.cash, 'Tasche vuote') }, { act: 'preleva', label: `Preleva ${money(Math.min(100, j.account || 100))}`, ...no(!j.account, 'Conto vuoto') }, ...(j.account > 100 ? [{ act: 'tutto' as const, label: `Preleva tutto, ${money(j.account)}` }] : []),
       { act: 'rata', label: `Paga ${money(some)} di debito, per educazione`, ...no(!j.debt || j.cash < some, j.debt ? 'Contanti insufficienti' : free) }, ...(j.debt && j.cash >= j.debt ? [{ act: 'salda' as const, label: `Estingui il debito, ${money(j.debt)}` }] : []), { act: 'via', label: 'Riparti' }] };
   }
@@ -229,9 +233,9 @@ export function talk(w: World, spot: Spot): Talk {
   if (spot === 'ines') {
     const tank = fuelLevel(w), full = fillPrice(j, tank), pump = (act: 'pieno' | 'pienoconto', have: number, how: string): Choice => ({ act, label: have >= full || have < 1 ? `Pieno ${how}, ${money(full)}` : `Benzina ${how}, per ${money(Math.floor(have))}`, ...(tank > 0.98 ? { no: 'È già pieno' } : have < 1 ? { no: 'Non c’è niente' } : {}) });
     const gas: Choice[] = w.car === w.heap || j.city ? [pump('pieno', j.cash, 'in contanti'), pump('pienoconto', j.account, 'dal conto')] : [];
-    const hot: Choice[] = j.contract?.stage === 'consegna' && parcel(j.contract) ? [{ act: 'vendi', label: `Vendi il pacco non tuo, ${money(fence(j.contract))}` }] : [];
+    const hot: Choice[] = j.contract?.stage === 'consegna' && parcel(j.contract) ? [{ act: 'vendi', label: `Vendi il pacco non tuo, ${money(fence(j.contract, circle(j) === 'basso' ? HOT : 1))}, mezza stella in meno` }] : [];
     const s = j.serve, off = s?.off ?? false, price = s?.price ?? PRICE, go: Choice = { act: 'via', label: off ? 'Riaccendi e riparti' : 'Riparti' }, who = 'Ines, al citofono', stop: Choice = { act: 'spegni', label: 'Spegni il motore' };
-    if (j.runs || j.have.carburatore || j.mounted.carburatore) return { spot, who, text: hot.length ? 'Krrr. Quel pacco ha l’aria di non avere un padrone. Io ho l’aria di non fare domande.' : tank > 0.98 ? 'Pieno. Torna quando krrr sei più vuoto. E se hai un pacco che non sai di chi sia, io non te lo chiedo.' : 'Benzina. Buona, se non la guardi krrr controluce. Il prezzo sale con il quartiere, la qualità no.', choices: [...gas, ...hot, go] };
+    if (j.runs || j.have.carburatore || j.mounted.carburatore) return { spot, who, text: hot.length ? 'Krrr. Quel pacco ha l’aria di non avere un padrone. Io ho l’aria di non fare domande.' : tank > 0.98 ? 'Pieno. Torna quando krrr sei più vuoto. E se hai un pacco che non sai di chi sia, io non te lo chiedo.' : 'Benzina. Buona, se non la guardi krrr controluce. Il prezzo sale con il quartiere, la qualità no.' + { alto: ' Per te il 20% in meno: sei affidabile. Krrr, che noia.', mezzo: '', basso: ' Per te il 25% in più: ho letto krrr le recensioni.' }[circle(j)], choices: [...gas, ...hot, go] };
     const buy: Choice = { act: 'compra', label: `Metti $${price} nel cassetto`, ...(j.cash < price ? { no: 'Non hai abbastanza soldi' } : {}) };
     if (!off) return { spot, who, text: `Krrr… carburatore, ${price} dollari. Col motore acceso non si discute: chi ha fretta krrr di solito ruba.`, choices: [buy, ...hot, stop, go] };
     return s!.dealt
@@ -240,7 +244,7 @@ export function talk(w: World, spot: Spot): Talk {
   }
   if (spot === 'attilio') {
     const f = boss(j), g = wares(j), who = `${f.name}, ${f.role}`;
-    if (stolen(w)) { const c = j.contract!, v = Math.round((c.pay * share(c)) / 5) * 5; return { spot, who, text: share(c) > 0.85 ? 'Intero. Mi commuovo, e non mi succede dal furto precedente.' : 'Avevo detto intero. Questo è un riassunto.', choices: [{ act: 'cedi', label: `Consegna il fuoristrada, ${money(v)}` }, bye] }; }
+    if (stolen(w)) { const c = j.contract!, v = Math.round((c.pay * share(c)) / 5) * 5; return { spot, who, text: share(c) > 0.85 ? 'Intero. Mi commuovo, e non mi succede dal furto precedente.' : 'Avevo detto intero. Questo è un riassunto.', choices: [{ act: 'cedi', label: `Consegna il fuoristrada, ${money(v)}, una stella in meno` }, bye] }; }
     if (g.part) return { spot, who, text: spares(j).length > 1 ? 'Batteria e carburatore, novantacinque l’uno. Non faccio sconti, non faccio domande e, se mi volto, non faccio in tempo.' : `Ti manca ${g.name}. Novantacinque. Io intanto guardo di là, ma poco.`, choices: [...spares(j).map((p, i): Choice => ({ act: i ? 'paga2' : 'paga', label: `Compra ${p.name}, ${money(p.value)}`, ...(j.cash < p.value ? { no: 'Contanti insufficienti' } : {}) })), ...spares(j).map((p, i): Choice => ({ act: i ? 'ruba2' : 'ruba', label: `Ruba ${p.name} e scappa` })), bye] };
     if (w.car === w.hero) return { spot, who, text: 'Con quel fuoristrada ti riconosce anche un cieco. Se vuoi rubarmi altro, torna con qualcosa di tuo.', choices: [bye] };
     const ok = ready(j), text = ok ? (f.remarks[Math.min(j.heists, f.remarks.length - 1)] || 'Ancora tu?') : `Con quel catorcio? Ti prendo a piedi. Ti servono motore e gomme, poi ne riparliamo.`;
@@ -250,17 +254,17 @@ export function talk(w: World, spot: Spot): Talk {
   if (spot === 'officina') {
     const who = 'Dottoressa Bielle, ex veterinaria', go: Choice = { act: 'via', label: 'Esci' }, back: Choice = { act: 'indietro', label: 'Altro' }, dear = (n: number) => (j.cash < n ? { no: 'Contanti insufficienti' } : {});
     if (stolen(w)) return { spot, who, text: 'Oh, un donatore. Non ha i documenti, vero? Meglio: i documenti piangono.', choices: [{ act: 'organi', label: `Donazione degli organi, ${money(organs(j.contract!))}: qui le ammaccature non contano` }, go] };
-    if (w.car === w.hero) return { spot, who, text: 'Questo paziente è di Mezzavita, e ticchetta. Non lo tocco. Torni con un’auto sua, anche brutta.', choices: [go] };
+    if (w.car === w.hero) return { spot, who, text: 'Questo paziente è di Mezzavita, e ticchetta. Non lo tocco. Torna con un’auto tua, anche brutta.', choices: [go] };
     const page = j.serve?.page ?? 'menu', extra = (e: Extra): Choice => ({ act: e, label: `${EXTRAS[e].what}, ${money(EXTRAS[e].price)}: ${EXTRAS[e].gain}`, ...(j.extras[e] ? { no: 'Già montato' } : owns(j, e) ? { no: 'Ce l’hai già, sullo scaffale' } : dear(EXTRAS[e].price)) });
     if (page === 'meccanica') return { spot, who, text: 'Trapianti e protesi. Il donatore non era un’auto, ma l’organo è compatibile. Quasi.', choices: [...GEAR_LIST.map((g): Choice => { const p = PARTS[g], n = j.grades[g] + 1; return n > cap(j, g) ? { act: g, label: `${p.what}: ${p.names[j.grades[g]]}`, no: n > TOP_GRADE ? 'Non esiste di meglio' : 'Di meglio, in questo quartiere, non arriva' } : j.shelf[g].includes(n) ? { act: g, label: `${p.what} ${p.names[n]}`, no: 'Ce l’hai già, sullo scaffale' } : { act: g, label: `${p.what} ${p.names[n]}, ${money(p.price[n]!)}: ${p.gains?.[n] ?? p.gain}`, ...dear(p.price[n]!) }; }), extra('turbo'), back] };
     if (page === 'carrozzeria') return { spot, who, text: 'Sembra chirurgia estetica. Non lo è. Va bene, un po’ lo è.', choices: [...EXTRA_LIST.filter((e) => e !== 'turbo').map(extra), back] };
     const fix = mend(j);
-    return { spot, who, text: j.serve?.worked ? 'L’intervento è riuscito. Il paziente scalcia.' : j.dents > 60 ? 'Mi dica che chi ha investito sta peggio. Bene. Cominciamo.' : 'Lo tenga fermo. L’ultimo mordeva. Che cosa facciamo a questa povera bestia?', choices: [{ act: 'meccanica', label: 'Motore, gomme, ammortizzatori, turbo' }, { act: 'carrozzeria', label: 'Rollbar, grate, paraurti' }, { act: 'ripara', label: fix ? `Raddrizza la carrozzeria, ${money(fix)}` : 'Raddrizza la carrozzeria', ...(fix ? dear(Math.min(5, fix)) : { no: 'È già dritta, per i suoi standard' }) }, go] };
+    return { spot, who, text: j.serve?.worked ? 'L’intervento è riuscito. Il paziente scalcia.' : j.dents > 60 ? 'Dimmi che chi hai investito sta peggio. Bene. Cominciamo.' : 'Tienilo fermo. L’ultimo mordeva. Che cosa facciamo a questa povera bestia?', choices: [{ act: 'meccanica', label: 'Motore, gomme, ammortizzatori, turbo' }, { act: 'carrozzeria', label: 'Rollbar, grate, paraurti' }, { act: 'ripara', label: fix ? `Raddrizza la carrozzeria, ${money(fix)}` : 'Raddrizza la carrozzeria', ...(fix ? dear(Math.min(5, fix)) : { no: 'È già dritta, per i suoi standard' }) }, go] };
   }
   if (spot === 'guardia') {
     const who = 'La guardia del varco', t = toll(j);
-    if (w.car === w.hero) return { spot, who, text: 'Mezzo aziendale. Se esce, suona. Se suona, mi sveglio. Torni con un’auto sua.', choices: [bye] };
-    return { spot, who, text: `Ho la sua foto. ${j.debt ? `${money(j.debt)} di debito, come tutti` : 'Nessun debito: la incornicio'}. Per non aver visto nessuno, ${money(t)}. Contanti: i bonifici si ricordano le facce.`, choices: [{ act: 'corrompi', label: `Dai ${money(t)} alla guardia`, ...(j.cash < t ? { no: `In tasca hai ${money(j.cash)}${j.account ? `, sul conto ${money(j.account)}` : ''}` } : {}) }, bye] };
+    if (w.car === w.hero) return { spot, who, text: 'Mezzo aziendale. Se esce, suona. Se suona, mi sveglio. Torna con un’auto tua.', choices: [bye] };
+    return { spot, who, text: `Ho la tua foto. ${j.debt ? `${money(j.debt)} di debito, come tutti` : 'Nessun debito: la incornicio'}. Per non aver visto nessuno, ${money(t)}. Contanti: i bonifici si ricordano le facce.`, choices: [{ act: 'corrompi', label: `Dai ${money(t)} alla guardia`, ...(j.cash < t ? { no: `In tasca hai ${money(j.cash)}${j.account ? `, sul conto ${money(j.account)}` : ''}` } : {}) }, bye] };
   }
   if (spot === 'tubo') return { spot, who: 'Un relitto', text: 'Nel serbatoio qualcosa balla ancora. Hai un tubo, e pochi principi.', choices: [{ act: 'succhia', label: 'Succhia la benzina, gratis' }, bye] };
   if (spot === 'carcassa') {
@@ -304,7 +308,7 @@ export function choose(w: World, act: Choice['act']): void {
 }
 /** Chi comanda nel quartiere si mette in moto. */
 /** Per un pacco conteso ci mette meno impegno che per la sua roba: deve potersi seminare anche con il rottame com'è. */
-function hunt(w: World, lazy = false): void { const j = w.job, tune = TUNES[lazy ? Math.min(level(j), 1 + Math.min(j.city, 2)) : level(j)]!; w.chaser.spec = { ...SEDAN, power: SEDAN.power * tune.power }; j.phase = 'fuga'; j.clock = 0; j.nav.top = tune.top; j.lost = 0; j.pinned = 0; j.daze = 0; j.met = false; j.nav.next = 0; j.nav.stuck = j.nav.back = 0; wake(w, w.chaser); }
+function hunt(w: World, lazy = false): void { const j = w.job, tune = rivalTune(j, lazy ? Math.min(level(j), 1 + Math.min(j.city, 2)) : level(j)); w.chaser.spec = { ...SEDAN, power: SEDAN.power * tune.power }; j.phase = 'fuga'; j.clock = 0; j.nav.top = tune.top; j.lost = 0; j.pinned = 0; j.daze = 0; j.met = false; j.nav.next = 0; j.nav.stuck = j.nav.back = 0; wake(w, w.chaser); }
 /** Il tavolo operatorio della Dottoressa: si sceglie il reparto, si paga in contanti, si aspetta il rumore. */
 function service(w: World, act: Act): void {
   const j = w.job, s = j.serve!; if (s.step !== 'parla') return;
@@ -331,7 +335,7 @@ export function stepCrank(w: World, gas: number, dt: number): void {
     c.window -= dt;
     if (press) {
       c.window = 0; c.hits++; c.rev = 1800 + c.hits * 700; c.beat = beat(c); say(w, 'colpo', c.hits < BEATS ? 'Ci sta pensando…' : '');
-      if (c.hits >= BEATS) { j.crank = null; j.runs = true; w.car.rpm = 3600; refit(w); say(w, 'acceso', 'È vivo. Puzza, trema, ma è vivo. Ed è tuo.'); send(w, 'Mezzavita Flotta', 'Vediamo che ha un’auto sua: il preavviso è finito. Si allontani dal fuoristrada. Di più.', 0.6); }
+      if (c.hits >= BEATS) { j.crank = null; j.runs = true; w.car.rpm = 3600; refit(w); say(w, 'acceso', 'È vivo. Puzza, trema, ma è vivo. Ed è tuo.'); send(w, 'Mezzavita Flotta', 'Vediamo che hai un’auto tua: il preavviso è finito. Allontanati dal fuoristrada. Di più.', 0.6); }
     } else if (c.window <= 0) { c.beat = beat(c); say(w, 'vuoto', on ? 'Molla il gas, poi un colpo quando tossisce.' : 'Mancato. Al prossimo colpo di tosse.'); }
     return;
   }
@@ -356,7 +360,7 @@ export function stepJob(w: World, dt: number): Controls | null {
   // con in tasca i soldi per la guardia si dà nell'occhio: chi è stato derubato ci prova, una volta sola
   if (j.phase === 'calma' && j.runs && !j.serve && !j.open && !j.contract?.kind && (j.heists || j.escapes) && j.cash >= toll(j) && !j.told.includes('agguato') && away(w, me.body) > 30) { j.told.push('agguato'); j.loot = null; hunt(w); say(w, 'fuga', `${boss(j).name} ha saputo quanto hai in tasca. Vai!`); }
   const weary = stepDoor(w, dt); if (j.phase === 'calma') return null;
-  const tune = TUNES[level(j)]!; j.clock += dt; const d = away(w, me.body);
+  const tune = rivalTune(j); j.clock += dt; const d = away(w, me.body);
   if (j.phase === 'rientro') {
     const home = j.places.attilio, left = Math.hypot(home.x - me.body.x, home.z - me.body.z), t = { ...me.body, ...home, vx: 0, vz: 0 };
     // torna a casa guidando; se nessuno guarda, ci arriva e basta
