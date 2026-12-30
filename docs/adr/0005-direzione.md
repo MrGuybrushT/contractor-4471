@@ -83,14 +83,14 @@ Il titolo si chiude da sé: da 4471 a 0000.
 
 Sempre più intatti, fino ai prati di Mezzavita. L'apocalisse resta: giustifica le strade vuote e tiene il gioco lontano dal confronto con i giochi di criminalità urbana. I quartieri vecchi restano visitabili e le loro attività rendono poco rispetto ai nuovi.
 
-Ogni quartiere si riconosce da rovine, strada e luce insieme, non da una tinta soltanto. Tavole approvate da Emanuele il 30 dicembre 2026; i primi tre sono nel gioco, quarto e quinto entrano con le loro piante.
+Ogni quartiere si riconosce da rovine, strada e luce insieme, non da una tinta soltanto. Tavole approvate da Emanuele il 30 dicembre 2026; sono tutti nel gioco, dal secondo in poi sulla pianta di una zona vera ([ADR-0006](0006-piante-da-citta-vere.md)).
 
 | Quartiere | Edifici | Strada | Luce |
 | --- | --- | --- | --- |
 | 1 | Quasi tutti crollati | Crateri e detriti, solo disegnati: la guida non cambia | Polvere ocra |
 | 2 | Metà in piedi, ponteggi, teli, finestre murate, gru ferme | Rappezzi e cantieri mai finiti | Grigia e fredda, dopo la pioggia |
 | 3 | Capannoni, ciminiere, serbatoi, sulla pianta della Bovisa ([ADR-0006](0006-piante-da-citta-vere.md)) | Container e tubi sopra la carreggiata | Rosso ruggine e fumo |
-| 4 | Funebre: marmo, lapidi, cipressi | Lastre di pietra e lumini | Tramonto viola |
+| 4 | Funebre: marmo, colonnati, drappi neri. Al centro il cimitero, con le tombe da aggirare | Cipressi, urne e lumini ai lati | Tramonto viola |
 | 5 | Perfetti e finti, prati | Asfalto nuovo, staccionate, aiuole e cartelloni | Da pubblicità, con il sole appeso |
 
 Due luoghi hanno la stessa pianta ovunque, perché si trovino a colpo d'occhio, e cambiano solo aspetto:

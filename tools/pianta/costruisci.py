@@ -39,6 +39,24 @@ def rect(x, z, yaw, w, d):
     return Polygon([(x + c * a + s * b, z - s * a + c * b) for a, b in ((w / 2, d / 2), (w / 2, -d / 2), (-w / 2, -d / 2), (-w / 2, d / 2))])
 
 
+def rows(room, yaw, busy, rnd):
+    """Filari di tombe paralleli al viale principale: [x, z, direzione, metà lunghezza]. Fra uno e l'altro passa un'auto."""
+    out, c, busy = [], room.centroid, unary_union(busy).buffer(LANE)
+    u, n = np.array([math.cos(yaw), -math.sin(yaw)]), np.array([math.sin(yaw), math.cos(yaw)])
+    space = room.buffer(-2.2).difference(busy)
+    for i in range(-14, 15):
+        a = -110 + (i % 2) * 7
+        while a < 110:
+            half = rnd.choice((3.9, 5.2, 6.5))
+            x, z = np.array(c.coords[0]) + n * i * 7.4 + u * (a + half)
+            if space.contains(rect(x, z, yaw, half * 2, 1.9)):
+                out.append([round(float(x), 2), round(float(z), 2), round(yaw, 4), half])
+                a += half * 2 + LANE + 1.2
+            else:
+                a += 2
+    return out
+
+
 class Network:
     def __init__(self, roads):
         self.g = defaultdict(list)
@@ -80,12 +98,26 @@ def soften(p, rounds=2):
 def build(name, cfg):
     raw, rnd = json.loads((HERE / 'dati' / f'{name}.json').read_text()), random.Random(4471)
     t, (sx, sz) = math.radians(cfg['rotazione']), cfg['scala']
-    turn = lambda p: np.array([sx * (p[0] * math.cos(t) - p[1] * math.sin(t)), -sz * (p[0] * math.sin(t) + p[1] * math.cos(t))])
+    flat_turn = lambda p: np.array([sx * (p[0] * math.cos(t) - p[1] * math.sin(t)), -sz * (p[0] * math.sin(t) + p[1] * math.cos(t))])
+
+    # un canale in scala sarebbe largo cinque metri: si allarga lui e si sposta tutto quello che sta a sud
+    canal = cfg.get('canale')
+    if canal:
+        top, bottom = (flat_turn(canal[k])[1] for k in ('nord', 'sud'))
+        extra = canal['largo'] - (bottom - top)
+
+    def turn(p):
+        q = flat_turn(p)
+        if canal:
+            q[1] += extra * min(1, max(0, (q[1] - top) / (bottom - top)))
+        return q
 
     # ---------- incroci: quelli veri, con le vie principali raddrizzate
     net = Network(raw['strade'])
     real = {k: net.near(v) for k, v in cfg['nodi'].items()}
     node = {k: turn(v) for k, v in real.items()}
+    # punti messi a mano, dove la mappa non ha un incrocio: si raggiungono solo coi raccordi
+    node.update({k: turn(v) for k, v in cfg.get('liberi', {}).items()})
     ring = cfg['rotatoria']
     node[ring['nodo']] = turn(cfg['nodi'][ring['nodo']])
     for k, (dx, dz) in cfg['sposta'].items():
@@ -131,7 +163,9 @@ def build(name, cfg):
     west, east = node[cfg['ingresso']], node[cfg['uscita']]
     entry, exit_ = (float(west[0] - GATE), float(west[1])), (float(size[0] + GATE), float(east[1]))
     inner = [r for r in roads]
-    roads += [['', np.array([west, [entry[0] - 56, west[1]]])], ['', np.array([[size[0] - 1, east[1]], [exit_[0] + 56, east[1]]])]]
+    # il primo quartiere non ha un ingresso: la strada a ovest finisce contro il muro
+    roads += [] if cfg.get('chiuso') else [['', np.array([west, [entry[0] - 56, west[1]]])]]
+    roads += [['', np.array([[size[0] - 1, east[1]], [exit_[0] + 56, east[1]]])]]
 
     # ---------- isolati: quello che resta tolte le carreggiate
     lines = unary_union([LineString(r[1]) for r in inner])
@@ -139,11 +173,12 @@ def build(name, cfg):
     wide = unary_union([LineString(r[1]).buffer(ROAD, 12, cap_style='flat', join_style='mitre') for r in roads] + [Point(p).buffer(ROAD) for r in inner for p in r[1][[0, -1]]])
     town = unary_union(faces).union(lines.buffer(0.05))
     blocks = []
-    rail = Point(place(cfg['ferrovia']))
+    graves = unary_union([Polygon([place(p) for p in t['punti']]).buffer(0) for t in raw.get('terreni', []) if t['tipo'] == 'cemetery']) if cfg.get('cimitero') else Polygon()
     tracks = MultiLineString([[place(p) for p in r] for r in raw['binari']])
     for f in faces:
         for p in polys(f.difference(wide)):
-            kind = 'isola' if p.contains(Point(node[ring['nodo']])) else 'binari' if tracks.intersection(f).length > 250 else 'isolato'
+            wet = canal and top - low[1] < p.centroid.y < top - low[1] + canal['largo']
+            kind = 'canale' if wet and p.bounds[3] - p.bounds[1] < canal['largo'] else 'isola' if p.contains(Point(node[ring['nodo']])) else 'binari' if tracks.intersection(f).length > 250 else 'cimitero' if graves.intersection(p).area > 0.6 * p.area else 'isolato'
             blocks.append({'kind': kind, 'poly': p, 'face': f})
     rim = town.buffer(WALL, join_style='mitre')
     outside = polys(rim.buffer(DEPTH + 1, join_style='mitre').difference(unary_union([town, wide])))
@@ -159,7 +194,7 @@ def build(name, cfg):
         keep.append(box(s['x'] + a, s['z'] + b, s['x'] + c, s['z'] + d))
     # oltre i varchi: a ovest l'ingresso, a est l'uscita
     beyond = [(entry[0] - 60, entry[0] + 3), (exit_[0] - 6, exit_[0] + 60)]
-    gates = unary_union([box(a, q[1] - 9.05, b, q[1] + 9.05) for q, (a, b) in zip((entry, exit_), beyond)])
+    gates = unary_union([box(a, q[1] - 9.05, b, q[1] + 9.05) for q, (a, b) in list(zip((entry, exit_), beyond))[1 if cfg.get('chiuso') else 0:]])
     keep = unary_union([*keep, gates.buffer(0.15)])
     front_of = unary_union([LineString(r[1]) for r in inner])
 
@@ -182,9 +217,16 @@ def build(name, cfg):
 
     footprints = [Polygon([place(p) for p in e]).buffer(0) for e in raw['edifici'] if len(e) > 3]
     tree = STRtree(footprints)
-    tanks = []
+    tanks, tombs, lakes = [], [], []
+    # i laghi si scelgono a mano, con quanto ingrandirli: nei dati ci sono anche i canali, che non sono superfici
+    shapes, waters = [Polygon([place(p) for p in w['punti']]).buffer(0) for w in raw.get('acque', []) if len(w['punti']) > 3], []
+    for a, c, grow in cfg.get('laghi', []):
+        q = min((s for s in shapes if s.buffer(2).contains(Point(place((a, c))))), key=lambda s: s.area)
+        waters.append(affinity.scale(q, grow, grow, origin='centroid'))
+    axis = math.radians(cfg.get('filari', 0))
+    busy = [Point(p).buffer(9) for p in (cfg['ricettatore'], cfg['rottame'])]
     for b in blocks:
-        if b['kind'] != 'isolato':
+        if b['kind'] not in ('isolato', 'cimitero'):
             continue
         room = b['poly'].buffer(-(WALK + 0.15), join_style='mitre')
         if room.is_empty:
@@ -197,10 +239,16 @@ def build(name, cfg):
                 p = fit(Point(place(g)))
                 tanks.append([round(p.x, 1), round(p.y, 1), 8.0])
                 taken.append(p.buffer(8.6))
+        # specchi d'acqua: solo quelli abbastanza grandi da girarci intorno
+        for g in waters:
+            for q in polys(fit(g.intersection(b['face'])).buffer(1.5).buffer(-1.5).simplify(0.7).intersection(room.buffer(-LANE))):
+                if q.area > 60:
+                    lakes.append(Polygon(q.exterior))
+                    taken.append(lakes[-1])
         mine = [fit(footprints[i]) for i in tree.query(b['face']) if footprints[i].centroid.within(b['face'])]
         edges = [np.array(q) for q in zip(b['poly'].exterior.coords, b['poly'].exterior.coords[1:]) if math.dist(*q) > 6]
         for g in sorted(mine, key=lambda q: -q.area):
-            if g.area < 30:
+            if g.area < (90 if b['kind'] == 'cimitero' else 30):
                 break
             c = np.array(g.minimum_rotated_rectangle.exterior.coords)
             u, v = c[1] - c[0], c[2] - c[1]
@@ -231,8 +279,11 @@ def build(name, cfg):
             if done:
                 shed = w * d >= 24
                 add(x, z, yaw, w * BAY, d * BAY, rnd.choice((2, 2, 3)) if shed else rnd.choice((2, 3, 3, 4)), 'fac' if shed or rnd.random() < 0.6 else 'apt', True)
+        if b['kind'] == 'cimitero':
+            tombs += rows(room, axis, [*taken, keep, *busy], rnd)
+            continue
         # dove il fronte strada è rimasto vuoto
-        for a, c in zip(room.exterior.coords, room.exterior.coords[1:]):
+        for a, c in (q for r in polys(room) for q in zip(r.exterior.coords, r.exterior.coords[1:])):
             a, c = np.array(a), np.array(c)
             length = math.dist(a, c)
             if length < 12:
@@ -306,14 +357,14 @@ def build(name, cfg):
         'vie': [{'nome': n, 'punti': [[round(float(v), 2) for v in p] for p in q]} for n, q in roads],
         'isolati': [{'tipo': b['kind'], 'bordo': ring_out(b['poly'])} for b in blocks],
         'fuori': [{'bordo': ring_out(p), 'buchi': hole(p)} for p in outside],
-        'palazzi': houses, 'muri': walls, 'gasometri': tanks, 'binari': kept, 'rotatoria': [round(float(v), 2) for v in node[ring['nodo']]],
-        'ingresso': [round(v, 2) for v in entry], 'uscita': [round(v, 2) for v in exit_],
+        'palazzi': houses, 'muri': walls, 'gasometri': tanks, 'binari': kept, **({'tombe': tombs} if tombs else {}), **({'laghi': [ring_out(q) for q in lakes]} if lakes else {}), 'rotatoria': [round(float(v), 2) for v in node[ring['nodo']]],
+        **({'chiuso': True, 'consegna': cfg['consegna']} if cfg.get('chiuso') else {}), 'ingresso': [round(v, 2) for v in entry], 'uscita': [round(v, 2) for v in exit_],
         'indirizzi': stops, 'ricettatore': cfg['ricettatore'], 'rottame': cfg['rottame'],
         'servizi': {k: [round(s['x'], 2), round(s['z'], 2)] for k, s in cfg['servizi'].items()},
     }
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f'{name}.json').write_text(json.dumps(out, separators=(',', ':'), ensure_ascii=False) + '\n')
-    print(f"{name}: {size[0]:.0f} x {size[1]:.0f} m, {len(blocks)} isolati, {len(houses)} palazzi di cui {sum(h[8] for h in houses)} veri, {len(walls)} tratti di muro, {len(tanks)} gasometri, {len(kept)} binari")
+    print(f"{name}: {size[0]:.0f} x {size[1]:.0f} m, {len(blocks)} isolati, {len(houses)} palazzi di cui {sum(h[8] for h in houses)} veri, {len(walls)} tratti di muro, {len(tanks)} gasometri, {len(kept)} binari, {len(tombs)} filari, {len(lakes)} laghi")
 
 
 def main():

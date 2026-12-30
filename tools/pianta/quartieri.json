@@ -302,10 +302,6 @@
   },
   "ingresso": "masa_o",
   "uscita": "bausan",
-  "ferrovia": [
-   -255,
-   -150
-  ],
   "gasometri": [
    [
     -641,
@@ -402,6 +398,1858 @@
   "rottame": [
    112,
    40
+  ]
+ },
+ "isola": {
+  "centro": [
+   45.4885,
+   9.1895
+  ],
+  "area": [
+   -520,
+   -460,
+   480,
+   460
+  ],
+  "rotazione": 0,
+  "scala": [
+   0.43,
+   0.44
+  ],
+  "nodi": {
+   "cola_s": [
+    -338,
+    -200
+   ],
+   "cola_v": [
+    -316,
+    -83
+   ],
+   "cola_p": [
+    -302,
+    -8
+   ],
+   "porro_o": [
+    -283,
+    82
+   ],
+   "cola_n": [
+    -250,
+    272
+   ],
+   "polla_n": [
+    -122,
+    228
+   ],
+   "polla_b": [
+    -135,
+    153
+   ],
+   "polla_p": [
+    -155,
+    68
+   ],
+   "polla_s": [
+    -172,
+    -33
+   ],
+   "fidia": [
+    -28,
+    197
+   ],
+   "porro_b": [
+    -38,
+    55
+   ],
+   "bors_g": [
+    -45,
+    -56
+   ],
+   "bors_v": [
+    -55,
+    -130
+   ],
+   "bors_s": [
+    -70,
+    -238
+   ],
+   "carm_v": [
+    -188,
+    -107
+   ],
+   "carm_s": [
+    -207,
+    -213
+   ],
+   "volt_s": [
+    157,
+    -203
+   ],
+   "sass_s": [
+    337,
+    -177
+   ],
+   "volt_v": [
+    142,
+    -102
+   ],
+   "sass_v": [
+    308,
+    -75
+   ],
+   "lag_o": [
+    92,
+    147
+   ],
+   "lag_n": [
+    143,
+    175
+   ],
+   "lag_e": [
+    176,
+    108
+   ],
+   "lag_b": [
+    148,
+    85
+   ],
+   "lag_a": [
+    103,
+    93
+   ],
+   "porro_e": [
+    72,
+    57
+   ],
+   "lag_s": [
+    120,
+    38
+   ],
+   "sass_n": [
+    266,
+    68
+   ]
+  },
+  "vie": [
+   [
+    "cola_s",
+    "cola_v",
+    "Via dei Ponteggi"
+   ],
+   [
+    "cola_v",
+    "cola_p",
+    "Via dei Ponteggi"
+   ],
+   [
+    "cola_p",
+    "porro_o",
+    "Via dei Ponteggi"
+   ],
+   [
+    "porro_o",
+    "cola_n",
+    "Via dei Ponteggi"
+   ],
+   [
+    "porro_o",
+    "fidia",
+    "Via Fine Lavori"
+   ],
+   [
+    "cola_n",
+    "polla_n",
+    "Via Proroga"
+   ],
+   [
+    "polla_n",
+    "fidia",
+    "Via Proroga"
+   ],
+   [
+    "polla_n",
+    "polla_b",
+    "Via del Subappalto"
+   ],
+   [
+    "polla_b",
+    "polla_p",
+    "Via del Subappalto"
+   ],
+   [
+    "polla_p",
+    "polla_s",
+    "Via del Subappalto"
+   ],
+   [
+    "polla_s",
+    "carm_v",
+    "Via del Subappalto"
+   ],
+   [
+    "cola_p",
+    "polla_s",
+    "Via Aperitivo Scaduto"
+   ],
+   [
+    "polla_s",
+    "bors_g",
+    "Via Aperitivo Scaduto"
+   ],
+   [
+    "cola_v",
+    "carm_v",
+    "Via Monolocale"
+   ],
+   [
+    "carm_v",
+    "bors_v",
+    "Via Monolocale"
+   ],
+   [
+    "fidia",
+    "porro_b",
+    "Via Caparra"
+   ],
+   [
+    "porro_b",
+    "bors_g",
+    "Via Caparra"
+   ],
+   [
+    "bors_g",
+    "bors_v",
+    "Via Caparra"
+   ],
+   [
+    "bors_v",
+    "bors_s",
+    "Via Caparra"
+   ],
+   [
+    "carm_v",
+    "carm_s",
+    "Vicolo Senza Agibilità"
+   ],
+   [
+    "cola_s",
+    "carm_s",
+    "Via Terza Rata"
+   ],
+   [
+    "carm_s",
+    "bors_s",
+    "Via Terza Rata"
+   ],
+   [
+    "bors_s",
+    "volt_s",
+    "Via Quarta Rata"
+   ],
+   [
+    "volt_s",
+    "sass_s",
+    "Via Quarta Rata"
+   ],
+   [
+    "bors_v",
+    "volt_v",
+    "Viale delle Gru"
+   ],
+   [
+    "volt_v",
+    "sass_v",
+    "Viale delle Gru"
+   ],
+   [
+    "lag_s",
+    "volt_v",
+    "Via Vista Cantiere"
+   ],
+   [
+    "volt_v",
+    "volt_s",
+    "Via Vista Cantiere"
+   ],
+   [
+    "porro_e",
+    "bors_g",
+    "Via Scorciatoia Lunga"
+   ],
+   [
+    "porro_o",
+    "polla_p",
+    "Via Ristrutturanda"
+   ],
+   [
+    "polla_p",
+    "porro_b",
+    "Via Ristrutturanda"
+   ],
+   [
+    "porro_b",
+    "porro_e",
+    "Via Ristrutturanda"
+   ],
+   [
+    "porro_e",
+    "lag_s",
+    "Via Ristrutturanda"
+   ],
+   [
+    "fidia",
+    "lag_o",
+    "Via Spese Condominiali"
+   ],
+   [
+    "lag_o",
+    "lag_n",
+    "Piazzale Mercato Nero"
+   ],
+   [
+    "lag_n",
+    "lag_e",
+    "Piazzale Mercato Nero"
+   ],
+   [
+    "lag_e",
+    "lag_b",
+    "Piazzale Mercato Nero"
+   ],
+   [
+    "lag_b",
+    "lag_a",
+    "Piazzale Mercato Nero"
+   ],
+   [
+    "lag_a",
+    "lag_o",
+    "Piazzale Mercato Nero"
+   ],
+   [
+    "lag_a",
+    "porro_e",
+    "Via Spiccioli"
+   ],
+   [
+    "lag_e",
+    "sass_n",
+    "Via Classe Energetica Z"
+   ],
+   [
+    "sass_n",
+    "sass_v",
+    "Via del Plusvalore"
+   ],
+   [
+    "sass_v",
+    "sass_s",
+    "Via del Plusvalore"
+   ]
+  ],
+  "sposta": {},
+  "dritte": [
+   [
+    "porro_o",
+    "polla_p",
+    "porro_b",
+    "porro_e"
+   ],
+   [
+    "bors_v",
+    "volt_v",
+    "sass_v"
+   ]
+  ],
+  "raccordi": [],
+  "rotatoria": {
+   "nodo": "fidia",
+   "raggio": 14,
+   "nome": "Rotonda del Rendering"
+  },
+  "ingresso": "cola_s",
+  "uscita": "sass_s",
+  "gasometri": [],
+  "riempi": 0.9,
+  "servizi": {
+   "ines": {
+    "da": "porro_o",
+    "dx": 27,
+    "libero": [
+     -7,
+     -9,
+     8,
+     8
+    ]
+   },
+   "attivita": {
+    "da": "porro_o",
+    "dx": 38.5,
+    "libero": [
+     -31,
+     -9,
+     8,
+     22
+    ]
+   },
+   "officina": {
+    "da": "bors_v",
+    "dx": 16,
+    "libero": [
+     -6.5,
+     -9,
+     23,
+     11
+    ]
+   },
+   "garage": {
+    "da": "bors_v",
+    "dx": 32.5,
+    "libero": [
+     -6,
+     -9,
+     6.5,
+     11
+    ]
+   },
+   "banca": {
+    "da": "bors_v",
+    "dx": 60,
+    "libero": [
+     -7,
+     -9,
+     7,
+     6
+    ]
+   }
+  },
+  "indirizzi": [
+   [
+    230,
+    120
+   ],
+   [
+    150,
+    20
+   ],
+   [
+    20,
+    170
+   ],
+   [
+    200,
+    190
+   ],
+   [
+    60,
+    60
+   ],
+   [
+    90,
+    205
+   ]
+  ],
+  "ricettatore": [
+   206,
+   66
+  ],
+  "rottame": [
+   20,
+   120
+  ]
+ },
+ "monumentale": {
+  "centro": [
+   45.4865,
+   9.178
+  ],
+  "area": [
+   -650,
+   -520,
+   560,
+   520
+  ],
+  "rotazione": 0,
+  "scala": [
+   0.29,
+   0.28
+  ],
+  "nodi": {
+   "t_n": [
+    -575,
+    -50
+   ],
+   "t_m": [
+    -520,
+    -160
+   ],
+   "t_s": [
+    -428,
+    -310
+   ],
+   "mes_s": [
+    -228,
+    -292
+   ],
+   "nic": [
+    -85,
+    -275
+   ],
+   "ale": [
+    -283,
+    -530
+   ],
+   "mes_f": [
+    -185,
+    -470
+   ],
+   "nic_f": [
+    -78,
+    -402
+   ],
+   "bra_f": [
+    20,
+    -355
+   ],
+   "bra_s": [
+    78,
+    -530
+   ],
+   "far_s": [
+    270,
+    -512
+   ],
+   "cer": [
+    180,
+    -245
+   ],
+   "far_q": [
+    293,
+    -280
+   ],
+   "az": [
+    532,
+    -290
+   ],
+   "spe": [
+    447,
+    -455
+   ],
+   "far_n": [
+    305,
+    -75
+   ],
+   "g": [
+    60,
+    -240
+   ],
+   "ctr": [
+    -20,
+    0
+   ],
+   "c_nw": [
+    -325,
+    245
+   ],
+   "cor": [
+    -322,
+    110
+   ],
+   "monv": [
+    -425,
+    88
+   ],
+   "mes_m": [
+    -318,
+    -120
+   ],
+   "non_s": [
+    -121,
+    -166
+   ],
+   "non_n": [
+    -255,
+    60
+   ]
+  },
+  "liberi": {
+   "ctr2": [
+    -92,
+    138
+   ],
+   "c_n": [
+    -165,
+    300
+   ],
+   "c_ne": [
+    85,
+    270
+   ],
+   "c_em": [
+    215,
+    150
+   ],
+   "c_e": [
+    318,
+    45
+   ],
+   "non_m": [
+    -177,
+    -64
+   ],
+   "fer": [
+    470,
+    -130
+   ]
+  },
+  "vie": [
+   [
+    "t_s",
+    "t_m",
+    "Via Prognosi Riservata"
+   ],
+   [
+    "t_m",
+    "t_n",
+    "Via Prognosi Riservata"
+   ],
+   [
+    "t_n",
+    "monv",
+    "Via Ultimo Respiro"
+   ],
+   [
+    "monv",
+    "cor",
+    "Via Ultimo Respiro"
+   ],
+   [
+    "t_s",
+    "mes_s",
+    "Viale delle Condoglianze"
+   ],
+   [
+    "mes_s",
+    "nic",
+    "Viale delle Condoglianze"
+   ],
+   [
+    "mes_s",
+    "mes_m",
+    "Via Caro Estinto"
+   ],
+   [
+    "mes_m",
+    "monv",
+    "Via Caro Estinto"
+   ],
+   [
+    "t_s",
+    "ale",
+    "Via Eredità Contesa"
+   ],
+   [
+    "ale",
+    "mes_f",
+    "Via Notaio Subito"
+   ],
+   [
+    "mes_f",
+    "nic_f",
+    "Via Notaio Subito"
+   ],
+   [
+    "nic_f",
+    "bra_f",
+    "Via Notaio Subito"
+   ],
+   [
+    "mes_s",
+    "mes_f",
+    "Via Crisantemi"
+   ],
+   [
+    "nic",
+    "nic_f",
+    "Via Marmo Finto"
+   ],
+   [
+    "bra_f",
+    "bra_s",
+    "Via Lapide Usata"
+   ],
+   [
+    "nic",
+    "g",
+    "Piazzale Buonanima"
+   ],
+   [
+    "g",
+    "cer",
+    "Piazzale Buonanima"
+   ],
+   [
+    "cer",
+    "far_n",
+    "Piazzale Buonanima"
+   ],
+   [
+    "far_s",
+    "far_q",
+    "Corso Carro Funebre"
+   ],
+   [
+    "far_q",
+    "far_n",
+    "Corso Carro Funebre"
+   ],
+   [
+    "cer",
+    "far_q",
+    "Via Vedova Allegra"
+   ],
+   [
+    "far_q",
+    "az",
+    "Via Vedova Allegra"
+   ],
+   [
+    "nic",
+    "non_s",
+    "Via Salma in Transito"
+   ],
+   [
+    "non_n",
+    "cor",
+    "Via Salma in Transito"
+   ],
+   [
+    "cor",
+    "c_nw",
+    "Via Fossa Comune"
+   ]
+  ],
+  "sposta": {},
+  "dritte": [
+   [
+    "t_s",
+    "mes_s",
+    "nic"
+   ],
+   [
+    "far_q",
+    "az"
+   ]
+  ],
+  "raccordi": [
+   [
+    "bra_s",
+    "far_s",
+    "Via Fine Pena Forse"
+   ],
+   [
+    "far_n",
+    "fer",
+    "Via Binario Morto"
+   ],
+   [
+    "fer",
+    "az",
+    "Via Binario Morto"
+   ],
+   [
+    "non_s",
+    "non_m",
+    "Via Salma in Transito"
+   ],
+   [
+    "non_m",
+    "non_n",
+    "Via Salma in Transito"
+   ],
+   [
+    "az",
+    "spe",
+    "Via Testamento Olografo"
+   ],
+   [
+    "spe",
+    "far_s",
+    "Via Testamento Olografo"
+   ],
+   [
+    "t_m",
+    "mes_m",
+    "Vicolo Senza Eredi"
+   ],
+   [
+    "g",
+    "ctr",
+    "Viale dei Meritevoli"
+   ],
+   [
+    "ctr",
+    "ctr2",
+    "Viale dei Meritevoli"
+   ],
+   [
+    "ctr2",
+    "c_n",
+    "Viale dei Meritevoli"
+   ],
+   [
+    "non_m",
+    "ctr",
+    "Viale dei Debitori"
+   ],
+   [
+    "ctr",
+    "c_em",
+    "Viale dei Debitori"
+   ],
+   [
+    "non_n",
+    "ctr2",
+    "Viale dei Dimenticati"
+   ],
+   [
+    "ctr2",
+    "c_ne",
+    "Viale dei Dimenticati"
+   ],
+   [
+    "c_nw",
+    "c_n",
+    "Viale del Loculo"
+   ],
+   [
+    "c_n",
+    "c_ne",
+    "Viale del Loculo"
+   ],
+   [
+    "c_ne",
+    "c_em",
+    "Viale della Cremazione"
+   ],
+   [
+    "c_em",
+    "c_e",
+    "Viale della Cremazione"
+   ],
+   [
+    "c_e",
+    "far_n",
+    "Viale della Cremazione"
+   ]
+  ],
+  "rotatoria": {
+   "nodo": "ctr",
+   "raggio": 14,
+   "nome": "Rotonda del Riposo"
+  },
+  "ingresso": "t_n",
+  "uscita": "az",
+  "gasometri": [],
+  "cimitero": true,
+  "filari": -63,
+  "riempi": 0.9,
+  "servizi": {
+   "ines": {
+    "da": "t_s",
+    "dx": 29,
+    "libero": [
+     -7,
+     -9,
+     8,
+     8
+    ]
+   },
+   "attivita": {
+    "da": "t_s",
+    "dx": 40.5,
+    "libero": [
+     -31,
+     -9,
+     8,
+     22
+    ]
+   },
+   "officina": {
+    "da": "far_q",
+    "dx": 17,
+    "libero": [
+     -6.5,
+     -9,
+     23,
+     11
+    ]
+   },
+   "garage": {
+    "da": "far_q",
+    "dx": 33.5,
+    "libero": [
+     -6,
+     -9,
+     6.5,
+     11
+    ]
+   },
+   "banca": {
+    "da": "mes_s",
+    "dx": 21,
+    "libero": [
+     -7,
+     -9,
+     7,
+     6
+    ]
+   }
+  },
+  "indirizzi": [
+   [
+    230,
+    200
+   ],
+   [
+    60,
+    60
+   ],
+   [
+    30,
+    150
+   ],
+   [
+    290,
+    140
+   ],
+   [
+    150,
+    30
+   ],
+   [
+    215,
+    120
+   ]
+  ],
+  "ricettatore": [
+   190,
+   150
+  ],
+  "rottame": [
+   20,
+   120
+  ]
+ },
+ "milano2": {
+  "centro": [
+   45.5015,
+   9.264
+  ],
+  "area": [
+   -800,
+   -700,
+   800,
+   700
+  ],
+  "rotazione": -90,
+  "scala": [
+   0.3,
+   0.335
+  ],
+  "nodi": {
+   "rot": [
+    205,
+    -362
+   ],
+   "lago_s": [
+    265,
+    -172
+   ],
+   "lago_e": [
+    335,
+    -120
+   ],
+   "est_l": [
+    378,
+    -275
+   ],
+   "sp_c": [
+    345,
+    38
+   ],
+   "sp_n": [
+    322,
+    435
+   ],
+   "nuova": [
+    182,
+    38
+   ],
+   "nord_a": [
+    565,
+    45
+   ]
+  },
+  "liberi": {
+   "cer_s": [
+    -60,
+    -520
+   ],
+   "cer_g": [
+    -60,
+    -400
+   ],
+   "cer_v": [
+    -60,
+    -73
+   ],
+   "cer_m": [
+    -60,
+    25
+   ],
+   "cer_n": [
+    -60,
+    215
+   ],
+   "spi_s": [
+    140,
+    -520
+   ],
+   "est_s": [
+    375,
+    -520
+   ],
+   "mid_g": [
+    68,
+    -398
+   ],
+   "mid_l": [
+    66,
+    -205
+   ],
+   "mid_v": [
+    65,
+    -75
+   ],
+   "mid_m": [
+    62,
+    25
+   ],
+   "mid_n": [
+    92,
+    150
+   ],
+   "vig": [
+    120,
+    262
+   ],
+   "vig2": [
+    228,
+    312
+   ],
+   "vig3": [
+    228,
+    410
+   ],
+   "sp_o": [
+    398,
+    192
+   ],
+   "nord_o": [
+    582,
+    152
+   ],
+   "ang": [
+    628,
+    478
+   ],
+   "olg": [
+    322,
+    470
+   ],
+   "sp_l": [
+    243,
+    -275
+   ]
+  },
+  "vie": [
+   [
+    "rot",
+    "lago_s",
+    "Strada delle Telecamere"
+   ],
+   [
+    "lago_s",
+    "lago_e",
+    "Strada delle Telecamere"
+   ],
+   [
+    "lago_e",
+    "sp_c",
+    "Strada delle Telecamere"
+   ],
+   [
+    "lago_e",
+    "est_l",
+    "Via Vicini Perfetti"
+   ],
+   [
+    "nuova",
+    "sp_c",
+    "Via Prato Sintetico"
+   ],
+   [
+    "sp_c",
+    "nord_a",
+    "Via Prato Sintetico"
+   ]
+  ],
+  "raccordi": [
+   [
+    "cer_s",
+    "cer_g",
+    "Viale Serenità"
+   ],
+   [
+    "cer_g",
+    "cer_v",
+    "Viale Serenità"
+   ],
+   [
+    "cer_v",
+    "cer_m",
+    "Viale Serenità"
+   ],
+   [
+    "cer_m",
+    "cer_n",
+    "Viale Serenità"
+   ],
+   [
+    "cer_s",
+    "spi_s",
+    "Via Sorriso Obbligatorio"
+   ],
+   [
+    "spi_s",
+    "est_s",
+    "Via Sorriso Obbligatorio"
+   ],
+   [
+    "est_s",
+    "est_l",
+    "Via Vicini Perfetti"
+   ],
+   [
+    "cer_g",
+    "mid_g",
+    "Via Tutto Bene"
+   ],
+   [
+    "mid_g",
+    "rot",
+    "Via Tutto Bene"
+   ],
+   [
+    "rot",
+    "spi_s",
+    "Via Tutto Bene"
+   ],
+   [
+    "mid_g",
+    "mid_l",
+    "Vialetto Vietato"
+   ],
+   [
+    "mid_l",
+    "mid_v",
+    "Vialetto Vietato"
+   ],
+   [
+    "mid_v",
+    "mid_m",
+    "Vialetto Vietato"
+   ],
+   [
+    "mid_m",
+    "mid_n",
+    "Vialetto Vietato"
+   ],
+   [
+    "mid_n",
+    "vig",
+    "Vialetto Vietato"
+   ],
+   [
+    "mid_l",
+    "lago_s",
+    "Via Cigno di Plastica"
+   ],
+   [
+    "cer_v",
+    "mid_v",
+    "Via Citofono Muto"
+   ],
+   [
+    "cer_m",
+    "mid_m",
+    "Via Prato Sintetico"
+   ],
+   [
+    "mid_m",
+    "nuova",
+    "Via Prato Sintetico"
+   ],
+   [
+    "cer_n",
+    "vig",
+    "Via Spot Immobiliare"
+   ],
+   [
+    "vig",
+    "vig2",
+    "Via Spot Immobiliare"
+   ],
+   [
+    "vig2",
+    "vig3",
+    "Via Spot Immobiliare"
+   ],
+   [
+    "vig3",
+    "olg",
+    "Via Spot Immobiliare"
+   ],
+   [
+    "mid_n",
+    "sp_o",
+    "Via Regolamento Condominiale"
+   ],
+   [
+    "sp_o",
+    "nord_o",
+    "Via Regolamento Condominiale"
+   ],
+   [
+    "sp_c",
+    "sp_o",
+    "Strada delle Telecamere"
+   ],
+   [
+    "sp_o",
+    "olg",
+    "Strada delle Telecamere"
+   ],
+   [
+    "nord_a",
+    "nord_o",
+    "Via Quota Associativa"
+   ],
+   [
+    "nord_o",
+    "ang",
+    "Via Quota Associativa"
+   ],
+   [
+    "olg",
+    "ang",
+    "Via Ultima Rata, Giuro"
+   ],
+   [
+    "sp_l",
+    "est_l",
+    "Via Lago Balneabile Mai"
+   ]
+  ],
+  "sposta": {},
+  "dritte": [],
+  "rotatoria": {
+   "nodo": "rot",
+   "raggio": 14,
+   "nome": "Rotonda della Felicità"
+  },
+  "ingresso": "cer_s",
+  "uscita": "ang",
+  "gasometri": [],
+  "laghi": [
+   [
+    280,
+    -75,
+    1.45
+   ],
+   [
+    525,
+    237,
+    1.5
+   ]
+  ],
+  "riempi": 0.75,
+  "servizi": {
+   "ines": {
+    "da": "cer_g",
+    "dx": 29,
+    "libero": [
+     -7,
+     -9,
+     8,
+     8
+    ]
+   },
+   "attivita": {
+    "da": "cer_g",
+    "dx": 40.5,
+    "libero": [
+     -31,
+     -9,
+     8,
+     22
+    ]
+   },
+   "officina": {
+    "da": "cer_m",
+    "dx": 16.5,
+    "libero": [
+     -6.5,
+     -9,
+     23,
+     11
+    ]
+   },
+   "garage": {
+    "da": "cer_m",
+    "dx": 33,
+    "libero": [
+     -6,
+     -9,
+     6.5,
+     11
+    ]
+   },
+   "banca": {
+    "da": "cer_g",
+    "dx": 73,
+    "libero": [
+     -7,
+     -9,
+     7,
+     6
+    ]
+   }
+  },
+  "indirizzi": [
+   [
+    230,
+    200
+   ],
+   [
+    60,
+    60
+   ],
+   [
+    60,
+    120
+   ],
+   [
+    270,
+    140
+   ],
+   [
+    150,
+    60
+   ],
+   [
+    215,
+    90
+   ]
+  ],
+  "ricettatore": [
+   36,
+   55
+  ],
+  "rottame": [
+   25,
+   107
+  ]
+ },
+ "navigli": {
+  "centro": [
+   45.4505,
+   9.1745
+  ],
+  "area": [
+   -650,
+   -420,
+   520,
+   420
+  ],
+  "rotazione": -15.26,
+  "scala": [
+   0.3,
+   0.3
+  ],
+  "nodi": {
+   "val": [
+    -490,
+    15
+   ],
+   "cas_n": [
+    -355,
+    207
+   ],
+   "staz": [
+    -318,
+    298
+   ],
+   "vig_c": [
+    -110,
+    280
+   ],
+   "vig_e": [
+    125,
+    253
+   ],
+   "rot": [
+    -160,
+    -72
+   ],
+   "mag": [
+    65,
+    -42
+   ],
+   "arg_e": [
+    -114,
+    -122
+   ],
+   "gola": [
+    -113,
+    -178
+   ],
+   "pic": [
+    58,
+    -178
+   ],
+   "pic_n": [
+    60,
+    -95
+   ],
+   "arg_w": [
+    -290,
+    -150
+   ],
+   "arg_s": [
+    -357,
+    -180
+   ],
+   "mag_e": [
+    255,
+    102
+   ],
+   "pav_m": [
+    218,
+    -178
+   ],
+   "got_m": [
+    405,
+    -185
+   ]
+  },
+  "liberi": {
+   "alz_w": [
+    -484,
+    2
+   ],
+   "cas_s": [
+    -255,
+    64
+   ],
+   "cor_s": [
+    -62,
+    117
+   ],
+   "gor": [
+    178,
+    182
+   ],
+   "ripa_w": [
+    -470,
+    -27
+   ],
+   "ripa_c": [
+    -385,
+    -4
+   ],
+   "pao": [
+    -240,
+    35
+   ],
+   "mag_t": [
+    -40,
+    90
+   ],
+   "ripa_e": [
+    205,
+    157
+   ],
+   "pav_n": [
+    266,
+    174
+   ],
+   "got_n": [
+    437,
+    163
+   ],
+   "got_c": [
+    423,
+    -10
+   ],
+   "pav_c": [
+    240,
+    -20
+   ]
+  },
+  "vie": [
+   [
+    "cas_n",
+    "staz",
+    "Viale del Tramonto Tossico"
+   ],
+   [
+    "staz",
+    "vig_c",
+    "Via Garanzia Scaduta"
+   ],
+   [
+    "vig_c",
+    "vig_e",
+    "Via Garanzia Scaduta"
+   ],
+   [
+    "rot",
+    "arg_e",
+    "Via Senza Uscita"
+   ],
+   [
+    "arg_e",
+    "mag",
+    "Via Tasso Variabile"
+   ],
+   [
+    "mag",
+    "mag_e",
+    "Via Tasso Variabile"
+   ],
+   [
+    "arg_e",
+    "gola",
+    "Via Senza Uscita"
+   ],
+   [
+    "gola",
+    "pic",
+    "Via del Pignoramento"
+   ],
+   [
+    "pic",
+    "pav_m",
+    "Via del Pignoramento"
+   ],
+   [
+    "arg_w",
+    "rot",
+    "Via degli Estinti"
+   ],
+   [
+    "arg_s",
+    "arg_w",
+    "Via degli Estinti"
+   ],
+   [
+    "pic_n",
+    "pic",
+    "Vicolo Cieco, Forse"
+   ]
+  ],
+  "raccordi": [
+   [
+    "pav_m",
+    "got_m",
+    "Via del Pignoramento"
+   ],
+   [
+    "alz_w",
+    "cas_s",
+    "Ripa del Primo Sollecito"
+   ],
+   [
+    "cas_s",
+    "cor_s",
+    "Ripa del Primo Sollecito"
+   ],
+   [
+    "cor_s",
+    "gor",
+    "Ripa del Primo Sollecito"
+   ],
+   [
+    "ripa_w",
+    "ripa_c",
+    "Ripa dell'Ultimo Avviso"
+   ],
+   [
+    "ripa_c",
+    "pao",
+    "Ripa dell'Ultimo Avviso"
+   ],
+   [
+    "pao",
+    "mag_t",
+    "Ripa dell'Ultimo Avviso"
+   ],
+   [
+    "mag_t",
+    "ripa_e",
+    "Ripa dell'Ultimo Avviso"
+   ],
+   [
+    "alz_w",
+    "cas_n",
+    "Viale del Tramonto Tossico"
+   ],
+   [
+    "alz_w",
+    "ripa_w",
+    "Ponte Pericolante"
+   ],
+   [
+    "cas_n",
+    "cas_s",
+    "Via Buonanima"
+   ],
+   [
+    "cas_s",
+    "pao",
+    "Ponte Pagato Due Volte"
+   ],
+   [
+    "vig_c",
+    "cor_s",
+    "Via della Cresta"
+   ],
+   [
+    "cor_s",
+    "mag_t",
+    "Ponte Provvisorio dal 1987"
+   ],
+   [
+    "vig_e",
+    "gor",
+    "Via Garanzia Scaduta"
+   ],
+   [
+    "gor",
+    "ripa_e",
+    "Ponte Senza Collaudo"
+   ],
+   [
+    "ripa_w",
+    "arg_s",
+    "Via Ammortamento"
+   ],
+   [
+    "ripa_c",
+    "arg_w",
+    "Via Franchigia"
+   ],
+   [
+    "pao",
+    "rot",
+    "Via Buonanima"
+   ],
+   [
+    "mag_t",
+    "rot",
+    "Via Acqua Quasi Potabile"
+   ],
+   [
+    "mag_t",
+    "mag",
+    "Via dei Mille Euro"
+   ],
+   [
+    "ripa_e",
+    "pav_n",
+    "Corso Mezzavita"
+   ],
+   [
+    "pav_n",
+    "got_n",
+    "Corso Mezzavita"
+   ],
+   [
+    "pav_n",
+    "mag_e",
+    "Via Naviglio Interrato"
+   ],
+   [
+    "mag_e",
+    "pav_c",
+    "Via Naviglio Interrato"
+   ],
+   [
+    "pav_c",
+    "pav_m",
+    "Via Naviglio Interrato"
+   ],
+   [
+    "got_n",
+    "got_c",
+    "Corso Becchino"
+   ],
+   [
+    "got_c",
+    "got_m",
+    "Corso Becchino"
+   ],
+   [
+    "pav_c",
+    "got_c",
+    "Via delle Buone Intenzioni"
+   ],
+   [
+    "mag",
+    "pic_n",
+    "Vicolo Cieco, Forse"
+   ]
+  ],
+  "sposta": {},
+  "dritte": [
+   [
+    "alz_w",
+    "cas_s",
+    "cor_s",
+    "gor"
+   ],
+   [
+    "ripa_w",
+    "ripa_c",
+    "pao",
+    "mag_t",
+    "ripa_e",
+    "pav_n",
+    "got_n"
+   ]
+  ],
+  "canale": {
+   "nord": [
+    -255,
+    64
+   ],
+   "sud": [
+    -240,
+    35
+   ],
+   "largo": 27
+  },
+  "chiuso": true,
+  "consegna": [
+   214,
+   207
+  ],
+  "rotatoria": {
+   "nodo": "rot",
+   "raggio": 14,
+   "nome": "Rotonda dei Creditori"
+  },
+  "ingresso": "alz_w",
+  "uscita": "got_n",
+  "gasometri": [],
+  "riempi": 0.9,
+  "servizi": {
+   "ines": {
+    "da": "mag_t",
+    "dx": 29,
+    "libero": [
+     -7,
+     -9,
+     8,
+     8
+    ]
+   },
+   "attivita": {
+    "da": "mag_t",
+    "dx": 40.5,
+    "libero": [
+     -31,
+     -9,
+     8,
+     22
+    ]
+   },
+   "officina": {
+    "da": "ripa_c",
+    "dx": 16,
+    "libero": [
+     -6.5,
+     -9,
+     23,
+     11
+    ]
+   },
+   "garage": {
+    "da": "ripa_c",
+    "dx": 32.5,
+    "libero": [
+     -6,
+     -9,
+     6.5,
+     11
+    ]
+   },
+   "banca": {
+    "da": "pav_n",
+    "dx": 24,
+    "libero": [
+     -7,
+     -9,
+     7,
+     6
+    ]
+   }
+  },
+  "indirizzi": [
+   [
+    100,
+    15
+   ],
+   [
+    180,
+    40
+   ],
+   [
+    255,
+    160
+   ],
+   [
+    180,
+    190
+   ],
+   [
+    60,
+    155
+   ],
+   [
+    20,
+    60
+   ]
+  ],
+  "ricettatore": [
+   138,
+   21.5
+  ],
+  "rottame": [
+   22,
+   128
   ]
  }
 }

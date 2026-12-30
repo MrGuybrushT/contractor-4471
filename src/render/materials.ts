@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import * as T from 'three/tsl';
 import type { Look } from './look';
-import type { Bite } from '../sim/city';
+import type { Bite, Building } from '../sim/city';
 
 export interface TexSet { d: THREE.Texture; n: THREE.Texture; r: THREE.Texture }
 export type Mats = ReturnType<typeof createMaterials>;
@@ -45,8 +45,14 @@ function biteTexture(bites: Bite[], area: { x: number; z: number; w: number; d: 
   return T.texture3D(t, T.positionWorld.sub(T.vec3(area.x, -2, area.z)).div(T.vec3(area.w, H, area.d))).r;
 }
 
-export function createMaterials(tex: Record<string, TexSet>, bites: Bite[], area: { x: number; z: number; w: number; d: number }, L: Look) {
-  const NZ = noiseTexture(), wp = T.positionWorld;
+/** Un colore per palazzo, letto dalla posizione: un pixel al metro, senza sfumature tra un vicino e l'altro. */
+function pastels(houses: Building[], area: { x: number; z: number; w: number; d: number }): THREE.DataTexture {
+  const W = Math.ceil(area.w), H = Math.ceil(area.d), d = new Uint8Array(W * H * 4).fill(235), own = new Float32Array(W * H).fill(2.2), pal = [[244, 196, 184], [250, 226, 158], [178, 218, 200], [176, 206, 234], [240, 232, 216], [222, 190, 224], [250, 206, 150]];
+  houses.forEach((b, n) => { const r = Math.hypot(b.hx, b.hz) + 3, a = b.yaw ?? 0, c = pal[(n * 3) % 7]!; for (let j = Math.max(0, Math.floor(b.z - r - area.z)); j < Math.min(H, b.z + r - area.z); j++) for (let i = Math.max(0, Math.floor(b.x - r - area.x)); i < Math.min(W, b.x + r - area.x); i++) { const x = i + 0.5 + area.x - b.x, z = j + 0.5 + area.z - b.z, l = Math.max(Math.abs(Math.cos(a) * x - Math.sin(a) * z) - b.hx, Math.abs(Math.sin(a) * x + Math.cos(a) * z) - b.hz, 0), k = j * W + i; if (l < own[k]!) { own[k] = l; d.set([...c, 255], k * 4); } } });
+  const t = new THREE.DataTexture(d, W, H); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
+}
+export function createMaterials(tex: Record<string, TexSet>, bites: Bite[], area: { x: number; z: number; w: number; d: number }, L: Look, houses: Building[] = []) {
+  const NZ = noiseTexture(), wp = T.positionWorld, coat = L.clean ? pastels(houses, area) : null;
   const fbm = (p) => T.texture3D(NZ.t, p.div(NZ.C)).r.mul(2).sub(1), prl = (p) => T.texture3D(NZ.t, p.div(NZ.C)).g.mul(2).sub(1);
   const ragged = fbm(wp.mul(T.vec3(0.42, 0.5, 0.42))).mul(0.34).add(prl(wp.mul(4.2)).mul(0.07));
   const field = biteTexture(bites, area).add(ragged);
@@ -54,6 +60,8 @@ export function createMaterials(tex: Record<string, TexSet>, bites: Bite[], area
   /** Colature nere dall'alto, polvere in basso, fuliggine attorno ai crolli. */
   const patina = (col) => {
     const st = T.smoothstep(0.45, 0.85, fbm(T.vec3(wp.x.mul(1.7), wp.y.mul(0.16), wp.z.mul(1.7))).mul(0.5).add(0.5)), soot = T.smoothstep(1.75, 1, field).mul(0.62), dust = T.smoothstep(2.6, 0, wp.y.add(ragged.mul(1.4)));
+    if (coat) return T.texture(coat, wp.xz.sub(T.vec2(area.x, area.z)).div(T.vec2(area.w, area.d))).rgb.mul(T.smoothstep(0.02, 0.35, T.luminance(col)).mul(0.3).add(0.68));
+    if (L.marble) { const v = T.abs(fbm(wp.mul(0.55).add(T.vec3(prl(wp.mul(0.9)).mul(0.9))))), v2 = T.abs(fbm(wp.mul(1.7))), vein = T.smoothstep(0.05, 0, v).mul(0.5).add(T.smoothstep(0.04, 0, v2).mul(0.25)), l = T.smoothstep(0.02, 0.3, T.luminance(col)).mul(0.42).add(0.36); return T.mix(T.vec3(0.95, 0.92, 0.98).mul(l), T.vec3(0.2, 0.18, 0.26), vein.add(soot.mul(0.8)).add(st.mul(0.45)).min(0.85)); }
     return T.mix(T.mix(T.mix(col, T.vec3(T.luminance(col)), L.grey).mul(T.vec3(...L.tint)), T.vec3(0.035, 0.03, 0.024), st.mul(0.55).add(soot).min(0.9)), T.vec3(...L.dust), dust.mul(L.dustK));
   };
   const std = (s: TexSet, o = {}) => new THREE.MeshStandardNodeMaterial({ map: s.d, normalMap: s.n, roughnessMap: s.r, aoMap: s.r, metalness: 0, ...o });
@@ -74,8 +82,8 @@ export function createMaterials(tex: Record<string, TexSet>, bites: Bite[], area
     n.color.copy(m.color);
     if (/glass/.test(m.name)) {
       const along = wp.x.add(wp.z), h = T.hash(T.floor(along.mul(1.35)).mul(37.1).add(T.floor(wp.y.mul(1.1)).mul(113.7)));
-      crumble(n); n.maskNode = field.greaterThan(1.05).and(h.add(prl(wp.mul(5)).mul(0.22)).lessThan(0.4)); n.maskShadowNode = n.maskNode;
-      n.colorNode = T.vec3(0.1, 0.085, 0.06); n.roughnessNode = T.float(0.28).add(prl(wp.mul(3)).mul(0.2)); n.opacityNode = T.float(0.72);
+      crumble(n); n.maskNode = field.greaterThan(1.05).and(h.add(prl(wp.mul(5)).mul(0.22)).lessThan(L.clean ? 3 : 0.4)); n.maskShadowNode = n.maskNode;
+      n.colorNode = T.vec3(0.1, 0.085, 0.06); n.roughnessNode = T.float(0.28).add(prl(wp.mul(3)).mul(0.2)); n.opacityNode = T.float(0.72); if (L.clean) { n.colorNode = T.vec3(0.2, 0.33, 0.45); n.roughnessNode = T.float(0.06); n.opacityNode = T.float(0.9); }
     } else { if (full) n.side = THREE.DoubleSide; else crumble(n); if (m.map) n.colorNode = patina(T.texture(m.map, T.uv()).rgb.mul(T.vec3(m.color.r, m.color.g, m.color.b))); }
     return n;
   };

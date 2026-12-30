@@ -78,12 +78,12 @@ Download del browser. Nel file ci sono solo misure, il modello del browser e nes
 
 ## Rifare la pianta di un quartiere
 
-Il terzo quartiere non è inventato: è la Bovisa, dopo un trattamento che nessun urbanista firmerebbe. I dati grezzi sono già nel repository,
+I quartieri non sono inventati: sono i Navigli (senz'acqua: era in arretrato anche lei), l'Isola, la Bovisa, il Cimitero Monumentale e Milano 2, dopo un trattamento che nessun urbanista firmerebbe. I dati grezzi sono già nel repository,
 quindi per giocare non serve niente. Per cambiare qualcosa:
 
 ```
 pip install -r tools/pianta/requirements.txt
-python3 tools/pianta/costruisci.py bovisa
+python3 tools/pianta/costruisci.py navigli isola bovisa monumentale milano2
 npx vite-node tools/prova-luoghi.ts
 ```
 

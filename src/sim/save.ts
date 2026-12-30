@@ -82,9 +82,11 @@ export function parse(text: string, alone = true): Save | string {
 }
 /** Una partita lasciata sulla pianta di prima: si tiene tutto tranne le posizioni, che adesso cadrebbero dentro un muro. */
 function resettle(s: Record<string, unknown>, model: World): boolean {
-  const p = PLANS[s.seed as number]; if (!p || s.pianta === p.version) return false; const entry = model.city.entry!;
-  const at = (l: unknown, x: number): Place => (Array.isArray(l) && l[0] < -300 ? [-400, -400, 0] : [entry.x + x, entry.z, 0]), hero = s.driving === 'hero';
-  Object.assign(s, { pianta: p.version, loose: [], lamps: [], props: [], hero: at(s.hero, hero ? 9 : 18), heap: at(s.heap, hero ? 18 : 9) }); (s.job as Record<string, unknown>).hole = null; return true;
+  const p = PLANS[s.seed as number]; if (!p || s.pianta === p.version) return false; const entry = model.city.entry ?? { x: model.city.start.x - 9, z: model.city.start.z };
+  const at = (l: unknown, x: number): Place => (Array.isArray(l) && l[0] < -300 ? [-400, -400, 0] : [entry.x + x, entry.z, 0]), hero = s.driving === 'hero', q = s.job as { city: number; runs: boolean; boom: boolean };
+  // nel primo quartiere il rottame che non è mai partito aspetta ancora dov'è, e del fuoristrada saltato in aria non resta niente
+  const { heap } = model.job.places, asleep = !q.city && !q.runs, gone = !q.city && q.boom && !hero;
+  Object.assign(s, { pianta: p.version, loose: [], lamps: [], props: [], hero: gone ? [-400, -400, 0] : at(s.hero, hero ? 9 : 18), heap: asleep ? [heap.x, heap.z, heap.yaw] : at(s.heap, hero ? 18 : 9) }); (s.job as Record<string, unknown>).hole = null; return true;
 }
 
 /** Riporta il mondo a una partita salvata, o all'inizio senza `s`. Gli oggetti restano gli stessi: chi li disegna non se ne accorge. */

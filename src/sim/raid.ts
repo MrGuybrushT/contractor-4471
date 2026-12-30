@@ -1,5 +1,5 @@
 import type { Controls } from './car';
-import { NX, NZ, PITCH_X, PITCH_Z, ROAD } from './city';
+import { ROAD } from './city';
 import { clamp, wrap } from './math';
 import { chaseControls, createNav, freeSpot, sees, type Nav } from './nav';
 import type { World } from './world';
@@ -28,16 +28,14 @@ const place = (w: World, x: number, z: number, yaw: number, v: number): void => 
 function behind(w: World, far: number): void {
   const b = w.hero.body, v = Math.hypot(b.vx, b.vz), course = v > 2 ? Math.atan2(-b.vz, b.vx) : b.yaw; let best = { s: -1e9, x: b.x, z: b.z };
   for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2; let x = b.x + Math.cos(a) * far, z = b.z - Math.sin(a) * far; const ix = clamp(Math.round(x / PITCH_X), 0, NX) * PITCH_X, iz = clamp(Math.round(z / PITCH_Z), 0, NZ) * PITCH_Z;
-    if (Math.abs(x - ix) < Math.abs(z - iz)) { x = ix; z = clamp(z, 0, NZ * PITCH_Z); } else { z = iz; x = clamp(x, 0, NX * PITCH_X); }
+    const a = (i / 24) * Math.PI * 2; let x = b.x + Math.cos(a) * far, z = b.z - Math.sin(a) * far; ({ x, z } = w.city.roads!(x, z, 1e9)!);
     const d = Math.hypot(x - b.x, z - b.z); if (d < 16) continue;
     const s = -Math.cos(wrap(Math.atan2(-(z - b.z), x - b.x) - course)) * 20 - Math.abs(d - far) * 0.6 + (sees(w, x, z, b.x, b.z) ? 6 : 0); if (s > best.s) best = { s, x, z };
   }
   place(w, best.x, best.z, Math.atan2(-(b.z - best.z), b.x - best.x), v + 6);
 }
 
-const onRoad = (v: number, pitch: number): boolean => Math.abs(v - Math.round(v / pitch) * pitch) < ROAD - 1.7;
-const free = (w: World, x: number, z: number): boolean => x > -2 && z > -2 && x < NX * PITCH_X + 2 && z < NZ * PITCH_Z + 2 && (onRoad(x, PITCH_X) || onRoad(z, PITCH_Z)) && w.ground(x, z) < 0.05 && !w.near(x, z).some((o) => Math.hypot(o.x - x, o.z - z) < 3) && !w.loose.some((o) => Math.hypot(o.x - x, o.z - z) < 3.5);
+const free = (w: World, x: number, z: number): boolean => (w.city.roads!(x, z)?.d ?? 99) < ROAD - 1.7 && w.ground(x, z) < 0.05 && !w.near(x, z).some((o) => Math.hypot(o.x - x, o.z - z) < 3) && !w.loose.some((o) => Math.hypot(o.x - x, o.z - z) < 3.5);
 /** Dove finisce la cassa: tirata verso il gancio, su una strada libera, davanti agli occhi se si può. */
 function landing(w: World, flight: number): { x: number; z: number } | null {
   const b = w.hero.body, m = w.mark.body, px = b.x + b.vx * flight, pz = b.z + b.vz * flight, a = Math.atan2(m.z - b.z, m.x - b.x), x0 = px + Math.cos(a) * 6.5, z0 = pz + Math.sin(a) * 6.5;
@@ -48,7 +46,7 @@ function landing(w: World, flight: number): { x: number; z: number } | null {
 /** Verso dove si sorpassa: la direzione di marcia, o da fermi la strada da cui si arriva. */
 function course(w: World): number {
   const me = w.hero.body, b = w.mark.body, v = me.vx * Math.cos(me.yaw) - me.vz * Math.sin(me.yaw); if (v > 3) return Math.atan2(-me.vz, me.vx); if (v < -1) return me.yaw;
-  const a = Math.round(Math.atan2(-(me.z - b.z), me.x - b.x) / (Math.PI / 2)) * (Math.PI / 2); return Math.abs(wrap(a - me.yaw)) < 1.9 ? a : me.yaw;
+  const from = Math.atan2(-(me.z - b.z), me.x - b.x), road = w.city.roads!(me.x, me.z, 1e9)!.yaw, a = Math.abs(wrap(road - from)) < Math.PI / 2 ? road : road + Math.PI; return Math.abs(wrap(a - me.yaw)) < 1.9 ? a : me.yaw;
 }
 /** Da che lato si passa: quello con più strada. A parità, dal finestrino di chi guida. */
 function lane(w: World): number {
@@ -74,7 +72,7 @@ export function stepRaid(w: World, dt: number, flight: number, goal: { x: number
   if (r.phase === 'teso') {
     if (local({ ...me, yaw: r.axis }, b.x, b.z)[0] < -2) r.axis = course(w); const [l] = local({ ...me, yaw: r.axis }, b.x, b.z); if (l < -5 && r.since < 0.1) r.side = lane(w); if (l < 7.5 && r.t < 6 && left > 30) return null; const p = landing(w, flight); if (!p) return null;
     go(r, 'fuga'); w.notices.push({ kind: 'strappo', text: '' }); let best = -1e9;
-    for (let i = 0; i <= NX; i++) for (let k = 0; k <= NZ; k++) { const x = i * PITCH_X, z = k * PITCH_Z, e = Math.hypot(x - b.x, z - b.z), [f] = local(b, x, z); if (e < 45) continue; const s = (f / e) * 40 + Math.min(70, Math.hypot(x - me.x, z - me.z)) - e * 0.2; if (s > best) { best = s; r.away = { x, z }; } }
+    for (const [x, z] of w.city.plan!.nodes) { const e = Math.hypot(x - b.x, z - b.z), [f] = local(b, x, z); if (e < 45) continue; const s = (f / e) * 40 + Math.min(70, Math.hypot(x - me.x, z - me.z)) - e * 0.2; if (s > best) { best = s; r.away = { x, z }; } }
     return p;
   }
   // spariti: quando nessuno li vede più, escono di scena
@@ -86,7 +84,7 @@ export function stepRaid(w: World, dt: number, flight: number, goal: { x: number
 export function raidDrive(w: World, dt: number): Controls | null {
   const r = w.raid, b = w.mark.body, me = w.hero.body; if (r.phase === 'attesa' || r.phase === 'finita') return null;
   const c = Math.cos(me.yaw), s = Math.sin(me.yaw), v = me.vx * c - me.vz * s, d = Math.hypot(b.x - me.x, b.z - me.z); let aim = { x: me.x, z: me.z }, want = 26;
-  if (r.phase === 'fuga') { aim = r.away!; want = r.t < 0.8 ? Math.max(10, v + 5) : 27; if (Math.hypot(aim.x - b.x, aim.z - b.z) < 12) { const x = clamp(Math.round(b.x / PITCH_X), 0, NX), z = clamp(Math.round(b.z / PITCH_Z), 0, NZ), o = [[x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]].filter(([i, k]) => i! >= 0 && k! >= 0 && i! <= NX && k! <= NZ).map(([i, k]) => ({ x: i! * PITCH_X, z: k! * PITCH_Z })); r.away = o.sort((p, q) => Math.hypot(q.x - me.x, q.z - me.z) - Math.hypot(p.x - me.x, p.z - me.z))[0]!; } }
+  if (r.phase === 'fuga') { aim = r.away!; want = r.t < 0.8 ? Math.max(10, v + 5) : 27; if (Math.hypot(aim.x - b.x, aim.z - b.z) < 12) { const o = w.city.plan!.nodes.map(([x, z]) => ({ x, z })).filter((p) => { const e = Math.hypot(p.x - b.x, p.z - b.z); return e > 20 && e < 110; }); r.away = o.sort((p, q) => Math.hypot(q.x - me.x, q.z - me.z) - Math.hypot(p.x - me.x, p.z - me.z))[0]!; } }
   else if (r.phase === 'teso') {
     // sorpasso da gente del mestiere: si allarga, affianca e rientra senza toccare nessuno
     const c = Math.cos(r.axis), s = Math.sin(r.axis), v = me.vx * c - me.vz * s, [l] = local({ ...me, yaw: r.axis }, b.x, b.z), f = l < -1 ? Math.min(l + 6, 2) : l + 9, k = 3.3 * r.side; aim = { x: me.x + c * f + s * k, z: me.z - s * f + c * k }; want = Math.max(4.5, v + (l > 1 ? 3.5 : 6));

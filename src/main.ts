@@ -13,6 +13,7 @@ import { createCarView, HOLDER } from './render/carView';
 import { createGauges } from './render/gauges';
 import { begin } from './sim/prologue';
 import { crossing } from './sim/exit';
+import { skip } from './sim/skip'; // TEMPORANEO
 import { boss, FENCES } from './sim/fence';
 import { createSedanView } from './render/sedanView';
 import { createHookView } from './render/hookView';
@@ -52,13 +53,14 @@ async function main(): Promise<void> {
 
   const menu = new Menu(settings, start, (k) => { saveSettings(settings); if (k === 'quality') quality(); if (k === 'night') mood(); if (k === 'volume') sound.volume(settings.volume); if (k === 'hints') hud.hints = settings.hints; }, (d) => {
     if (d === 'esporta') menu.answer(saves.export());
+    if (d === 'salta' && !saves.leaving) { menu.show(true, 'Si cambia aria…'); saves.travel(skip(world)); } // TEMPORANEO: vedi sim/skip.ts
     if (d === 'nuova') { saves.fresh(); reloaded(); menu.status = saves.status; menu.show(true, 'Guida'); }
     if (d === 'torna') { const why = saves.back(); if (why) menu.answer(why); else if (!saves.leaving) { reloaded(); menu.status = 'Di nuovo in garage.'; menu.show(true, 'Continua'); } }
     if (d === 'importa') saves.import((why) => { if (why) { menu.answer(why); return; } reloaded(); menu.status = 'Partita caricata.'; menu.show(true, 'Continua'); });
   });
   const assets = await loadAssets((p) => { go.textContent = `Scarico… ${Math.round(p * 100)}%`; });
   go.textContent = 'Tiro su i palazzi…'; await new Promise((ok) => setTimeout(ok, 30));
-  const mood0 = lookOf(world.city.look), mats = createMaterials(assets.tex, world.city.bites, { x: -22, z: -22, w: world.city.size.x + 44, d: world.city.size.z + 44 }, mood0);
+  const mood0 = lookOf(world.city.look), mats = createMaterials(assets.tex, world.city.bites, { x: -22, z: -22, w: world.city.size.x + 44, d: world.city.size.z + 44 }, mood0, world.city.buildings);
   const city = createCityView(scene, world, assets, mats, { reflection: null }), air = createAtmosphere(scene, renderer, assets.sky, city.night.lamps, world.city.size, mood0), hero = createCarView(assets, mats), fx = createEffects(scene, world);
   const heap = createSedanView(assets, mats, [0.34, 0.27, 0.16], 0.4, false, true), chaser = createSedanView(assets, mats, boss(world.job).paint, 1.7, true, false, boss(world.job).badge, boss(world.job) === FENCES[2]), places = createPlacesView(scene, world, mats, assets), gauges = createGauges(mats), handset = createPhoneView(mats, phone.el);
   // le comparse dei contratti: il debitore, il cliente delle Pompe Funebri, i parenti. Quando non servono stanno fuori dal quartiere

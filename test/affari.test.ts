@@ -16,7 +16,7 @@ const loaded = (i = 0) => { const w = work(); accept(w, i); go(w); choose(w, 'ca
 describe('consegne', () => {
   it('indirizzi e banca stanno in posti liberi, davanti alla strada, e ci si arriva in auto', () => {
     const w = createWorld(7), { stops, bank } = w.job; expect(stops).toHaveLength(ADDRESSES.length);
-    for (const s of stops) { const post = box(s.x, s.z, 0.4, 0.2); expect(w.near(s.x, s.z).filter((o) => contact(post, o))).toHaveLength(1); Object.assign(w.car.body, { x: s.x, z: s.z - 4.5, yaw: 0 }); expect(w.near(s.x, s.z).filter((o) => contact(w.car.body, o)), s.name).toHaveLength(0); expect(w.loose.filter((o) => contact(w.car.body, o)), s.name).toHaveLength(0); }
+    for (const s of stops) { const post = box(s.x, s.z, 0.4, 0.2); expect(w.near(s.x, s.z).filter((o) => contact(post, o))).toHaveLength(1); const r = w.city.roads!(s.x, s.z)!; expect(r.d, s.name).toBeLessThan(8); Object.assign(w.car.body, { x: r.x, z: r.z, yaw: r.yaw }); expect(w.near(r.x, r.z).filter((o) => contact(w.car.body, o)), s.name).toHaveLength(0); expect(w.loose.filter((o) => contact(w.car.body, o)), s.name).toHaveLength(0); }
     for (const dx of [-3, 0, 3]) { Object.assign(w.car.body, { ...bank.bay, x: bank.bay.x + dx }); expect(w.near(bank.bay.x, bank.bay.z).filter((o) => contact(w.car.body, o))).toHaveLength(0); expect(w.loose.filter((o) => contact(w.car.body, o))).toHaveLength(0); }
   });
   it('si accetta, si ritira e si consegna: contanti interi, conto meno la trattenuta', () => {

@@ -54,3 +54,10 @@ describe('saracinesca', () => {
 });
 
 it('autolavaggio: si esce fosforescenti per un minuto, e nient’altro cambia', () => { const w = owner(), { wash } = w.city; Object.assign(w.car.body, { x: wash.x, z: wash.z }); wait(w, 0.1); expect(w.job.shine.heap).toBeGreaterThan(59); Object.assign(w.car.body, { x: w.city.home.x, z: w.city.home.z + 4.8 }); wait(w, 61); expect(w.job.shine).toEqual({ hero: 0, heap: 0 }); });
+
+it('nel garage aperto chi insegue si ferma sulla soglia e prende, da qualunque parte arrivi e in ogni quartiere', () => {
+  for (const city of [0, 1, 2, 3, 4]) for (const back of [25, 30]) {
+    const w = owner(city), j = w.job, { home } = w.city; j.cash = 300; const at = { ...w.car.body }; Object.assign(w.car.body, { x: j.places.attilio.x, z: j.places.attilio.z + 5 }); choose(w, 'ruba'); Object.assign(w.car.body, at);
+    Object.assign(w.chaser.body, { x: home.x - back, z: home.z - 7.5, yaw: 0, vx: 15, vz: 0 }); j.clock = 5; wait(w, 25); expect(j.caught, `${w.city.name}, da ${back} metri`).toBe(1);
+  }
+});

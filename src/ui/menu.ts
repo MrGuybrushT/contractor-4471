@@ -1,7 +1,7 @@
 import type { Action, Device } from '../input/input';
 import type { Settings } from '../settings';
 
-export type Deed = 'nuova' | 'torna' | 'esporta' | 'importa';
+export type Deed = 'nuova' | 'torna' | 'esporta' | 'importa' | 'salta';
 type Row = { key: keyof Settings; label: string; note: string; values?: [unknown, string][]; range?: [number, number, number, (v: number) => string] };
 const pc = (v: number) => `${Math.round(v * 100)}%`, yes: [unknown, string][] = [[false, 'No'], [true, 'Sì']];
 const ROWS: Row[] = [
@@ -22,6 +22,8 @@ const DEEDS: { deed: Deed; label: string; note: string; sure?: boolean }[] = [
   { deed: 'torna', label: 'Torna al garage', note: 'Riprende dall’ultima dormita nel garage. Quello che è successo dopo non è successo.', sure: true },
   { deed: 'esporta', label: 'Salva su file', note: 'La partita si salva da sola nel browser. Questa è la copia per chi non si fida.' },
   { deed: 'importa', label: 'Carica da file', note: 'Sostituisce la partita in corso. Serve mouse o tastiera.', sure: true },
+  // TEMPORANEO: vedi sim/skip.ts
+  { deed: 'salta', label: 'Prova: quartiere successivo', note: 'Solo per le prove. Salta anche il prologo e ti lascia auto, pezzi e qualche soldo. Dopo il quinto si torna al primo.', sure: true },
 ];
 const HELP: Record<Device, [string, string][]> = {
   pad: [['RT', 'gas'], ['LT', 'freno e retro'], ['A', 'freno a mano'], ['Levetta destra', 'visuale'], ['X', 'parla, monta, conferma'], ['Croce ◂ ▸', 'schermate del telefono'], ['Croce ▴ ▾', 'scegli sul telefono'], ['Y', 'prima o terza persona'], ['Vista', 'rimettiti in strada'], ['Menu', 'pausa e regolazioni']],

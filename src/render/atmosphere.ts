@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu';
 import type { Look } from './look';
 import * as T from 'three/tsl';
 
-const AZ = -0.2, EL = 0.36, { sin, cos, hypot, max } = Math;
+const { sin, cos, hypot, max } = Math;
 
 /** Il cielo è uno solo, fotografato: ogni quartiere lo tinge a modo suo, sfondo e luce ambiente insieme. */
 function tone(sky: THREE.DataTexture, { sky: k }: Look): void {
@@ -13,8 +13,9 @@ function tone(sky: THREE.DataTexture, { sky: k }: Look): void {
 }
 /** Cielo, sole con ombre che seguono l'auto, foschia e lampioni. */
 export function createAtmosphere(scene: THREE.Scene, renderer, sky: THREE.DataTexture, lamps: [number, number, number, number, number, number][], size: { x: number; z: number }, L: Look) {
-  tone(sky, L);
+  const [AZ, EL] = L.aim ?? [-0.2, 0.36]; tone(sky, L);
   sky.mapping = THREE.EquirectangularReflectionMapping; scene.background = sky; scene.environment = sky; scene.backgroundRotation.y = scene.environmentRotation.y = 0.6196 - AZ;
+  if (L.clean) { const y = T.normalize(T.positionWorld.sub(T.cameraPosition)).y; scene.backgroundNode = T.mix(T.vec3(0.42, 0.74, 1), T.vec3(0.04, 0.28, 0.85), T.smoothstep(0, 0.42, y)).mul(1.15); }
   const dir = new THREE.Vector3(cos(AZ) * cos(EL), sin(EL), sin(AZ) * cos(EL)), sun = new THREE.DirectionalLight(0xffcf96, 5.2);
   sun.castShadow = true; Object.assign(sun.shadow, { bias: -0.0004, normalBias: 0.03, radius: 2.5 }); sun.shadow.camera.layers.enable(1); /* il 2 ha solo le sagome per le ombre: nessun'altra vista lo disegna */ sun.shadow.camera.layers.enable(2);
   Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 32, bottom: -32, near: 5, far: 220 }); scene.add(sun, sun.target);

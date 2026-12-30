@@ -387,7 +387,8 @@ export function stepJob(w: World, dt: number): Controls | null {
   // per un attimo intuisce ancora dove sei andato, poi resta con l'ultima posizione vista
   if (j.lost < tune.hunch) Object.assign(j.last, { x: b.x, z: b.z, vx: b.vx, vz: b.vz }); else j.last.vx = j.last.vz = 0;
   // in garage non si entra in due: chi arriva fa da tappo sulla soglia, o bussa col paraurti
-  if (inside(w)) { const c = chaseControls(w, j.nav, me, { ...b, ...threshold(w), vx: 0, vz: 0 }, held, dt); return { ...c, gas: held && me.speed > 4 ? 0 : c.gas * tune.close }; }
+  // arrivato addosso tira il freno: a insistere si crederebbe incastrato, e farebbe avanti e indietro per sempre
+  if (inside(w)) { if (!held && d < 5.2) return { steer: 0, gas: 0, brake: 0, handbrake: true }; const c = chaseControls(w, j.nav, me, { ...b, ...threshold(w), vx: 0, vz: 0 }, held, dt); return { ...c, gas: held && me.speed > 4 ? 0 : c.gas * tune.close }; }
   const c = chaseControls(w, j.nav, me, { ...b, ...j.last }, j.lost < tune.hunch, dt);
   // lontano accelera, addosso concede: la fuga deve restare aperta fino in fondo
   return { ...c, gas: c.gas * (d > 55 ? 1 : d < 12 ? tune.close : tune.mid) };

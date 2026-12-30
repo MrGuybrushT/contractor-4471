@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { IDLE } from '../src/sim/car';
-import { CITIES, NX, NZ, PITCH_X, PITCH_Z, seedOf } from '../src/sim/city';
+import { CITIES, seedOf } from '../src/sim/city';
 import { crossing, travel } from '../src/sim/exit';
 import { boss, FENCES } from '../src/sim/fence';
 import { choose, nearby, refit, swap, talk, type Act } from '../src/sim/job';
@@ -28,13 +28,13 @@ const fired = () => { const { w } = run(18); wait(w, 34); return w; };
 
 describe('prologo', () => {
   it('il carico cade sempre prima dell’arrivo, comunque si guidi, e buca una strada libera', () => {
-    for (const { w, near } of [run(5), run(12), run(28), run(16, { x: 0, z: 2 * PITCH_Z }), run(16, { x: 4 * PITCH_X, z: 0 })]) {
+    for (const { w, near } of [run(5), run(12), run(28), run(16, { x: 100, z: 15 }), run(16, { x: 20, z: 200 })]) {
       const h = w.job.hole!; expect(w.job.prologue).toBe(false); expect(near).toBeGreaterThan(15); expect(h).not.toBeNull();
-      const off = (v: number, p: number) => Math.abs(v - Math.round(v / p) * p); expect(Math.min(off(h.x, PITCH_X), off(h.z, PITCH_Z))).toBeLessThan(4); expect(w.near(h.x, h.z).every((o) => Math.hypot(o.x - h.x, o.z - h.z) >= 3)).toBe(true);
+      expect(w.city.roads!(h.x, h.z)!.d).toBeLessThan(4); expect(w.near(h.x, h.z).every((o) => Math.hypot(o.x - h.x, o.z - h.z) >= 3)).toBe(true);
       expect(canSave(w)).toBe(false); wait(w, 1); expect(sink(w.job, h.x, h.z)).toBeGreaterThan(0.2); expect(sink(w.job, h.x + HOLE, h.z)).toBeCloseTo(0, 6); expect(canSave(w)).toBe(true);
     }
   });
-  it('la via di consegna non è sulla mappa di nessun quartiere', () => { for (const c of CITIES) { const { streets } = createWorld(c).city; for (const n of [...streets.ew, ...streets.ns]) expect(NOWHERE.street.toLowerCase()).not.toContain(n.toLowerCase()); } expect(NOWHERE.x).toBeLessThan(NX * PITCH_X); expect(NOWHERE.z).toBeLessThan(NZ * PITCH_Z); });
+  it('la via di consegna non è sulla mappa di nessun quartiere', () => { for (const c of CITIES) { const { streets } = createWorld(c).city; for (const n of [...streets.ew, ...streets.ns]) expect(NOWHERE.street.toLowerCase()).not.toContain(n.toLowerCase()); } const { size } = createWorld(7).city; expect(NOWHERE.x).toBeLessThan(size.x); expect(NOWHERE.z).toBeLessThan(size.z); });
   it('durante la corsa non si lavora e non si compra; dopo arriva la telefonata, e solo dopo i lavori', () => {
     const w = createWorld(7); begin(w); put(w, w.job.places.attilio, -4.5); expect(nearby(w)).toBeNull(); expect(accept(w, 0)).toBe(false); expect(goal(w.job)).toMatch(/Giardini/); expect(w.job.debt).toBe(0);
     const z = run(18).w; wait(z, 5); expect(jobless(z.job)).toBe(true); expect(z.job.offers).toHaveLength(0); expect(goal(z.job)).toMatch(/Disoccupato/); wait(z, 30); expect(jobless(z.job)).toBe(false); expect(z.job.offers.length).toBeGreaterThan(0); expect(goal(z.job)).toMatch(/Attilio/); expect(z.job.debt).toBe(0);
@@ -94,7 +94,7 @@ describe('quartieri', () => {
   it('un ricettatore diverso per quartiere, con matricole sempre più basse', () => { const w = createWorld(7); expect(new Set(FENCES.map((f) => f.name)).size).toBe(FENCES.length); const n = FENCES.map((f) => Number(f.badge)); expect(n).toEqual([...n].sort((a, b) => b - a)); w.job.city = 1; expect(boss(w.job).name).toBe('Wanda'); });
   it('ogni combinazione di pezzi resta guidabile: accelera, frena e derapa', () => {
     for (const motore of [0, 1, 2, 3]) for (const gomme of [0, 3]) for (const on of [false, true]) {
-      const w = createWorld(7); swap(w); Object.assign(w.job, { runs: true, boom: true, grades: { motore, gomme, ammortizzatori: gomme }, extras: { turbo: on, rollbar: on, grate: on, davanti: on, dietro: on }, dents: on ? 100 : 0 }); refit(w); Object.assign(w.heap.body, { x: 12, z: 1, yaw: 0 }); Object.assign(w.hero.body, { x: -300, z: -300 });
+      const w = createWorld(1); /* a scacchiera: serve un rettilineo lungo */ swap(w); Object.assign(w.job, { runs: true, boom: true, grades: { motore, gomme, ammortizzatori: gomme }, extras: { turbo: on, rollbar: on, grate: on, davanti: on, dietro: on }, dents: on ? 100 : 0 }); refit(w); Object.assign(w.heap.body, { x: 12, z: 1, yaw: 0 }); Object.assign(w.hero.body, { x: -300, z: -300 });
       for (let i = 0; i < 6 * 120; i++) stepWorld(w, { ...IDLE, gas: 1, steer: Math.max(-1, Math.min(1, (w.car.body.z - 1) * -0.05 )) }, help); const v = w.car.speed; expect(v).toBeGreaterThan(7); expect(v).toBeLessThan(60);
       let slip = 0; for (let i = 0; i < 120; i++) { stepWorld(w, { ...IDLE, gas: 0.6, steer: 1, handbrake: i < 70 }, help); slip = Math.max(slip, Math.abs(w.car.slip[1]!)); } expect(slip).toBeGreaterThan(0.05); for (let i = 0; i < 600; i++) stepWorld(w, { ...IDLE, handbrake: true }, help); expect(w.car.speed).toBeLessThan(1); expect(Number.isFinite(w.car.body.x)).toBe(true);
     }

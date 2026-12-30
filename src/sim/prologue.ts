@@ -1,5 +1,5 @@
-import { PITCH_X, PITCH_Z } from './city';
 import { send } from './phone';
+import { PLANS } from './plan';
 import { createRaid, stepRaid } from './raid';
 import type { World } from './world';
 
@@ -10,7 +10,7 @@ export const HOLE = 1.6; const DEEP = 0.24;
 /** Chi telefona subito dopo, come se sapesse già tutto. */
 export const CALLER = 'Attilio, al telefono';
 /** Dove andrebbero consegnate le scorie. La via non è su nessuna mappa: nessuno lo fa notare. */
-export const NOWHERE = { street: 'via dei Giardini 12', x: 2.5 * PITCH_X, z: 3 * PITCH_Z } as const;
+export const NOWHERE = { street: 'via dei Giardini 12', x: PLANS[7]!.goal![0], z: PLANS[7]!.goal![1] } as const;
 
 /** Primo giorno, e ultimo: si parte con le scorie sul tetto. Solo per una partita nuova nel primo quartiere. */
 export function begin(w: World): void {

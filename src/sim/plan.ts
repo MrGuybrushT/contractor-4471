@@ -1,4 +1,8 @@
 import bovisa from '../data/quartieri/bovisa.json';
+import isola from '../data/quartieri/isola.json';
+import milano2 from '../data/quartieri/milano2.json';
+import monumentale from '../data/quartieri/monumentale.json';
+import navigli from '../data/quartieri/navigli.json';
 
 /**
  * Piante ricavate da città vere con `tools/pianta`. Dati delle strade e degli edifici © OpenStreetMap contributors, ODbL 1.0.
@@ -9,23 +13,25 @@ export interface Street { name: string; points: Point[] }
 export interface Plan {
   /** Si alza quando cambia la pianta: i salvataggi fatti su quella vecchia non sanno più dove sono. */ version: number;
   size: Point; nodes: Point[]; streets: Street[];
-  blocks: { kind: 'isolato' | 'binari' | 'isola'; edge: Point[] }[]; outside: { edge: Point[]; holes: Point[][] }[];
+  blocks: { kind: 'isolato' | 'binari' | 'isola' | 'cimitero' | 'canale'; edge: Point[] }[]; outside: { edge: Point[]; holes: Point[][] }[];
   /** x, z, direzione, campate, profondità in campate, piani, tipo, lati con la facciata vera (sud, nord, est, ovest), se è un edificio vero. */
   houses: [number, number, number, number, number, number, string, number, number][];
   /** x, z, direzione, semilunghezza. */ walls: [number, number, number, number][];
-  tanks: [x: number, z: number, radius: number][]; rails: Point[][]; hub: Point; entry: Point; exit: Point;
+  tanks: [x: number, z: number, radius: number][]; rails: Point[][]; /** Filari di tombe: x, z, direzione, semilunghezza. */ graves: [number, number, number, number][]; /** Specchi d'acqua, chiusi da una sponda bassa. */ lakes: Point[][]; hub: Point; entry: Point; exit: Point; /** Il primo quartiere: a ovest non c'è un varco, e c'è un indirizzo dove non si arriva mai. */ closed: boolean; goal: Point | null;
   /** Cassette, con la direzione. */ stops: [number, number, number][]; boss: Point; heap: Point;
   sites: { ines: Point; attivita: Point; officina: Point; garage: Point; banca: Point };
 }
-type File = typeof bovisa;
+type Loose = 'gasometri' | 'binari' | 'fuori' | 'indirizzi' | 'palazzi';
+/** Una lista vuota nel file non ha tipo: quelle che possono esserlo si dichiarano. */
+type File = Omit<typeof bovisa, Loose> & { [K in Exclude<Loose, 'fuori'>]: unknown[] } & { tombe?: number[][]; laghi?: number[][][]; chiuso?: boolean; consegna?: number[]; fuori: { bordo: number[][]; buchi: number[][][] }[] };
 const read = (f: File, version: number): Plan => ({
   version, size: f.misure as Point, nodes: f.incroci as Point[], streets: f.vie.map((v) => ({ name: v.nome, points: v.punti as Point[] })),
   blocks: f.isolati.map((b) => ({ kind: b.tipo as Plan['blocks'][number]['kind'], edge: b.bordo as Point[] })), outside: f.fuori.map((o) => ({ edge: o.bordo as Point[], holes: o.buchi as Point[][] })),
-  houses: f.palazzi as Plan['houses'], walls: f.muri as Plan['walls'], tanks: f.gasometri as Plan['tanks'], rails: f.binari as Point[][], hub: f.rotatoria as Point, entry: f.ingresso as Point, exit: f.uscita as Point,
+  houses: f.palazzi as Plan['houses'], walls: f.muri as Plan['walls'], tanks: f.gasometri as Plan['tanks'], rails: f.binari as Point[][], graves: (f.tombe ?? []) as Plan['graves'], lakes: (f.laghi ?? []) as Point[][], hub: f.rotatoria as Point, entry: f.ingresso as Point, exit: f.uscita as Point, closed: !!f.chiuso, goal: (f.consegna as Point | undefined) ?? null,
   stops: f.indirizzi as Plan['stops'], boss: f.ricettatore as Point, heap: f.rottame as Point, sites: f.servizi as Plan['sites'],
 });
 /** Per seme di quartiere, vedi `CITIES`. */
-export const PLANS: Record<number, Plan> = { 23: read(bovisa, 2) };
+export const PLANS: Record<number, Plan> = { 7: read(navigli, 1), 11: read(isola, 1), 23: read(bovisa, 2), 42: read(monumentale, 1), 58: read(milano2, 1) };
 
 /** Punto dell'asse stradale più vicino. `yaw` è la direzione della via in quel punto. */
 export interface Near { d: number; x: number; z: number; yaw: number; street: Street }

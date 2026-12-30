@@ -36,7 +36,8 @@ export interface City {
   entry: { x: number; z: number } | null;
   /** Il palazzo che tiene al pian terreno officina e garage: spigolo a nord-ovest. */ palace: { x: number; z: number } | null;
   /** Area di servizio in piazza: Ines e l'attività fianco a fianco. Origine dell'isolato. */ station: { x: number; z: number } | null; fountain: { x: number; z: number };
-  /** Cantieri mai finiti nel quartiere rattoppato, container in quello industriale. */ works: Spot[]; stacks: (Spot & { high: boolean })[]; /** Tubi che scavalcano la strada. */ pipes: Spot[];
+  /** Cantieri mai finiti nel quartiere rattoppato, container in quello industriale. */ works: Spot[]; /** Canali asciutti: ci si scende e si risale. */ canals: [number, number][][]; stacks: (Spot & { high: boolean })[]; /** Tubi che scavalcano la strada. */ pipes: Spot[];
+  /** Cipressi, urne sul piedistallo e facciate col colonnato, nel quartiere funebre. */ trees: { x: number; z: number; s: number }[]; urns: { x: number; z: number; yaw: number }[]; porches: number[]; /** Aiuole con lo steccato, soli di compensato e manifesti, nel quartiere perfetto. */ beds: (Spot & { hl: number })[]; suns: Spot[]; boards: Spot[];
   /** Carattere del quartiere, da 1 a 5: decide crolli, tetti, strada e luce. */ look: number;
   /** Misure del quartiere, da strada di confine a strada di confine. */ size: { x: number; z: number };
   /** Pianta di una città vera, con la strada più vicina a ogni punto. Senza, il quartiere è a scacchiera. */ plan: Plan | null; roads: Roads | null;
@@ -78,7 +79,7 @@ function layout(seed: number): Lot['kind'][][] {
 export function createCity(seed = 7): City {
   const lots = layout(seed), hand = seed === CITIES[0], turn = hand ? 0 : 5, ruin = hand ? 1 : 0.45;
   const r = rng(seed), rnd = (a: number, b: number) => a + r() * (b - a);
-  const c: City = { lots: [], buildings: [], faces: [], heaps: [], bites: [], props: [], wrecks: [], barriers: [], lamps: [], statics: [], start: { x: 12, z: 2.6, yaw: 0 }, garage: { x: 0, z: 0 }, home: { x: 0, z: 0, door: box(0, 0, 3, 0.15, 0, 2.9), gear: [] }, wash: { x: 0, z: 0 }, palace: null, station: null, fountain: { x: 0, z: 0 }, works: [], stacks: [], pipes: [], look: (CITIES as readonly number[]).indexOf(seed) + 1, exit: { x: SIZE_X + WALL + 2.6, z: 2 * PITCH_Z, gate: box(SIZE_X + WALL + 2.6, 2 * PITCH_Z, 0.2, ROAD + 0.1, 0, 2.3) }, entry: hand ? null : { x: -WALL - 2.6, z: 2 * PITCH_Z }, size: { x: SIZE_X, z: SIZE_Z }, plan: null, roads: null, hulks: [], wagons: [], walls: [], name: TOWNS[seed] ?? 'Periferia', streets: { ns: NS.slice(turn, turn + NX + 1), ew: EW.slice(turn, turn + NZ + 1) } };
+  const c: City = { lots: [], buildings: [], faces: [], heaps: [], bites: [], props: [], wrecks: [], barriers: [], lamps: [], statics: [], start: { x: 12, z: 2.6, yaw: 0 }, garage: { x: 0, z: 0 }, home: { x: 0, z: 0, door: box(0, 0, 3, 0.15, 0, 2.9), gear: [] }, wash: { x: 0, z: 0 }, palace: null, station: null, fountain: { x: 0, z: 0 }, works: [], canals: [], stacks: [], pipes: [], trees: [], urns: [], porches: [], beds: [], suns: [], boards: [], look: (CITIES as readonly number[]).indexOf(seed) + 1, exit: { x: SIZE_X + WALL + 2.6, z: 2 * PITCH_Z, gate: box(SIZE_X + WALL + 2.6, 2 * PITCH_Z, 0.2, ROAD + 0.1, 0, 2.3) }, entry: hand ? null : { x: -WALL - 2.6, z: 2 * PITCH_Z }, size: { x: SIZE_X, z: SIZE_Z }, plan: null, roads: null, hulks: [], wagons: [], walls: [], name: TOWNS[seed] ?? 'Periferia', streets: { ns: NS.slice(turn, turn + NX + 1), ew: EW.slice(turn, turn + NZ + 1) } };
 
   const building = (x0: number, z0: number, x1: number, z1: number, sides: string, floors = 2 + Math.floor(r() * 4), kit: Kit = r() < 0.55 ? 'apt' : 'fac') => {
     const b: Building = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, floors, kit, ruined: false };
@@ -218,11 +219,52 @@ export function createCity(seed = 7): City {
       }
     }
   }
+  /** Gli stessi crolli su una pianta vera, dove le facciate guardano in ogni direzione. */
+  function rovine(p: Plan): void {
+    const q = rng(seed * 131 + 17), k = (a: number, b: number) => a + q() * (b - a), busy = [...Object.values(p.sites), ...p.stops, p.exit, p.boss, p.heap, [c.start.x, c.start.z]];
+    for (const f of c.faces) {
+      if (f.plain || f.bays < 3 || q() < 0.08) continue; const nx = Math.sin(f.dir), nz = Math.cos(f.dir), b = c.buildings.find((o) => { const [l, t] = toLocal(box(o.x, o.z, o.hx, o.hz, o.yaw), f.x + Math.cos(f.dir) * 1.5 - nx * 0.5, f.z - Math.sin(f.dir) * 1.5 - nz * 0.5); return Math.abs(l) < o.hx && Math.abs(t) < o.hz; }); if (!b) continue; b.ruined = true;
+      const n = Math.max(1, Math.round(f.bays / 3.2)), h = f.floors * FLOOR; for (let i = 0; i < n; i++) {
+        const l = ((i + k(0.2, 0.8)) / n) * f.bays * 3, x = f.x + Math.cos(f.dir) * l, z = f.z - Math.sin(f.dir) * l, w = k(3.8, 6.2), high = k(1.2, 2.3), e = k(2.2, 2.9); c.bites.push({ x, z, y: h * k(0.8, 1.05), rx: w, rz: w, ry: k(0.45, 0.95) * h });
+        if (q() < 0.7 && !busy.some(([a, d]) => Math.hypot(a! - x, d! - z) < 13) && [...c.wrecks, ...c.barriers].every((o) => Math.hypot(o.x - x, o.z - z) > 4.5) && !c.heaps.some((o) => Math.hypot(o.x - x, o.z - z) < Math.max(o.rx, o.rz) + e + 2.5)) c.heaps.push({ x: x + nx * 0.4, z: z + nz * 0.4, rx: e, rz: e, h: high, seed: Math.floor(q() * 1000) });
+      }
+    }
+  }
   /** Transenne attorno a una buca: occupano mezza strada, mai tutta, e mai due nella stessa via. */
   function cantieri(): void {
     const q = rng(seed * 53 + 5); for (let j = 0; j <= NZ; j++) for (let i = 0; i < NX; i++) { if (q() < 0.55) continue; for (let t = 0; t < 12; t++) { const x = i * PITCH_X + 17 + q() * 28, z = j * PITCH_Z + (q() < 0.5 ? -3.5 : 3.5); if (!open(x, z, 4.5)) continue; c.works.push({ x, z, yaw: 0 }); c.statics.push(box(x, z, 2.7, 1.3, 0, 1.1)); break; } }
   }
+  /** Gli stessi cantieri su una pianta vera: seguono la strada, lontani da incroci, ingressi e cassette. */
+  function lavori(p: Plan): void {
+    const q = rng(seed * 53 + 5), busy = [...Object.values(p.sites), p.exit, p.entry, p.boss, p.heap], done = new Set<string>();
+    for (const o of along(p, 19, 17)) {
+      if (done.has(o.street.name) || q() < 0.35) continue; const s = q() < 0.5 ? -3.5 : 3.5, x = o.x + Math.sin(o.yaw) * s, z = o.z + Math.cos(o.yaw) * s;
+      if (busy.some(([a, e]) => Math.hypot(a - x, e - z) < 21) || p.stops.some(([a, e]) => Math.hypot(a - x, e - z) < 9) || [...c.wrecks, ...c.barriers].some((k) => Math.hypot(k.x - x, k.z - z) < 7) || c.heaps.some((k) => Math.hypot(k.x - x, k.z - z) < 6)) continue;
+      done.add(o.street.name); c.works.push({ x, z, yaw: o.yaw }); c.statics.push(box(x, z, 2.7, 1.3, o.yaw, 1.1));
+    }
+  }
   /** Capannoni di mattoni, e container lungo i muri: stanno sul marciapiede, mai davanti a un ingresso o a una cassetta. */
+  /** Niente macerie né sporcizia: restano le carcasse nei cortili e poche auto in strada. Steccati e pali ingombrano davvero. */
+  function giardini(p: Plan): void {
+    const q = rng(seed * 59 + 13), at = (o: Spot, l: number, t: number) => [o.x + Math.cos(o.yaw) * l + Math.sin(o.yaw) * t, o.z - Math.sin(o.yaw) * l + Math.cos(o.yaw) * t] as const, off = (x: number, z: number) => c.roads!(x, z)?.d ?? 99, busy = [...Object.values(p.sites), p.exit, p.entry, p.boss, p.heap];
+    for (const b of c.buildings) b.ruined = false; c.bites = []; c.heaps = []; c.barriers = []; let kept = 0; c.wrecks = c.wrecks.filter((o) => c.hulks.includes(o) || kept++ % 3 === 0); c.props = c.props.filter((o) => o.kind === 'box' || o.kind === 'can');
+    const free = (b: Body, m: number, far = 13) => !busy.some(([a, e]) => Math.hypot(a - b.x, e - b.z) < far) && !p.stops.some(([a, e]) => Math.hypot(a - b.x, e - b.z) < 7) && !c.lamps.some((l) => contact(b, round(l.x, l.z, m))) && !c.props.some((l) => contact(b, round(l.x, l.z, 0.5))) && ![...c.wrecks, ...c.statics].some((k) => contact(b, k));
+    // il sole va appeso dove la via è lunga abbastanza da vederlo arrivare
+    for (const o of along(p, 31, 16)) { if (c.suns.length > 2 || c.suns.some((k) => Math.hypot(k.x - o.x, k.z - o.z) < 90)) continue; const legs = [-1, 1].map((s) => { const [x, z] = at(o, 0, s * 7.2); return box(x, z, 0.5, 0.2, o.yaw, 19); }); if (legs.some((l) => off(l.x, l.z) < ROAD + 1 || !free(l, 1.2, 20))) continue; c.suns.push({ x: o.x, z: o.z, yaw: o.yaw }); c.statics.push(...legs); }
+    along(p, 47, 14).forEach((o, k) => { const s = k % 2 ? 1 : -1, [x, z] = at(o, 0, s * 9.4), b = box(x, z, 3.1, 0.25, o.yaw, 6); if (off(x, z) < ROAD + 3 || !free(b, 1, 17)) return; c.boards.push({ x, z, yaw: o.yaw + (s > 0 ? Math.PI : 0) }); for (const e of [-2.3, 2.3]) { const [a, d] = at(o, e, s * 9.4); c.statics.push(round(a, d, 0.12, 6)); } });
+    for (const o of along(p, 10.5, 11)) for (const s of [-1, 1]) { const hl = 2.4 + q() * 0.5, [x, z] = at(o, 0, s * (ROAD + 1.95)), b = box(x, z, hl, 0.9, o.yaw, 0.6); if ([-hl, 0, hl].some((l) => { const [a, d] = at(o, l, s * (ROAD + 1.95)); return off(a, d) < ROAD + 1.5; }) || !free(b, 0.5)) continue; c.beds.push({ x, z, yaw: o.yaw + (s > 0 ? Math.PI : 0), hl }); c.statics.push(b, round(x, z, 0.3, 4)); }
+  }
+  /** Colonnati, cipressi e urne: tutto ciò che si vede ingombra davvero, e sta sempre fuori dalla carreggiata. */
+  function lutto(p: Plan): void {
+    const q = rng(seed * 53 + 11), busy = [...Object.values(p.sites), p.exit, p.entry, p.boss, p.heap];
+    const free = (b: Body, m: number) => !busy.some(([a, e]) => Math.hypot(a - b.x, e - b.z) < 13) && !p.stops.some(([a, e]) => Math.hypot(a - b.x, e - b.z) < 6) && !c.lamps.some((l) => Math.hypot(l.x - b.x, l.z - b.z) < m) && !c.props.some((l) => Math.hypot(l.x - b.x, l.z - b.z) < m) && !c.heaps.some((h) => Math.hypot(h.x - b.x, h.z - b.z) < Math.max(h.rx, h.rz) + m) && ![...c.wrecks, ...c.barriers, ...c.statics].some((k) => contact(b, k));
+    const near = (x: number, z: number) => Object.values(p.sites).some(([a, e]) => Math.hypot(a - x, e - z) < 21);
+    let n = 0; c.faces.forEach((f, i) => { if (f.plain || f.bays < 3 || f.floors < 2 || f.garage >= 0) return; const l = f.bays * 1.5, at = (t: number) => [f.x + Math.cos(f.dir) * l + Math.sin(f.dir) * t, f.z - Math.sin(f.dir) * l + Math.cos(f.dir) * t] as const, [x, z] = at(0.82), [u, v] = at(1.6), b = box(x, z, Math.min(9, f.bays * 3 - 1) / 2 + 0.3, 0.7, f.dir, 7); if (near(x, z) || n++ % 2 || roads0(u, v) < ROAD + 1 || c.bites.some((t) => Math.hypot(t.x - x, t.z - z) < 7) || !free(b, 5)) return; c.porches.push(i); c.statics.push(b); });
+    const tree = (x: number, z: number) => { if (roads0(x, z) < ROAD + 1.4 || !free(round(x, z, 1), 1.7)) return; c.trees.push({ x, z, s: 0.75 + q() * 0.3 }); c.statics.push(round(x, z, 0.3, 9)); };
+    along(p, 9, 9).forEach((o, k) => { const avenue = o.street.name.startsWith('Viale'); for (const s of [-1, 1]) { const x = o.x + Math.sin(o.yaw) * s * (ROAD + 1.95), z = o.z + Math.cos(o.yaw) * s * (ROAD + 1.95); if (k % 3 !== 2) { if (avenue || k % 3 === 0) tree(x, z); } else if (roads0(x, z) > ROAD + 1.4 && free(round(x, z, 0.8), 1.4)) { c.urns.push({ x, z, yaw: o.yaw }); c.statics.push(box(x, z, 0.36, 0.36, o.yaw, 1.7)); } } });
+    for (const [x, z, a, l] of p.graves) for (const s of [-1, 1]) tree(x + Math.cos(a) * s * (l + 1.6), z - Math.sin(a) * s * (l + 1.6));
+    function roads0(x: number, z: number): number { return c.roads!(x, z)?.d ?? 99; }
+  }
   function industria(p: Plan): void {
     for (const o of [...c.buildings, ...c.faces]) o.kit = 'fac';
     const q = rng(seed * 71 + 9), busy = [...Object.values(p.sites), p.exit, p.entry, p.boss, p.heap]; for (const o of along(p, 23)) for (const s of [-1, 1]) {
@@ -246,7 +288,7 @@ export function createCity(seed = 7): City {
   /** Un quartiere con la pianta di una città vera. Le strade e i palazzi sono quelli, il disordine ce lo mettiamo noi. */
   function fromPlan(p: Plan): City {
     const roads = createRoads(p), [ex, ez] = p.exit, [ix, iz] = p.entry; c.plan = p; c.roads = roads; c.lots = []; c.size = { x: p.size[0], z: p.size[1] };
-    c.streets = { ns: [], ew: [...new Set(p.streets.map((s) => s.name).filter(Boolean))] }; c.exit = { x: ex, z: ez, gate: box(ex, ez, 0.2, ROAD + 0.1, 0, 2.3) }; c.entry = { x: ix, z: iz }; c.start = { x: ix + 14, z: iz + 2.6, yaw: 0 };
+    c.streets = { ns: [], ew: [...new Set(p.streets.map((s) => s.name).filter(Boolean))] }; c.exit = { x: ex, z: ez, gate: box(ex, ez, 0.2, ROAD + 0.1, 0, 2.3) }; c.entry = p.closed ? null : { x: ix, z: iz }; c.start = { x: ix + (p.closed ? 22 : 14), z: iz + 2.6, yaw: 0 }; c.canals = p.blocks.filter((b) => b.kind === 'canale').map((b) => b.edge);
     for (const [x, z, yaw, w, d, floors, kit, sides] of p.houses) {
       const hx = w * 1.5, hz = d * 1.5, cs = Math.cos(yaw), sn = Math.sin(yaw), b: Building = { x, z, yaw, hx, hz, floors, kit: kit as Kit, ruined: false }, s = Math.floor(r() * 1e6); c.buildings.push(b); c.statics.push(box(x, z, hx, hz, yaw, floors * FLOOR));
       [[-hx, hz, 0, w], [hx, -hz, Math.PI, w], [hx, hz, Math.PI / 2, d], [-hx, -hz, -Math.PI / 2, d]].forEach(([l, t, dir, bays], i) => { const plain = !((sides >> i) & 1); c.faces.push({ x: x + cs * l! + sn * t!, z: z - sn * l! + cs * t!, dir: yaw + dir!, bays: bays!, floors, kit: kit as Kit, seed: s + i, garage: !plain && kit === 'fac' && bays! > 3 ? 1 + Math.floor(r() * (bays! - 2)) : -1, plain }); });
@@ -254,7 +296,7 @@ export function createCity(seed = 7): City {
       if (d === 3 && w > 3 && sides & 3 && r() < 0.42) { const k = sides & 1 ? 1 : -1, l = rnd(-hx * 0.4, hx * 0.4), w0 = rnd(3.2, 4.8), h = floors * FLOOR; b.ruined = true; c.bites.push({ x: x + cs * l + sn * hz * k, z: z - sn * l + cs * hz * k, y: rnd(h * 0.6, h), rx: w0, rz: w0, ry: rnd(3.5, 6) }); if (r() < 0.5) heap(x + cs * l + sn * (hz + 0.6) * k, z - sn * l + cs * (hz + 0.6) * k, 2.6, 2.6, rnd(1, 1.7)); }
     }
     for (const [x, z, yaw, hl] of p.walls) { const b = box(x, z, hl, 0.2, yaw, 3.6); c.walls.push(b); c.statics.push(b); }
-    for (const [x, z, radius] of p.tanks) c.statics.push(round(x, z, radius, 16)); c.statics.push(round(...p.hub, 4.2, 0.9));
+    for (const [x, z, radius] of p.tanks) c.statics.push(round(x, z, radius, 16)); c.statics.push(round(...p.hub, 4.2, 0.9)); for (const [x, z, yaw, hl] of p.graves) c.statics.push(box(x, z, hl, 0.95, yaw, 1.1)); for (const l of p.lakes) l.forEach(([x, z], i) => { const [a, b] = l[(i + 1) % l.length]!, d = Math.hypot(a - x, b - z); c.statics.push(box((x + a) / 2, (z + b) / 2, d / 2 + 0.15, 0.28, Math.atan2(-(b - z), a - x), 0.62)); });
     // qualche vagone rimasto dov'era quando i treni hanno smesso di avere un orario
     p.rails.forEach((l, i) => { if (i % 2) return; const n = l.length, k = Math.max(1, Math.floor(n * (0.3 + 0.4 * r()))), [ax, az] = l[k - 1]!, [bx, bz] = l[Math.min(k, n - 1)]!, d = Math.hypot(bx - ax, bz - az); if (d < 1) return; const t = 0.35 + 0.3 * r(), b = box(ax + (bx - ax) * t, az + (bz - az) * t, 6.2, 1.4, Math.atan2(-(bz - az), bx - ax), 3.7); if (c.wagons.some((q) => Math.hypot(q.x - b.x, q.z - b.z) < 17) || (roads(b.x, b.z)?.d ?? 99) < 12) return; c.wagons.push(b); c.statics.push(b); });
     // strade: relitti, barriere, lampioni e roba da travolgere
@@ -270,13 +312,15 @@ export function createCity(seed = 7): City {
     // cortili: si riempiono i vuoti, lasciando sempre da passare
     const inside = (e: [number, number][], x: number, z: number) => { let s = false; for (let i = 0, j = e.length - 1; i < e.length; j = i++) { const [xi, zi] = e[i]!, [xj, zj] = e[j]!; if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) s = !s; } return s; }, busy: [number, number][] = [p.boss, p.heap, ...Object.values(p.sites)];
     for (const b of p.blocks) { if (b.kind === 'isola') continue; const xs = b.edge.map((q) => q[0]), zs = b.edge.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), n = Math.round(((x1 - x0) * (z1 - z0)) / 420);
-      for (let q = 0; q < n; q++) { const x = rnd(x0, x1), z = rnd(z0, z1), t = r(), room = t < 0.3 ? 6.5 : 4.4; if (!inside(b.edge, x, z) || roads(x, z, room + ROAD + 1) || !clean(x, z, room) || busy.some(([a, d]) => Math.hypot(a - x, d - z) < 13)) continue; busy.push([x, z]);
+      for (let q = 0; q < n; q++) { const x = rnd(x0, x1), z = rnd(z0, z1), t = b.kind === 'canale' ? 0.3 + 0.7 * r() : r(), room = t < 0.3 ? 6.5 : 4.4; if (!inside(b.edge, x, z) || p.lakes.some((l) => inside(l, x, z)) || roads(x, z, room + ROAD + 1) || !clean(x, z, room) || busy.some(([a, d]) => Math.hypot(a - x, d - z) < 13)) continue; busy.push([x, z]);
         if (t < 0.3) heap(x, z, rnd(3, 5), rnd(3, 5), rnd(1.4, 2.6)); else if (t < 0.55) { const h = movable(box(x, z, 2, 0.84, rnd(0, 6), 1.25), 1050); c.wrecks.push(h); c.hulks.push(h); } else cluster(t < 0.75 ? 'drum' : t < 0.88 ? 'tyre' : 'crate', x, z, 5, 1.4); } }
     officina(...p.sites.officina); casa(...p.sites.garage); lavaggio(p.sites.attivita[0], p.sites.attivita[1] + 5.5);
     sweep(p.sites.ines[0] - 7, p.sites.ines[1] - 9, p.sites.ines[0] + 7, p.sites.ines[1] + 6); sweep(p.sites.banca[0] - 9, p.sites.banca[1] - 8, p.sites.banca[0] + 9, p.sites.banca[1] + 5); sweep(ix - 60, iz - 9, ix + 24, iz + 9); sweep(ex - 9.6, ez - 9, ex + 60, ez + 9);
+    // cortili troppo stretti per il caso: tre carcasse da smontare ci devono essere ovunque
+    { const q = rng(seed * 17 + 3), solid = (b: Body) => [...c.statics, ...c.wrecks, ...c.barriers].some((o) => contact(b, o)); for (let t = 0; t < 4000 && c.hulks.filter((h) => c.wrecks.includes(h)).length < 3; t++) { const x = q() * p.size[0], z = q() * p.size[1], yaw = q() * 6; if (!p.blocks.some((b) => b.kind !== 'isola' && inside(b.edge, x, z)) || p.lakes.some((l) => inside(l, x, z)) || roads(x, z, ROAD + 3.6) || solid(box(x, z, 4.6, 3.4, yaw)) || c.heaps.some((h) => Math.hypot(h.x - x, h.z - z) < Math.max(h.rx, h.rz) + 2.5) || c.hulks.some((h) => Math.hypot(h.x - x, h.z - z) < 45) || busy.some(([a, e]) => Math.hypot(a - x, e - z) < 13)) continue; const h = movable(box(x, z, 2, 0.84, yaw, 1.25), 1050); c.wrecks.push(h); c.hulks.push(h); } }
     c.lamps = c.lamps.filter((l) => !Object.values(p.sites).some(([x, z]) => Math.abs(l.x - x) < 4.5 && l.z < z && l.z > z - 6)); c.hulks = c.hulks.filter((h) => c.wrecks.includes(h));
-    c.fountain = { x: p.hub[0], z: p.hub[1] }; if (Math.abs(p.sites.attivita[0] - p.sites.ines[0] - 11.5) < 0.1) { const { x, z } = c.wash; sweep(x - 32, z - 9, x + 7, z + 9); servizio(); } { const [x, z] = p.sites.officina; if (Math.abs(p.sites.garage[0] - x - 16.5) < 0.1 && !c.buildings.some((o) => contact(box(x + 8.25, z + 4.6, 14.2, 4.3), box(o.x, o.z, o.hx, o.hz, o.yaw)))) palazzo(); } if (c.look === 3) industria(p);
-    c.statics.push(c.exit.gate, box(ex - 2.2, ez - 7.1, 0.95, 0.95, 0, 2.7)); for (const [x, z, side] of [[ex, ez, 1], [ix, iz, -1]] as const) for (const s of [-1, 1]) c.statics.push(box(x, z + s * 7.35, 0.5, 1.65, 0, 4.2), box(x + side * 27, z + s * 8.4, 26, 0.3, 0, 3.6));
+    c.fountain = { x: p.hub[0], z: p.hub[1] }; if (Math.abs(p.sites.attivita[0] - p.sites.ines[0] - 11.5) < 0.1) { const { x, z } = c.wash; sweep(x - 32, z - 9, x + 7, z + 9); servizio(); } { const [x, z] = p.sites.officina; if (Math.abs(p.sites.garage[0] - x - 16.5) < 0.1 && !c.buildings.some((o) => contact(box(x + 8.25, z + 4.6, 14.2, 4.3), box(o.x, o.z, o.hx, o.hz, o.yaw)))) palazzo(); } if (c.look === 1) { rovine(p); /* un relitto a metà dentro una casa non si raggiunge e non si smonta */ c.wrecks = c.wrecks.filter((o) => !c.statics.some((b) => b.top > 5 && (contact(o, b)?.depth ?? 0) > 0.3)); c.hulks = c.hulks.filter((h) => c.wrecks.includes(h)); } if (c.look === 2) lavori(p); if (c.look === 3) industria(p); if (c.look === 4) lutto(p); if (c.look === 5) giardini(p);
+    c.statics.push(c.exit.gate, box(ex - 2.2, ez - 7.1, 0.95, 0.95, 0, 2.7)); for (const [x, z, side] of [[ex, ez, 1], [ix, iz, -1]] as const) if (side > 0 || !p.closed) for (const s of [-1, 1]) c.statics.push(box(x, z + s * 7.35, 0.5, 1.65, 0, 4.2), box(x + side * 27, z + s * 8.4, 26, 0.3, 0, 3.6));
     return c;
   }
   /** Una strada che esce: si apre il bordo di palazzi. A est la chiude un cancello, a ovest si passa. */
@@ -296,6 +340,14 @@ export function createCity(seed = 7): City {
 const smooth = (t: number) => { const k = clamp(t, 0, 1); return k * k * (3 - 2 * k); };
 
 /** Quota del suolo per le ruote: strada, marciapiedi e cumuli. */
+/** Canale asciutto: banchina piana, sponda che un'auto risale, profondità. In metri. */
+export const QUAY = 1.4, BANK = 3.8, CANAL = 1.35;
+/** Quanto si è dentro un canale, che è sempre convesso: metri dal bordo più vicino, o -1 fuori. */
+export function inset(l: [number, number][], x: number, z: number): number {
+  let e = Infinity, turn = 0;
+  for (let i = 0; i < l.length; i++) { const [ax, az] = l[i]!, [bx, bz] = l[(i + 1) % l.length]!, d = Math.hypot(bx - ax, bz - az); if (d < 0.01) continue; const s = ((bx - ax) * (z - az) - (bz - az) * (x - ax)) / d; turn ||= Math.sign(s); if (s * turn <= 0) return -1; e = Math.min(e, s * turn); }
+  return e;
+}
 export function createGround(c: City): (x: number, z: number) => number {
   const cell = 8, grid = new Map<number, Heap[]>(), key = (i: number, j: number) => i * 4096 + j;
   for (const o of c.heaps) {
@@ -307,6 +359,7 @@ export function createGround(c: City): (x: number, z: number) => number {
     const d0 = c.roads ? (c.roads(x, z)?.d ?? 99) : Math.min(Math.abs(x - PITCH_X * Math.round(x / PITCH_X)), Math.abs(z - PITCH_Z * Math.round(z / PITCH_Z)));
     let h = CURB * smooth((d0 - ROAD) / 0.3);
     const near = grid.get(key(Math.floor(x / cell), Math.floor(z / cell)));
+    for (const l of c.canals) { const e = inset(l, x, z); if (e > QUAY) h -= CANAL * smooth((e - QUAY) / BANK); }
     if (near) for (const o of near) { const d = ((x - o.x) / o.rx) ** 2 + ((z - o.z) / o.rz) ** 2; if (d < 1) h = Math.max(h, (1 - d) ** 1.3 * o.h); }
     return h;
   };

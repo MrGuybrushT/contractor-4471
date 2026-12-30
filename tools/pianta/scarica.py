@@ -17,6 +17,7 @@ import shapely
 HERE = Path(__file__).parent
 RELEASE = '2026-12-16.0'
 ROADS = {'residential', 'secondary', 'tertiary', 'primary', 'unclassified', 'living_street', 'service', 'pedestrian'}
+LANDS = {'cemetery', 'park', 'plaza'}
 
 
 def main():
@@ -45,9 +46,18 @@ def main():
         for r, g in read('buildings', 'building', []):
             for p in getattr(g, 'geoms', [g]):
                 houses.append(local(p.exterior.coords))
-        out = {'fonte': 'OpenStreetMap contributors, ODbL 1.0', 'distribuzione': f'Overture Maps {RELEASE}', 'strade': roads, 'binari': rails, 'edifici': houses}
+        water, grounds = [], []
+        for r, g in read('base', 'water', ['subtype', 'names']):
+            for p in getattr(g, 'geoms', [g]):
+                if p.geom_type in ('Polygon', 'LineString'):
+                    water.append({'nome': (r['names'] or {}).get('primary') or '', 'punti': local(p.exterior.coords if p.geom_type == 'Polygon' else p.coords), 'area': p.geom_type == 'Polygon'})
+        for r, g in read('base', 'land_use', ['class', 'names']):
+            for p in getattr(g, 'geoms', [g]):
+                if p.geom_type == 'Polygon' and r['class'] in LANDS:
+                    grounds.append({'tipo': r['class'], 'nome': (r['names'] or {}).get('primary') or '', 'punti': local(p.exterior.coords)})
+        out = {'fonte': 'OpenStreetMap contributors, ODbL 1.0', 'distribuzione': f'Overture Maps {RELEASE}', 'strade': roads, 'binari': rails, 'edifici': houses, 'acque': water, 'terreni': grounds}
         (HERE / 'dati' / f'{name}.json').write_text(json.dumps(out, separators=(',', ':'), ensure_ascii=False) + '\n')
-        print(f'{name}: {len(roads)} strade, {len(rails)} binari, {len(houses)} edifici')
+        print(f'{name}: {len(roads)} strade, {len(rails)} binari, {len(houses)} edifici, {len(water)} acque, {len(grounds)} terreni')
 
 
 if __name__ == '__main__':

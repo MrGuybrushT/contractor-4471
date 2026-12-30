@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { contact, box } from '../src/sim/body';
 import { createWorld, rescue, stepWorld } from '../src/sim/world';
-import { CITIES, CURB, PITCH_X, PITCH_Z, ROAD, SIZE_X, SIZE_Z, NX, NZ, WALL } from '../src/sim/city';
+import { CITIES, CURB, PITCH_X, PITCH_Z, ROAD, SIZE_Z, WALL } from '../src/sim/city';
+import { along } from '../src/sim/plan';
 import { diagnosis, goal, send } from '../src/sim/phone';
 import { openShop } from '../src/sim/shop';
 import { blocks, choose, leaveCrank, level, nearby, PRICE, TUNES, stepCrank, swap, talk } from '../src/sim/job';
@@ -17,22 +18,25 @@ describe('quartiere', () => {
   });
   it('lascia libere le strade: ogni incrocio è raggiungibile in auto', () => {
     // griglia di 1 metro, auto approssimata da un quadrato di 1,1 metri di semilato
-    const step = 1, x0 = -WALL, z0 = -WALL, nx = Math.ceil((SIZE_X + 2 * WALL) / step), nz = Math.ceil((SIZE_Z + 2 * WALL) / step);
+    const step = 1, x0 = -WALL, z0 = -WALL, nx = Math.ceil((w.city.size.x + 2 * WALL) / step), nz = Math.ceil((w.city.size.z + 2 * WALL) / step);
     const blocked = (i: number, j: number) => { const me = box(x0 + i * step, z0 + j * step, 1.1, 1.1); return [...w.city.statics, ...w.loose].some((s) => contact(me, s)); };
     const seen = new Uint8Array(nx * nz), at = (x: number, z: number) => Math.round((z - z0) / step) * nx + Math.round((x - x0) / step);
     const q = [at(w.city.start.x, w.city.start.z)]; seen[q[0]!] = 1;
     while (q.length) { const c = q.pop()!, i = c % nx, j = (c / nx) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const ii = i + a, jj = j + b, k = jj * nx + ii; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz || seen[k] || blocked(ii, jj)) continue; seen[k] = 1; q.push(k); } }
     const near = (x: number, z: number) => { for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) if (seen[at(x + a, z + b)]) return true; return false; };
-    for (let i = 0; i <= NX; i++) for (let j = 0; j <= NZ; j++) expect(near(i * PITCH_X, j * PITCH_Z), `incrocio ${i},${j}`).toBe(true);
-    for (const l of w.city.lots) expect(near((l.x0 + l.x1) / 2, l.z0 - 4), `isolato ${l.x0},${l.z0}`).toBe(true);
+    for (const o of along(w.city.plan!, 6, 0)) expect(near(o.x, o.z), `${o.street.name} ${o.x.toFixed(0)},${o.z.toFixed(0)}`).toBe(true);
+    for (const [name, [x, z]] of Object.entries(w.city.plan!.sites)) { const r = w.city.roads!(x, z)!; expect(near(r.x, r.z), name).toBe(true); }
   });
   it('non mette relitti o oggetti dentro i muri', () => {
     for (const o of w.loose) for (const s of w.city.statics) { const k = contact(o, s); if (k && s.top > 5) expect(k.depth).toBeLessThan(0.6); }
   });
   it('alza il marciapiede', () => {
-    const x = [...Array(40)].map((_, i) => 12 + i).find((v) => w.city.heaps.every((h) => Math.abs(h.x - v) > h.rx || Math.abs(h.z - 7) > h.rz))!;
-    expect(w.ground(x, 0)).toBe(0);
-    expect(w.ground(x, ROAD + 1.5)).toBeCloseTo(CURB);
+    const { stops } = w.job; for (const s of stops) { const r = w.city.roads!(s.x, s.z)!; expect(w.ground(r.x, r.z), s.name).toBe(0); expect(w.ground(s.x, s.z), s.name).toBeCloseTo(CURB); }
+  });
+  it('nel canale asciutto si scende e si risale, sui ponti no', () => {
+    const deep = (x: number, z: number) => w.ground(x, z) < -1; expect(w.city.canals).toHaveLength(3);
+    for (const l of w.city.canals) expect(deep(l.reduce((a, p) => a + p[0] / l.length, 0), l.reduce((a, p) => a + p[1] / l.length, 0))).toBe(true);
+    for (const o of along(w.city.plan!, 3, 0)) expect(w.ground(o.x, o.z), `${o.street.name} ${o.x.toFixed(0)},${o.z.toFixed(0)}`).toBeGreaterThan(-0.01);
   });
 });
 
@@ -46,7 +50,7 @@ describe('mondo', () => {
         stepWorld(w, { steer, gas, brake, handbrake: hand }, help); w.events.length = 0;
         const b = w.car.body;
         expect(Number.isFinite(b.x + b.z + b.yaw + w.car.y)).toBe(true);
-        expect(w.car.y).toBeGreaterThan(-0.6); expect(w.car.speed).toBeLessThan(50);
+        expect(w.car.y).toBeGreaterThan(Math.min(0, w.ground(b.x, b.z)) - 0.6); expect(w.car.speed).toBeLessThan(50);
         if (i % 30 === 0) for (const o of w.near(b.x, b.z)) if (o.top > 5) expect(contact(b, o)?.depth ?? 0).toBeLessThan(0.5);
       }
       for (const p of w.props) expect(Number.isFinite(p.x + p.y + p.z)).toBe(true);
@@ -54,7 +58,7 @@ describe('mondo', () => {
   }, 60_000);
   it('il recupero rimette l’auto sulla strada, libera', () => {
     const w = createWorld(7); Object.assign(w.car.body, { x: 40, z: 25 }); rescue(w);
-    expect(Math.min(Math.abs(w.car.body.x % PITCH_X), Math.abs(w.car.body.z % PITCH_Z))).toBeLessThan(0.01);
+    expect(w.city.roads!(w.car.body.x, w.car.body.z)!.d).toBeLessThan(ROAD);
     expect(w.loose.some((o) => contact(w.car.body, o))).toBe(false);
   });
 });
@@ -154,8 +158,9 @@ describe('giro del prototipo', () => {
   it('col rottame si ruba l’autoradio e si semina Attilio', () => {
     const w = createWorld(7); w.job.mounted.batteria = w.job.mounted.carburatore = w.job.runs = w.job.boom = true; w.job.heists = 0; swap(w); expect(w.car).toBe(w.heap);
     at(w, w.job.places.attilio); expect(nearby(w)).toBe('attilio'); choose(w, 'ruba'); expect(w.job.loot!.name).toBe('l’autoradio');
-    for (let i = 0; i < 480; i++) stepWorld(w, { ...IDLE, gas: 1 }, help); expect(w.car.speed).toBeGreaterThan(3); expect(w.job.phase).toBe('fuga');
-    Object.assign(w.car.body, { x: 0, z: 198, vx: 0, vz: 0 }); for (let i = 0; i < 1200 && w.job.phase === 'fuga'; i++) stepWorld(w, IDLE, help);
+    { const r = w.city.roads!(w.car.body.x, w.car.body.z)!; Object.assign(w.car.body, { x: r.x, z: r.z, yaw: r.yaw + Math.PI }); }
+    for (let i = 0; i < 360; i++) stepWorld(w, { ...IDLE, gas: 1 }, help); expect(w.car.speed).toBeGreaterThan(3); expect(w.job.phase).toBe('fuga');
+    Object.assign(w.car.body, { x: 255, z: 200, vx: 0, vz: 0 }); for (let i = 0; i < 1200 && w.job.phase === 'fuga'; i++) stepWorld(w, IDLE, help);
     expect(w.job.escapes).toBe(1); expect(w.job.cash).toBe(160);
   });
 });
@@ -180,8 +185,8 @@ it('in ogni quartiere gli sportelli stanno fuori dalla carreggiata, con la corsi
   }
 });
 
-it('i quartieri a scacchiera tengono lo stesso numero di oggetti: i salvataggi li riconoscono dalla posizione in elenco', () => {
-  for (const [seed, ...n] of [[7, 60, 9, 80, 388], [11, 57, 10, 80, 415], [42, 61, 10, 80, 390], [58, 53, 9, 80, 395]] as const) { const w = createWorld(seed); expect([w.city.wrecks.length, w.city.barriers.length, w.city.lamps.length, w.props.length]).toEqual(n); }
+it('gli oggetti del primo quartiere sono sempre gli stessi: i salvataggi li riconoscono dalla posizione in elenco. Se cambiano, aumentare la versione della pianta', () => {
+  for (const [seed, ...n] of [[7, 32, 7, 67, 135]] as const) { const w = createWorld(seed); expect([w.city.wrecks.length, w.city.barriers.length, w.city.lamps.length, w.props.length]).toEqual(n); }
 });
 it('nell’area di servizio si entra da ovest o da est, si passa davanti a Ines e si esce; e dietro restano due vie di fuga larghe', () => {
   for (const seed of CITIES) {

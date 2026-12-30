@@ -42,10 +42,18 @@ scaricate dalla distribuzione [Overture Maps](https://docs.overturemaps.org/attr
 
 | File | Contenuto | Modifiche |
 | --- | --- | --- |
+| `tools/pianta/dati/navigli.json` | Strade, edifici, acque e parchi dei Navigli, Milano | Solo ritaglio della zona |
+| `src/data/quartieri/navigli.json` | Pianta del primo quartiere | Come sopra, con nomi inventati e canale allargato e prosciugato |
 | `tools/pianta/dati/bovisa.json` | Strade, binari ed edifici della Bovisa, Milano | Solo ritaglio della zona |
+| `tools/pianta/dati/isola.json` | Strade, binari, edifici, acque e parchi dell'Isola, Milano | Solo ritaglio della zona |
+| `src/data/quartieri/isola.json` | Pianta del secondo quartiere | Come sopra, con nomi inventati |
+| `tools/pianta/dati/monumentale.json` | Strade, binari, edifici, acque e parchi attorno al Cimitero Monumentale, Milano | Solo ritaglio della zona |
+| `src/data/quartieri/monumentale.json` | Pianta del quarto quartiere | Come sopra, con nomi inventati e tombe generate |
+| `tools/pianta/dati/milano2.json` | Strade, edifici, acque e parchi di Milano 2, Segrate | Solo ritaglio della zona |
+| `src/data/quartieri/milano2.json` | Pianta del quinto quartiere | Come sopra, con nomi inventati e laghi ingranditi |
 | `src/data/quartieri/bovisa.json` | Pianta del terzo quartiere | Ruotata, rimpicciolita e semplificata da `tools/pianta/costruisci.py`; nomi delle vie inventati |
 
-Entrambi i file sono una banca dati derivata e restano sotto ODbL: chi li modifica e li distribuisce deve usare la stessa licenza e
+Tutti questi file sono una banca dati derivata e restano sotto ODbL: chi li modifica e li distribuisce deve usare la stessa licenza e
 mantenere l'attribuzione. Il codice che li legge resta sotto AGPL-3.0.
 
 ## Caratteri

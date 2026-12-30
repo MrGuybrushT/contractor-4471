@@ -1,7 +1,8 @@
 // @ts-nocheck: vedi materials.ts
 import * as THREE from 'three/webgpu';
 import * as T from 'three/tsl';
-import { CURB, ROAD, type City } from '../sim/city';
+import { BANK, CANAL, CURB, QUAY, ROAD, type City } from '../sim/city';
+import { rng } from '../sim/math';
 
 /** Bordo attorno al quartiere coperto dalle texture, caselle al metro per le distanze e pixel al metro per la segnaletica. */
 const EDGE = 70, CELLS = 2, INK = 6, REACH = 12;
@@ -28,13 +29,36 @@ export function createPaving(city: City) {
   const flat = (edge, holes = []) => { const s = new THREE.Shape(edge.map(([x, z]) => new THREE.Vector2(x, -z))); for (const h0 of holes) s.holes.push(new THREE.Path(h0.map(([x, z]) => new THREE.Vector2(x, -z)))); const g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2); return g; };
   return {
     lat: (P) => T.texture(map, uv(P)).r.mul(REACH), mark: (P) => T.texture(map, uv(P)).g,
-    slabs: () => [...plan.blocks.map((q) => ({ g: flat(q.edge), edges: [q.edge], yard: q.kind !== 'isola' })), ...plan.outside.map((q) => ({ g: flat(q.edge, q.holes), edges: [q.edge, ...q.holes], yard: false }))],
+    slabs: () => [...plan.blocks.filter((q) => q.kind !== 'canale').map((q) => ({ g: flat(q.edge), edges: [q.edge], yard: q.kind !== 'isola' })), ...plan.outside.map((q) => ({ g: flat(q.edge, q.holes), edges: [q.edge, ...q.holes], yard: false }))],
+    canals: () => city.canals.map((l) => ({ edges: [l], quay: channel(l, [0, QUAY]), bed: channel(l, Array.from({ length: 9 }, (_, i) => QUAY + (BANK * i) / 8), true) })),
     /** Il cordolo c'è solo dove il marciapiede confina con la strada. */
     kerb: (x0, z0, x1, z1) => Math.hypot(x1 - x0, z1 - z0) > 0.05 && Math.abs((roads((x0 + x1) / 2, (z0 + z1) / 2)?.d ?? 99) - ROAD) < 0.6,
   };
 }
 
-/** Quello che in un quartiere a scacchiera non c'è: muri di confine, gasometri, binari e vagoni. */
+/** Marmo lucido, bianco o nero, con le vene. */
+const quarried = new WeakMap();
+/** Un solo marmo chiaro e uno scuro per scena: ogni materiale in più è una chiamata di disegno per isolato. */
+export function marble(M, dark = false) { const done = quarried.get(M) ?? {}; quarried.set(M, done); if (done[dark]) return done[dark]; const m = done[dark] = M.flat(0xffffff, 0.22, 0), wp = T.positionWorld, v = T.abs(M.fbm(wp.mul(1.1).add(M.prl(wp.mul(1.6)).mul(0.7)))), a = T.smoothstep(0.055, 0, v); m.colorNode = dark ? T.mix(T.vec3(0.035, 0.03, 0.045), T.vec3(0.4, 0.36, 0.45), a.mul(0.6)) : T.mix(T.vec3(0.86, 0.83, 0.88), T.vec3(0.3, 0.27, 0.36), a.mul(0.75)); return m; }
+/** Un poligono convesso ristretto di `e` metri. */
+function shrink(l, e) {
+  const n = l.length, c = l.reduce(([a, b], [x, z]) => [a + x / n, b + z / n], [0, 0]), side = l.map(([x, z], i) => { const [a, b] = l[(i + 1) % n], d = Math.hypot(a - x, b - z); let nx = -(b - z) / d, nz = (a - x) / d; if ((c[0] - x) * nx + (c[1] - z) * nz < 0) { nx = -nx; nz = -nz; } return { x: x + nx * e, z: z + nz * e, u: (a - x) / d, v: (b - z) / d }; });
+  return l.map((_, i) => { const p = side[(i + n - 1) % n], q = side[i], k = p.u * q.v - p.v * q.u; if (Math.abs(k) < 1e-3) return [q.x, q.z]; const t = ((q.x - p.x) * q.v - (q.z - p.z) * q.u) / k; return [p.x + p.u * t, p.z + p.v * t]; });
+}
+/** Superficie del canale fra un anello e l'altro, alle quote di `createGround`. Con `fill` si chiude il fondo. */
+function channel(l, steps, fill = false) {
+  const p = [], uv = [], high = (e) => { const t = Math.max(0, Math.min(1, (e - QUAY) / BANK)); return CURB - CANAL * t * t * (3 - 2 * t); }, rings = steps.map((e) => shrink(l, e).map(([x, z]) => [x, high(e), z]));
+  const tri = (a, b, c) => { const up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) > 0; for (const v of up ? [a, b, c] : [a, c, b]) { p.push(...v); uv.push(v[0], -v[2]); } };
+  for (let k = 1; k < rings.length; k++) for (let i = 0; i < l.length; i++) { const j = (i + 1) % l.length, [a, b, c, d] = [rings[k - 1][i], rings[k - 1][j], rings[k][j], rings[k][i]]; tri(a, b, c); tri(a, c, d); }
+  if (fill) { const r = rings.at(-1); for (let i = 1; i < r.length - 1; i++) tri(r[0], r[i], r[i + 1]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return g;
+}
+/** La strada è un piano solo: dove passa un canale va bucata. */
+export function pierced(w, h, cx, cz, canals) {
+  const s = new THREE.Shape([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([x, y]) => new THREE.Vector2(x, y))); for (const l of canals) s.holes.push(new THREE.Path(shrink(l, 0.7).map(([x, z]) => new THREE.Vector2(x - cx, cz - z)))); return new THREE.ShapeGeometry(s);
+}
+
+/** Quello che in un quartiere a scacchiera non c'è: muri di confine, gasometri, binari, vagoni, tombe e laghi. */
 export function createYard(city: City, M, still, at, slabG, rust): void {
   const { plan } = city, { sin, cos, PI } = Math, wood = M.flat(0x2a2119, 0.95), steel = M.flat(0x5a4a3c, 0.55, 0.7);
   for (const w of city.walls) still(slabG(w.hl * 2, w.top, 0.4, 0.3), M.concrete, at(w.x, w.top / 2, w.z, 0, w.yaw));
@@ -47,6 +71,26 @@ export function createYard(city: City, M, still, at, slabG, rust): void {
     const P = (l, t) => [w.x + cos(w.yaw) * l + sin(w.yaw) * t, w.z - sin(w.yaw) * l + cos(w.yaw) * t], put = (a, b, c, m, l, y, t) => { const [x, z] = P(l, t); still(slabG(a, b, c, 0.4), m, at(x, y, z, 0, w.yaw)); };
     put(12.4, 2.5, 2.8, M.iron, 0, 2.35, 0); put(12.5, 0.12, 3, M.iron, 0, 3.66, 0); put(12.2, 0.3, 2.2, rust, 0, 0.95, 0); for (const l of [-6, -3, 3, 6]) for (const t of [-1.43, 1.43]) put(0.12, 2.5, 0.08, rust, l, 2.35, t); for (const t of [-1.44, 1.44]) put(2.2, 2.1, 0.06, rust, 0, 2.2, t);
     for (const l of [-4.6, -3, 3, 4.6]) for (const t of [-0.72, 0.72]) { const [x, z] = P(l, t); still(new THREE.CylinderGeometry(0.46, 0.46, 0.12, 14), rust, at(x, 0.62, z, PI / 2, w.yaw)); }
+  }
+  // tombe: due file schiena contro schiena, tutte un po' diverse e nessuna dritta
+  if (plan.graves.length) {
+    const r = rng(4471), rnd = (a, b) => a + r() * (b - a), stones = city.look === 4 ? [marble(M), marble(M), marble(M, true)] : [0x9a968f, 0x85817c, 0xaaa49a].map((c) => M.flat(c, 0.55)), kerb = M.flat(0x6d6963, 0.9);
+    const post = slabG(0.16, 1.25, 0.14, 0.5), arm = slabG(0.7, 0.16, 0.14, 0.5);
+    for (const [x, z, yaw, hl] of plan.graves) {
+      const put = (g, m, l, y, t, tilt = 0) => still(g, m, at(x + cos(yaw) * l + sin(yaw) * t, y, z - sin(yaw) * l + cos(yaw) * t, 0, yaw, tilt));
+      put(slabG(hl * 2, 0.12, 1.9, 0.5), kerb, 0, CURB + 0.03, 0);
+      for (let l = -hl + 0.65; l < hl; l += 1.3) { if (r() < 0.12) continue; const m = stones[Math.floor(r() * 3)], h = rnd(0.62, 0.95), tilt = r() < 0.2 ? rnd(-0.22, 0.22) : rnd(-0.03, 0.03), k = r();
+        if (k < 0.25) { put(post, m, l, CURB + 0.66, 0, tilt); put(arm, m, l, CURB + 0.92, 0, tilt); } else { put(slabG(0.78, h, 0.14, 0.5), m, l, CURB + 0.08 + h / 2, 0, tilt); }
+        for (const s of [-0.62, 0.62]) if (r() < 0.8) put(slabG(0.68, 0.14, 0.62, 0.5), m, l, CURB + 0.14, s); }
+    }
+  }
+  // laghi: una sponda di cemento e un velo d'acqua ferma
+  if (plan.lakes.length) {
+    const water = M.flat(0x1f4a4c, 0.06, 0), edge = city.look === 5 ? M.flat(0xf4f2ea, 0.35) : M.flat(0x8f8a80, 0.85); if (city.look === 5) water.color.set(0x1a8fb8);
+    for (const l of plan.lakes) {
+      const g = new THREE.ShapeGeometry(new THREE.Shape(l.map(([x, z]) => new THREE.Vector2(x, -z)))); g.rotateX(-PI / 2); still(g, water, at(0, CURB + 0.3, 0), false);
+      l.forEach(([x, z], i) => { const [a, b] = l[(i + 1) % l.length], d = Math.hypot(a - x, b - z); still(slabG(d + 0.4, 0.62, 0.56, 0.5), edge, at((x + a) / 2, 0.31, (z + b) / 2, 0, Math.atan2(-(b - z), a - x))); });
+    }
   }
   // gasometri: la campana è scesa del tutto, la gabbia è rimasta su
   for (const [x, z, R] of plan.tanks) {

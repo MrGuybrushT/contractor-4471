@@ -3,9 +3,9 @@ Modelli di auto, licenza Creative Commons Attribution 4.0 (https://creativecommo
 - "Thunderbolt '96 - Low Poly Model" di Daniel Zhabotinsky, https://sketchfab.com/3d-models/thunderbolt-96-low-poly-model-25a4ff2002834ec1b4441c57ecd7ca9f
 Modifiche: fregi e targhe rimossi, materiali rifatti con ruggine e polvere, texture ricompresse; la seconda e' deformata e priva di vari pezzi.
 Edifici, oggetti, texture e base del cielo: Poly Haven, CC0. Caratteri: SIL OFL 1.1, vedi fonts/OFL.txt.
-Pianta del terzo quartiere: contiene informazioni di OpenStreetMap, (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+Piante di tutti i quartieri: contengono informazioni di OpenStreetMap, (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
 Banca dati sotto Open Database License 1.0, https://opendatacommons.org/licenses/odbl/1-0/, ottenuta da Overture Maps Foundation, https://overturemaps.org
-Modifiche: pianta ruotata, rimpicciolita e semplificata; nomi inventati. File: src/data/quartieri/ nei sorgenti.
+Modifiche: piante ruotate, rimpicciolite e semplificate; nomi inventati. File: src/data/quartieri/ nei sorgenti.
 
 --- three.js ---
 The MIT License
