@@ -13,7 +13,6 @@ import { createCarView, HOLDER } from './render/carView';
 import { createGauges } from './render/gauges';
 import { begin } from './sim/prologue';
 import { crossing } from './sim/exit';
-import { skip } from './sim/skip'; // TEMPORANEO
 import { boss, FENCES } from './sim/fence';
 import { createSedanView } from './render/sedanView';
 import { createHookView } from './render/hookView';
@@ -53,7 +52,6 @@ async function main(): Promise<void> {
 
   const menu = new Menu(settings, start, (k) => { saveSettings(settings); if (k === 'quality') quality(); if (k === 'night') mood(); if (k === 'volume') sound.volume(settings.volume); if (k === 'hints') hud.hints = settings.hints; }, (d) => {
     if (d === 'esporta') menu.answer(saves.export());
-    if (d === 'salta' && !saves.leaving) { menu.show(true, 'Si cambia aria…'); saves.travel(skip(world)); } // TEMPORANEO: vedi sim/skip.ts
     if (d === 'nuova') { saves.fresh(); reloaded(); menu.status = saves.status; menu.show(true, 'Guida'); }
     if (d === 'torna') { const why = saves.back(); if (why) menu.answer(why); else if (!saves.leaving) { reloaded(); menu.status = 'Di nuovo in garage.'; menu.show(true, 'Continua'); } }
     if (d === 'importa') saves.import((why) => { if (why) { menu.answer(why); return; } reloaded(); menu.status = 'Partita caricata.'; menu.show(true, 'Continua'); });

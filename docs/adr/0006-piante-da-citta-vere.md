@@ -1,6 +1,6 @@
 # ADR-0006: piante da città vere
 
-30 dicembre 2026 · **Stato: accettato per la Bovisa (terzo quartiere); Isola (secondo), Cimitero Monumentale (quarto), Milano 2 (quinto) e Navigli (primo) in attesa del giudizio di Emanuele**
+30 dicembre 2026 · **Stato: accettato per tutti e cinque i quartieri (Emanuele, 30 dicembre 2026)**
 
 ## Contesto
 
@@ -75,7 +75,7 @@ I due laghi sono ingranditi di circa la metà e chiusi da una sponda alta 62 cen
 - **Cortili.** Gli isolati veri sono aperti all'interno. Si attraversano, e lo fa anche chi insegue.
 - **Limite di WebGPU.** Ogni materiale può leggere al massimo 16 texture, e quello della strada le usa tutte. Superato il limite, WebGPU non disegna la superficie; WebGL 2 sì, quindi il difetto non si vede provando solo quello. Chi aggiunge una texture alla strada deve unirne altre due.
 - **Licenza.** I file con i dati, grezzi e generati, restano sotto ODbL, con attribuzione in gioco, in `ASSETS.md` e nel README. Il resto del repository non cambia licenza.
-- **Costo.** Le chiamate di disegno misurate in otto punti sono 562-837, contro 859-1.124 in cinque punti della scacchiera. I fotogrammi al secondo sulla scheda di Emanuele non sono ancora misurati.
+- **Costo.** Le chiamate di disegno misurate in otto punti sono 562-837, contro 859-1.124 in cinque punti della scacchiera. Sul Mac di Emanuele (WebGPU, 2744 × 1343, versione 0.12.0) i cinque quartieri girano a 119-120 fotogrammi al secondo, con la scheda video a 7-8 ms e nessun fotogramma oltre 16,7 ms.
 
 - **Garage aperto.** Sulle piante nuove chi insegue, arrivato sulla soglia, si credeva incastrato e continuava ad andare avanti e indietro senza prendere nessuno. Ora, quando è addosso, si ferma. Vale in tutti i quartieri.
 - **Partite salvate nel primo quartiere.** Il rottame mai rimesso in moto torna al suo posto, non all'ingresso. I resti del fuoristrada esploso spariscono. Chi era nel prologo riparte dall'inizio della strada.
