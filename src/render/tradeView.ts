@@ -4,7 +4,10 @@ import * as T from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { fuse } from './fuse';
 import type { Mats } from './materials';
-import { ASIDE, PARTS_LIST, PARTS_SIGN, PIZZA, PIZZA_BOX, PIZZO_MENU, PIZZO_NEON, PLATES, signTexture, SOON } from './signs';
+import { ASIDE, PARTS_LIST, PARTS_SIGN, PIZZA, PIZZA_BOX, PIZZO_MENU, PIZZO_NEON, PLATES, RENT_MENU, RENT_SIGN, SCRATCH, SCRATCHES, signTexture } from './signs';
+import type { Assets } from './assets';
+import { createSedanView } from './sedanView';
+import { createCar, SEDAN } from '../sim/car';
 
 /** Le attività oltre l'autolavaggio: si accostano alla stessa corsia coperta. Fronte verso z minore, chiosco o scaffale a destra. */
 const F = -3.6, B = 5, L = B - F, R = 2.62, MID = (F + B) / 2, { PI } = Math;
@@ -76,8 +79,28 @@ export function createPartsView(M: Mats): View {
   return { group: g, turn(dt, on, spare) { if (on) t += dt; hang.rotation.z = 0.05 * Math.sin(t * 1.3); hang.rotation.y = 0.25 * Math.sin(t * 0.37); lamp.emissiveIntensity = on ? 3.5 : 0.5; crate.visible = spare; } };
 }
 
-/** Un cartello su un'area vuota. Mantiene la promessa quando il quarto quartiere avrà i suoi lavori. */
-export function createSoonView(M: Mats): View {
-  const { g, put, sign } = kit(M), wood = M.flat(0x5a4128, 0.88); sign(3.2, 1.6, SOON, 220, 0, 1.75, 1.43); put(new THREE.BoxGeometry(3.32, 1.72, 0.06), wood, 0, 1.75, 1.47); for (const x of [-1.3, 1.3]) { put(new THREE.BoxGeometry(0.12, 2.6, 0.12), wood, x, 1.3, 1.57); put(new THREE.BoxGeometry(0.08, 1.9, 0.08), wood, x, 0.8, 2.1, -0.65); }
-  return { group: g, turn() {} };
+/** L'autonoleggio: sbarra, banco, campionario dei graffi e un'auto pronta, già graffiata. */
+export function createRentView(M: Mats, A: Assets): View {
+  const { g, put, box, rod, sign, menu, rnd } = kit(M), ink = M.flat(0x15130f, 0.7, 0.2), gold = M.flat(0xc79a1c, 0.6, 0.1), rust = M.flat(0x3a1c0f, 0.9, 0.3), steel = M.flat(0x6f6b62, 0.45, 0.7), wood = M.flat(0x4a3524, 0.8), cream = M.flat(0xb8ab8c, 0.85), glass = M.flat(0x14191a, 0.15, 0.2);
+  const lamp = M.flat(0xe8d9a8, 0.4, 0, { emissive: 0xffc890, emissiveIntensity: 1 });
+  put(box(5.3, 0.06, L), M.concrete, 0, 0, MID); for (const x of [-R, R]) { put(box(0.24, 0.95, L), M.plaster, x, 0.47, MID); put(box(0.32, 0.08, L + 0.06), M.concrete, x, 0.98, MID); }
+  // pensilina gialla e nera su sei pali
+  for (const x of [-R, R]) for (const z of [F + 0.1, 0.7, B - 0.1]) put(rod(0.06, 2.3), ink, x, 2.05, z);
+  put(box(5.9, 0.12, L + 0.5), M.iron, 0, 3.26, MID, 0, 0, -0.012); put(box(5.7, 0.05, L + 0.3), cream, 0, 3.16, MID, 0, 0, -0.012); for (let i = 0; i < 12; i++) put(new THREE.BoxGeometry(0.5, 0.26, 0.05), i % 2 ? gold : ink, -2.75 + i * 0.5, 3.24, F - 0.31);
+  for (const z of [-1.6, 1.2, 3.8]) { put(new THREE.CylinderGeometry(0.12, 0.22, 0.14, 16, 1, true), ink, 0, 3.02, z); put(new THREE.SphereGeometry(0.075, 10, 8), lamp, 0, 2.96, z).castShadow = false; }
+  // sbarra alzata, dal lato di chi torna
+  put(new THREE.BoxGeometry(0.22, 0.5, 0.22), gold, -R, 1.27, B - 0.6); for (let i = 0; i < 6; i++) put(new THREE.BoxGeometry(0.07, 0.3, 0.07), i % 2 ? ink : gold, -R + 0.14, 1.5 + i * 0.25, B - 0.6);
+  // ufficio: banco, chiavi, sedia di chi aspetta
+  const kx = 3.8; put(box(2.2, 0.1, 6.6), M.concrete, kx, 0.05, 0.9); put(box(0.14, 3.1, 6.6), M.plaster, kx + 1.05, 1.6, 0.9); for (const z of [-2.35, 4.15]) put(box(2.2, 3.1, 0.14), M.plaster, kx, 1.6, z); put(box(2.45, 0.12, 6.9), M.iron, kx + 0.05, 3.18, 0.9, 0, 0, -0.03);
+  put(box(0.5, 0.07, 3.1), wood, 2.98, 1.05, -0.7); put(box(0.1, 0.9, 3.1), ink, 2.98, 0.55, -0.7); put(box(0.12, 0.6, 6.4), gold, 2.8, 2.8, 0.9);
+  put(new THREE.BoxGeometry(0.04, 1, 1.9), wood, 4.76, 1.85, -0.7); for (let i = 0; i < 24; i++) { const y = 2.2 - Math.floor(i / 8) * 0.32, z = -1.5 + (i % 8) * 0.23; put(rod(0.008, 0.07, 6), steel, 4.71, y, z, 0, 0, PI / 2); if (i % 5 !== 3) { put(new THREE.BoxGeometry(0.02, 0.09, 0.05), i % 3 ? gold : cream, 4.69, y - 0.08, z, rnd(-0.2, 0.2)); put(new THREE.BoxGeometry(0.012, 0.09, 0.02), steel, 4.69, y - 0.16, z, rnd(-0.2, 0.2)); } }
+  put(new THREE.BoxGeometry(0.26, 0.2, 0.34), glass, 2.98, 1.19, -1.5, 0, 0.3); put(new THREE.SphereGeometry(0.06, 14, 8, 0, PI * 2, 0, PI / 2), steel, 2.9, 1.09, -0.3); for (let i = 0; i < 5; i++) put(new THREE.BoxGeometry(0.22, 0.012, 0.3), cream, 3, 1.092 + i * 0.013, 0.3, 0, rnd(-0.2, 0.2));
+  // campionario: quattro lamiere, dal graffietto alla fiancata
+  for (let i = 0; i < 4; i++) { const z = 1.55 + (i % 2) * 1.15, y = 1.9 - Math.floor(i / 2) * 0.95; put(new THREE.BoxGeometry(0.05, 0.86, 1.06), rust, 2.94, y, z + 0.1); sign(1, 0.8, SCRATCH(i), 240, 2.905, y, z + 0.1, 0, -PI / 2); } sign(2.2, 0.36, SCRATCHES, 260, 2.73, 2.8, 2.1, 0, -PI / 2);
+  // insegna e listino
+  put(new THREE.BoxGeometry(6.3, 1.45, 0.16), ink, 0, 4.25, F - 0.2, 0, 0, 0.014); { const m = new THREE.MeshStandardNodeMaterial({ map: signTexture(6.2, 1.35, RENT_SIGN, 200), roughness: 0.6 }); put(new THREE.PlaneGeometry(6.2, 1.35), m, 0, 4.25, F - 0.29, 0, PI, -0.014); } for (const x of [-2.4, 2.4]) { put(rod(0.045, 1.5), ink, x, 3.9, F - 0.05); put(rod(0.03, 0.6), ink, x * 0.6, 5.12, F - 0.45, 0.9); put(new THREE.ConeGeometry(0.15, 0.2, 14, 1, true), ink, x * 0.6, 5.02, F - 0.7, 0.7); put(new THREE.SphereGeometry(0.07, 10, 8), lamp, x * 0.6, 4.97, F - 0.72).castShadow = false; }
+  menu(RENT_MENU, ink);
+  // un'auto pronta, col muso verso la strada
+  const car = createSedanView(A, M, [0.5, 0.34, 0.05], 0.9, false, false, '', false, 0.05), still = createCar(SEDAN, 0, 0, 0); g.add(car.group); car.shine(0); car.update(still, { x: -3.95, y: 0, z: 1.1, yaw: PI / 2, pitch: 0, roll: 0 }, false, false);
+  return { group: g, turn(_dt, on) { lamp.emissiveIntensity = on ? 3.5 : 0.5; } };
 }

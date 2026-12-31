@@ -65,6 +65,8 @@ Saldato il debito arrivano tre cose, in quest'ordine:
 
 **Il tradimento.** Alla firma il giocatore mette il proprio nome al posto di quello di Riposo.
 
+**Stato.** Nel gioco dalla 0.20.0: numeri e regole in ADR-0001, «Quarto capitolo». Manca la firma, che appartiene al finale.
+
 ### Il finale
 
 1. **La poltrona.** Nell'ufficio della direzione una poltrona dà le spalle alla porta. Gira lentamente, con musica tesa, e del capo non c'è traccia: c'è solo il gatto, seduto sulla tastiera. Approva licenziamenti da trent'anni. Battuta sul fondatore e il suo gatto, da tenere con le parole di Emanuele: "Lui di vita ne aveva mezza, il gatto altre 8..."
@@ -199,7 +201,7 @@ Deciso per il terzo quartiere. Tira via i pacchi dal tetto degli altri fuoristra
 
 Dalla 0.9.0 ce n'è una diversa per quartiere: autolavaggio, Pony Pizzo e ricambi «recuperati» sono nel gioco e stanno in ADR-0001. Marchi e nomi reali sono esclusi.
 
-**Quarto quartiere: noleggio con estorsione.** Rende più di tutte. Il cliente riporta l'auto e scopre un graffio che c'era già. Ogni tanto uno non la riporta e va recuperata di persona: è un lavoro facoltativo, senza scadenza, e chi lo ignora perde solo quell'incasso.
+**Quarto quartiere: noleggio con estorsione.** Nel gioco dalla 0.20.0. Rende più di tutte. Il cliente riporta l'auto e scopre un graffio che c'era già. Ogni tanto uno non la riporta e va recuperata di persona: è un lavoro facoltativo, senza scadenza, e chi lo ignora perde solo quell'incasso.
 
 **Quinto quartiere: nessuna attività.** Lì si compra Mezzavita.
 
@@ -209,8 +211,14 @@ Dalla 0.9.0 ce n'è una diversa per quartiere: autolavaggio, Pony Pizzo e ricamb
 2. Carcasse, ritorno del fuoristrada con il secondo posto auto, ciclo giorno e notte: tutto fatto. Prima, la prova isolata del traino.
 3. Radio della polizia.
 4. Terzo quartiere: prova isolata dell'arpione, poi sabotaggio e rapina.
-5. Quarto quartiere, con il noleggio.
-6. Capitoli successivi e finale.
+5. Quarto quartiere: bivio, noleggio, corteo a rischio, carro funebre, freni del rottame. Fatto nella 0.20.0.
+6. Accorpare gli oggetti fermi: meno di 800 chiamate di disegno per fotogramma, aspetto invariato. Fatto nella 0.20.1, numeri in ADR-0004.
+7. Pezzi unici dai Ricambi del terzo quartiere (campanella dei freni da tram, protossido, reattore a scorie) e un cruscotto diverso per mezzo: quello attuale rattoppato per il rottame, da camion per il fuoristrada con peso al traino e casseforti, radica, ottone e livella per il carro.
+8. Consegne lunghe tra quartieri diversi, con il ricettatore locale all'arrivo.
+9. Attività nuove: friggitoria (pieno gratis anche di notte, ma l'odore ti fa trovare prima), radio pirata (chi insegue sempre sulla mappa), centro revisioni (i clienti truffati non inseguono più).
+10. Quinto quartiere e finale.
+
+Le mappe restano della dimensione attuale. Il traffico è un'idea da valutare dopo il punto 6.
 
 Senza data: clan rivali, parte a piedi, figure umane, manifesti nelle strade.
 

@@ -8,18 +8,23 @@ export const LAMPS = [30, 55, 80] as const;
 export function lamps(w: World): [number, number, number] {
   const d = w.car === w.heap ? w.job.dents : 0; return [+(d >= LAMPS[0]), +(d >= LAMPS[1]), w.car === w.heap && boiling(w.job) ? 2 : +(d >= LAMPS[2])];
 }
-/** Cruscotto dell'interfaccia: velocità, strada fatta, benzina e tre spie, nello spazio che prima era di un numero. */
+/** Spia dei fari, uguale su ogni cruscotto: verde come quelle vere. */
+export function beamLamp(c: CanvasRenderingContext2D, x: number, y: number, on: boolean): void {
+  c.strokeStyle = c.fillStyle = on ? '#6fce6a' : OFF; c.lineWidth = 1.7; c.lineJoin = 'round'; c.lineCap = 'butt'; c.beginPath(); c.moveTo(x + 1, y - 5); c.quadraticCurveTo(x + 9, y - 5, x + 9, y); c.quadraticCurveTo(x + 9, y + 5, x + 1, y + 5); c.closePath(); c.stroke(); if (on) c.fill();
+  for (const k of [-4, -0.2, 3.6]) { c.beginPath(); c.moveTo(x - 2, y + k); c.lineTo(x - 8, y + k + 1.8); c.stroke(); }
+}
+/** Cruscotto dell'interfaccia: velocità, strada fatta, benzina, tre spie dei danni e quella dei fari, nello spazio che prima era di un numero. */
 export class Cluster {
   private readonly c: CanvasRenderingContext2D; private readonly u: number; private key = ''; private fuel = 1; private speed = 0;
   constructor(private readonly w: World, el: HTMLCanvasElement) { this.u = Math.max(1.5, Math.min(2, devicePixelRatio)); el.width = W * this.u; el.height = H * this.u; this.c = el.getContext('2d')!; }
 
   update(dt: number): void {
     const { w, c } = this, soft = 1 - Math.exp(-9 * dt); this.speed += (w.car.speed * 3.6 - this.speed) * Math.min(1, soft * 2); this.fuel += (level(w) - this.fuel) * Math.min(1, soft * 0.4);
-    const on = lamps(w), blink = w.time % 0.8 < 0.5, low = level(w) < RESERVE, km = Math.floor(w.job.driven / 100), key = [Math.round(this.speed * 2), Math.round(this.fuel * 200), on.join(''), blink && (on[2] === 2 || !level(w)), low, km].join();
+    const on = lamps(w), blink = w.time % 0.8 < 0.5, low = level(w) < RESERVE, km = Math.floor(w.job.driven / 100), key = [Math.round(this.speed * 2), Math.round(this.fuel * 200), on.join(''), blink && (on[2] === 2 || !level(w)), low, km, w.job.lights].join();
     if (key === this.key) return; this.key = key;
     c.setTransform(this.u, 0, 0, this.u, 0, 0); c.clearRect(0, 0, W, H); c.fillStyle = '#14110cb8'; c.beginPath(); c.roundRect(0, 0, W, H, 12); c.fill();
     this.dial(56, 56, 44, Math.min(1, this.speed / TOP)); this.odometer(56, 78, km);
-    this.tank(138, 40, 26, this.fuel, low, !level(w) && !blink); on.forEach((s, i) => this.lamp(i, 116 + i * 22, 73, s === 1 || (s === 2 && blink)));
+    this.tank(138, 40, 26, this.fuel, low, !level(w) && !blink); on.forEach((s, i) => this.lamp(i, 116 + i * 22, 73, s === 1 || (s === 2 && blink))); beamLamp(c, 106, 15, w.job.lights);
   }
   private dial(x: number, y: number, r: number, v: number): void {
     const { c } = this, a = (k: number) => Math.PI * (0.92 + k * 1.16); c.lineCap = 'butt'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '400 10px Oswald';

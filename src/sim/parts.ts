@@ -1,14 +1,15 @@
 import { SEDAN, type CarSpec } from './car';
 
-/** Pezzi del rottame: tre impianti con quattro gradini di qualità, più la carrozzeria. Zero è come lo si trova, tre è la berlina che vola. */
-export type Gear = 'motore' | 'gomme' | 'ammortizzatori';
+/** Pezzi del rottame: quattro impianti con quattro gradini di qualità, più la carrozzeria. Zero è come lo si trova, tre è la berlina che vola. */
+export type Gear = 'motore' | 'gomme' | 'ammortizzatori' | 'freni';
 export type Grades = Record<Gear, number>;
-export const GEAR_LIST = ['motore', 'gomme', 'ammortizzatori'] as const;
+export const GEAR_LIST = ['motore', 'gomme', 'ammortizzatori', 'freni'] as const;
 export const TOP_GRADE = 3;
 export const PARTS: Record<Gear, { what: string; names: readonly string[]; price: readonly number[]; gain: string; gains?: readonly string[] }> = {
   motore: { what: 'Motore', names: ['originale, purtroppo', 'raddrizzato', 'V6 da ambulanza', 'V8 da carro funebre'], price: [0, 180, 520, 1100], gain: 'più spinta', gains: ['', 'più spinta', 'molta più spinta, ma scalda', 'velocità massima, ma pesa'] },
   gomme: { what: 'Gomme', names: ['quadrate', 'spaiate', 'quasi nuove', 'morbide'], price: [0, 120, 320, 700], gain: 'tiene di più' },
   ammortizzatori: { what: 'Ammortizzatori', names: ['ricordi', 'usati', 'rinforzati', 'da ambulanza'], price: [0, 90, 220, 480], gain: 'il pacco soffre meno' },
+  freni: { what: 'Freni', names: ['a preghiera', 'di un’altra marca', 'da autobus', 'da tram'], price: [0, 150, 380, 900], gain: 'si ferma prima' },
 };
 
 /** Carrozzeria: si vede, serve e pesa. */
@@ -24,11 +25,11 @@ export const EXTRAS: Record<Extra, { what: string; price: number; mass: number; 
 };
 
 /** Il V8 pesa: più veloce in fondo al viale, più lento a convincersi in curva. */
-const POWER = [62_000, 105_000, 175_000, 232_000], PULL = [7_400, 8_700, 10_300, SEDAN.pull], BLOCK = [0, 0, 20, 90], FRONT = [13.4, 14.6, 15.8, SEDAN.gripFront], REAR = [12.6, 13.7, 14.7, SEDAN.gripRear];
+const POWER = [62_000, 105_000, 175_000, 232_000], PULL = [7_400, 8_700, 10_300, SEDAN.pull], BLOCK = [0, 0, 20, 90], FRONT = [13.4, 14.6, 15.8, SEDAN.gripFront], REAR = [12.6, 13.7, 14.7, SEDAN.gripRear], STOP = [SEDAN.brake, 17_500, 21_000, 26_000];
 /** Le ammaccature tolgono al massimo un quinto della potenza: un rottame a pezzi va piano, ma va. */
 export function heapSpec(g: Grades, x: Extras, dents: number): CarSpec {
   const tired = 1 - (0.2 * dents) / 100;
-  return { ...SEDAN, mass: SEDAN.mass + BLOCK[g.motore]! + EXTRA_LIST.reduce((m, e) => m + (x[e] ? EXTRAS[e].mass : 0), 0), power: POWER[g.motore]! * tired, pull: PULL[g.motore]! * tired, gripFront: FRONT[g.gomme]! - (g.motore === 3 ? 0.6 : 0), gripRear: REAR[g.gomme]! };
+  return { ...SEDAN, mass: SEDAN.mass + BLOCK[g.motore]! + EXTRA_LIST.reduce((m, e) => m + (x[e] ? EXTRAS[e].mass : 0), 0), power: POWER[g.motore]! * tired, pull: PULL[g.motore]! * tired, gripFront: FRONT[g.gomme]! - (g.motore === 3 ? 0.6 : 0), gripRear: REAR[g.gomme]!, brake: STOP[g.freni]! };
 }
 /** Turbo e temperatura, un passo alla volta. `boost` e `heat` vanno da 0 a 1. */
 export interface Breath { boost: number; heat: number; /** Surriscaldato: si torna a spingere solo da freddi. */ boiled: boolean }

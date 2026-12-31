@@ -29,12 +29,13 @@ Il debito non fa interessi e non scade. Aspetta. È molto più inquietante.
 | Furti e fughe, con un ricettatore per quartiere | Ci sono, e si offendono |
 | Officina, motori sbagliati, rollbar, grate, paraurti | Ci sono e si vedono |
 | Consegne e banca | Ci sono. Il debito prova te |
-| Attività, una per quartiere | Autolavaggio radioattivo, Pony Pizzo, ricambi «recuperati». L'autonoleggio ha già il cartello e il primo graffio |
+| Attività, una per quartiere | Autolavaggio radioattivo, Pony Pizzo, ricambi «recuperati», autonoleggio. Il graffio c'era già |
 | Garage da migliorare | Dal materasso al neon. La cassaforte era di qualcuno |
 | Nitroglicerina, torte della nonna, pacchi contesi | Ci sono. Le prime due non vanno confuse |
 | Recupero crediti, Pompe Funebri Rapide, cortei, auto su ordinazione | Nel secondo quartiere. Curriculum non richiesto |
 | Terzo quartiere | La pianta è di un quartiere vero di Milano, rimpicciolito in lavaggio. I nomi delle vie sono nostri: quelli veri erano meno sinceri |
-| Quarto quartiere e successivi | Si visitano. Per ora sono molto tranquilli |
+| Quarto quartiere | Un Cavaliere delle onoranze funebri, un'auto a noleggio che non sta zitta e un carro da guidare piano. Anche una scelta morale: una sola, non esageriamo |
+| Quinto quartiere | Si visita. Per ora è molto tranquillo |
 | Salvataggi | Automatici, nel browser. In incognito muoiono con la finestra: c'è l'esportazione su file |
 
 Il perché delle scelte sta nelle [decisioni](docs/adr/). La numero 5 racconta anche il finale: poi non dire che nessuno l'aveva scritto.

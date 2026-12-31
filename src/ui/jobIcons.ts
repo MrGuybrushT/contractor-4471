@@ -27,7 +27,12 @@ const DRAW: Record<Kind | 'pacco', (c: CanvasRenderingContext2D, hole: string) =
   // il gancio
   sabota: (c) => { c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(8, 1.5); c.lineTo(8, 10); c.arc(5, 10, 3, 0, Math.PI * 0.95); c.stroke(); c.beginPath(); c.arc(8, 2.6, 2.2, 0, T); c.fill(); lines(c, [0.4, 11, 2.2, 6.6, 4.6, 10.4]); c.closePath(); c.fill(); lines(c, [11, 15, 12.4, 11, 15.4, 13.2]); c.closePath(); c.fill(); },
   // la cassaforte
-  blindato: (c, h) => { c.fillRect(1.5, 1, 13, 12.5); c.fillRect(2.5, 13, 3, 2.4); c.fillRect(10.5, 13, 3, 2.4); c.strokeStyle = h; c.lineWidth = 1.1; c.strokeRect(3.4, 2.9, 9.2, 8.7); c.fillStyle = h; c.beginPath(); c.arc(8, 7.2, 2.5, 0, T); c.fill(); for (const a of [0.5, 2.6, 4.7]) c.fillRect(8 + Math.cos(a) * 3.1 - 0.6, 7.2 + Math.sin(a) * 3.1 - 0.6, 1.2, 1.2); },
+  blindato: (c, h) => { c.fillRect(1.5, 1, 13, 12.5); c.fillRect(2.5, 13, 3, 2.4); c.fillRect(10.5, 13, 3, 2.4); c.strokeStyle = h; c.lineWidth = 1.1; c.strokeRect(3.4, 2.9, 9.2, 8.7); c.fillStyle = h; c.beginPath(); c.arc(8, 7.2, 2.5, 0, T); c.fill(); for (const a of [0.5, 2.6, 4.7]) c.fillRect(8 + Math.cos(a) * 3.1 - 0.6, 7.2 + Math.sin(a) * 3.1 - 0.6, 1.2, 1.2); },  // la bara che scappa
+  corteo: (c, h) => { lines(c, [8, 0.5, 12, 0.5, 14.2, 5, 12, 15.5, 8, 15.5, 5.8, 5]); c.closePath(); c.fill(); c.strokeStyle = h; c.lineWidth = 1.1; lines(c, [10, 3, 10, 11], [8, 5.4, 12, 5.4]); c.stroke(); c.strokeStyle = c.fillStyle; c.lineWidth = 1.7; lines(c, [0.5, 4, 3.8, 4], [1.6, 8, 4.8, 8], [0.5, 12, 5.4, 12]); c.stroke(); },
+  // la chiave
+  rientro: (c, h) => { c.beginPath(); c.arc(4.8, 8, 4.3, 0, T); c.fill(); c.fillRect(8, 6.8, 7.6, 2.4); c.fillRect(11, 8, 1.7, 4); c.fillRect(13.9, 8, 1.7, 3.2); c.fillStyle = h; c.beginPath(); c.arc(3.9, 8, 1.7, 0, T); c.fill(); },
+  // il carro, con la tendina
+  carro: (c, h) => { c.fillRect(0.5, 3, 11, 8.5); lines(c, [11.5, 5, 14, 6.5, 15.5, 8.5, 15.5, 11.5, 11.5, 11.5]); c.closePath(); c.fill(); for (const x of [3.8, 12]) { c.beginPath(); c.arc(x, 12, 2.2, 0, T); c.fill(); } c.fillStyle = h; c.fillRect(2, 4.6, 8, 3.4); c.fillRect(5.6, 1, 1, 0); c.strokeStyle = c.fillStyle = h; c.lineWidth = 1; for (const x of [3.8, 12]) { c.beginPath(); c.arc(x, 12, 0.9, 0, T); c.fill(); } },
 };
 export function jobIcon(c: CanvasRenderingContext2D, kind: Kind | undefined, x: number, y: number, size: number, ink: string, hole: string): void {
   c.save(); c.translate(x, y); c.scale(size / 16, size / 16); c.fillStyle = c.strokeStyle = ink; c.lineJoin = 'round'; DRAW[kind ?? 'pacco'](c, hole); c.restore();

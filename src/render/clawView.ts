@@ -1,4 +1,5 @@
 // @ts-nocheck: vedi materials.ts
+import { borrowed } from '../sim/missions';
 import * as THREE from 'three/webgpu';
 import type { Assets } from './assets';
 import type { Mats } from './materials';
@@ -32,13 +33,13 @@ export function createClawView(scene: THREE.Scene, A: Assets, M: Mats, hero) {
   return {
     group: him.group, van: van.group, night(n: number) { him.night(n); van.night(n); for (const p of pack) p.night(n); },
     update(w: World, p, q) {
-      const j = w.job, c = j.claw, on = !!c && c.phase !== 'attesa' && c.mode !== 'fermo' && w.mark.body.x > -300, safes = on && c.mode === 'blindato', n = haul(w); him.group.visible = on && !safes; van.group.visible = safes; mount.visible = j.grip && j.mule.fatto; him.cargo.visible = !!c && ['canna', 'volo', 'teso'].includes(c.phase);
+      const j = w.job, c = j.claw, on = !!c && c.phase !== 'attesa' && c.mode !== 'fermo' && w.mark.body.x > -300, safes = on && c.mode === 'blindato', n = haul(w); him.group.visible = on && !safes; van.group.visible = safes; const /* l'argano sta sul fuoristrada: quando si guida il carro o un'auto altrui, a quel posto non c'è */ armed = j.grip && j.mule.fatto && !borrowed(j.contract?.kind); mount.visible = armed; him.cargo.visible = !!c && ['canna', 'volo', 'teso'].includes(c.phase);
       if (on) (safes ? van : him).update(w.mark, p, w.mark.load < 0, false); door.visible = n < 1 && !(safes && c.phase === 'terra'); const left = SAFES - n - (safes && c.phase === 'terra' ? 1 : 0); aboard.forEach((o, i) => { o.visible = i < left; }); taken.forEach((o, i) => { o.visible = i < n; });
       pack.forEach((v, i) => { v.group.visible = w.guards[i].body.x > -300; if (v.group.visible) v.update(w.guards[i], q[i], w.guards[i].load < 0, true); });
       const badge = j.told.includes('4472') ? 4473 + (((c?.wins ?? 0) * 7) % 20) : 4472; if (on && !safes && shown !== badge && (c.phase === 'canna' || !shown)) { shown = badge; const x = c0.getContext('2d'); BADGE(String(badge), true)(x, c0.width, c0.height); tex.needsUpdate = true; }
       const lying = safes ? fallen : loose; fallen.visible = safes && c.phase === 'terra'; loose.visible = !!c && !safes && (c.phase === 'terra' || c.phase === 'bordo');
       if (lying.visible) { if (c.phase === 'terra') { lying.position.set(c.crate.x, c.crate.y, c.crate.z); const rest = Math.min(1, Math.max(0, c.crate.y - w.ground(c.crate.x, c.crate.z) - 0.24)); lying.rotation.set(rest * c.t * 5, c.crate.spin * 0.3, rest * c.t * 3); } else { hero.group.updateWorldMatrix(true, false); lying.position.copy(hero.group.localToWorld(at.set(-1.35, 1.16, 0))); lying.quaternion.setFromRotationMatrix(hero.group.matrixWorld); } }
-      const f = c?.phase; hook.set(f === 'volo' ? 'gancio' : f === 'teso' ? 'teso' : f === 'terra' && c.t < 0.75 ? 'fuga' : j.grip && j.mule.fatto ? 'dietro' : 'finita', f === 'terra' ? c.t + 0.3 : c?.t ?? 0, f === 'terra' ? lying : safes ? door : him.cargo.children[0]);
+      const f = c?.phase; hook.set(f === 'volo' ? 'gancio' : f === 'teso' ? 'teso' : f === 'terra' && c.t < 0.75 ? 'fuga' : armed ? 'dietro' : 'finita', f === 'terra' ? c.t + 0.3 : c?.t ?? 0, f === 'terra' ? lying : safes ? door : him.cargo.children[0]);
     },
   };
 }

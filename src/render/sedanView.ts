@@ -5,7 +5,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Assets } from './assets';
 import type { Mats } from './materials';
 import { dirty, kindOf } from './cityView';
+import { fuse } from './fuse';
 import { BADGE, signTexture } from './signs';
+import { dirge } from '../sim/missions';
 import type { World } from '../sim/world';
 
 /** Una berlina che si guida: stesso modello delle carcasse, ammaccata meno, senza i pezzi che la renderebbero riconoscibile. */
@@ -33,7 +35,7 @@ export function createSedanView(A: Assets, M: Mats, rgb: [number, number, number
     for (const [z, y, r] of [[-0.58, 0.8, 0.058], [-0.43, 0.8, 0.058], [0.58, 0.8, 0.058], [0.44, 0.79, 0.046]]) { rc.set(new THREE.Vector3(-4, y, z), new THREE.Vector3(1, 0, 0)); const h = rc.intersectObject(shell)[0]; if (!h) continue;
       for (const [R, l, m, off] of [[r + 0.012, 0.16, iron, -0.02], [r, 0.012, stop, 0.066]]) { const o = new THREE.Mesh(new THREE.CylinderGeometry(R, R, l, 20), m); o.quaternion.setFromUnitVectors(up, back); o.position.copy(h.point).addScaledVector(back, off); o.castShadow = true; g.add(o); } } }
   // migliorie di Attilio, una per furto: paraurti da camion, fari sul tetto, panchina come alettone
-  const extra = [[], [], []], fit = (n, geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = o.receiveShadow = true; o.visible = false; g.add(o); extra[n].push(o); }, rod = (r, l) => new THREE.CylinderGeometry(r, r, l, 10);
+  const badges = [], extra = [[], [], []], fit = (n, geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = o.receiveShadow = true; o.visible = false; g.add(o); extra[n].push(o); }, rod = (r, l) => new THREE.CylinderGeometry(r, r, l, 10);
   if (tuned) {
     const wood = M.flat(0x5a3a1e, 0.9), H = Math.PI / 2;
     for (const y of [0.42, 0.66, 0.9]) fit(0, rod(0.035, 1.5), iron, 2.34, y, 0, H); for (const z of [-0.62, -0.22, 0.22, 0.62]) fit(0, rod(0.03, 0.62), iron, 2.34, 0.63, z); for (const z of [-0.5, 0.5]) fit(0, rod(0.03, 0.4), iron, 2.15, 0.48, z, 0, 0, H);
@@ -76,18 +78,21 @@ export function createSedanView(A: Assets, M: Mats, rgb: [number, number, number
     lay(new THREE.TorusGeometry(0.17, 0.05, 8, 20), leaf, -0.25, 0.49, 0, Math.PI / 2 + 0.08); for (let i = 0; i < 7; i++) lay(new THREE.SphereGeometry(0.032, 8, 6), bloom, -0.25 + Math.cos(i * 0.9) * 0.17, 0.535, Math.sin(i * 0.9) * 0.17);
   }
   // matricola sulle portiere: vernice di qualcun altro, grattata senza convinzione
-  if (badge) { const W = bold ? 0.98 : 0.62, H = bold ? 0.42 : 0.26, t = signTexture(W, H, BADGE(badge, bold), 260), m = new THREE.MeshStandardNodeMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 }), rc = new THREE.Raycaster(); for (const sd of [-1, 1]) { const q = new THREE.PlaneGeometry(W, H, 8, 4), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const x = 0.2 + p.getX(i) * sd, y = 0.62 + p.getY(i); rc.set(new THREE.Vector3(x, y, sd * 3), new THREE.Vector3(0, 0, -sd)); p.setXYZ(i, x, y, (rc.intersectObject(shell)[0]?.point.z ?? sd * 0.9) + sd * 0.012); } q.computeVertexNormals(); const o = new THREE.Mesh(q, m); o.receiveShadow = true; g.add(o); }
+  if (badge) { const W = bold ? 0.98 : 0.62, H = bold ? 0.42 : 0.26, t = signTexture(W, H, BADGE(badge, bold), 260), m = new THREE.MeshStandardNodeMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 }), rc = new THREE.Raycaster(); for (const sd of [-1, 1]) { const q = new THREE.PlaneGeometry(W, H, 8, 4), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const x = 0.2 + p.getX(i) * sd, y = 0.62 + p.getY(i); rc.set(new THREE.Vector3(x, y, sd * 3), new THREE.Vector3(0, 0, -sd)); p.setXYZ(i, x, y, (rc.intersectObject(shell)[0]?.point.z ?? sd * 0.9) + sd * 0.012); } q.computeVertexNormals(); const o = new THREE.Mesh(q, m); o.receiveShadow = true; g.add(o); badges.push(o); }
     // chi ti sorpassa si vede soprattutto da dietro
-    if (bold) { const q = new THREE.PlaneGeometry(0.78, 0.32, 8, 4), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getX(i), y = 0.6 + p.getY(i); rc.set(new THREE.Vector3(-4, y, z), new THREE.Vector3(1, 0, 0)); p.setXYZ(i, (rc.intersectObject(shell)[0]?.point.x ?? -2.1) - 0.012, y, z); } q.computeVertexNormals(); const o = new THREE.Mesh(q, m); o.receiveShadow = true; g.add(o); } }
+    if (bold) { const q = new THREE.PlaneGeometry(0.78, 0.32, 8, 4), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getX(i), y = 0.6 + p.getY(i); rc.set(new THREE.Vector3(-4, y, z), new THREE.Vector3(1, 0, 0)); p.setXYZ(i, (rc.intersectObject(shell)[0]?.point.x ?? -2.1) - 0.012, y, z); } q.computeVertexNormals(); const o = new THREE.Mesh(q, m); o.receiveShadow = true; g.add(o); badges.push(o); } }
+  // i pezzi che stanno insieme si disegnano insieme: il rottame da solo faceva un terzo di tutte le chiamate
+  { const moving = new Set([...wheels, ...panes, ...nets, ...extra.flat(), ...Object.values(kit).filter(Array.isArray).flat()]); fuse(g.children.filter((o) => o.isMesh && o !== shell && !moving.has(o) && !badges.includes(o)), g);
+    const pack = (l) => { const q = fuse(l, g); for (const o of q) o.visible = false; return q; }; extra.forEach((l, i) => { extra[i] = pack(l); }); const front = pack(nets); for (const k of Object.keys(kit)) if (Array.isArray(kit[k])) kit[k] = pack(kit[k].filter((o) => !nets.includes(o))); nets.splice(0, nets.length, ...front); if (kit.grate) kit.grate.push(...front); }
   const windows = panes.map((o) => new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()));
   g.rotation.order = 'YZX'; let dusk = 0, lit = 1;
   return {
-    group: g, windows,
+    group: g, windows, shell,
     /** Quanto resta addosso l'acqua dell'autolavaggio, da 0 a 1. */
     shine(v: number) { shineU.value = v; },
     panes(v: number) { for (const o of nets) o.visible = kit.shown && v < 0.05; for (const o of panes) { o.position.y = -0.42 * v; o.visible = v < 0.98; } },
     /** Mostra i pezzi montati sul rottame; il lampeggiante gira solo in fuga, per abitudine. */
-    wear(w: World, t: number) { const { grades: q, extras: x } = w.job, set = { rollbar: x.rollbar, grate: x.grate, davanti: x.davanti, dietro: x.dietro, turbo: x.turbo, v6: q.motore === 2, v8: q.motore === 3, bara: w.car === w.heap && w.job.contract?.kind === 'estinto' && w.job.contract.stage === 'consegna' }; if (set.bara) set.v6 = false; for (const [k, on] of Object.entries(set)) for (const o of kit[k] ?? []) if (!nets.includes(o)) o.visible = on; kit.shown = x.grate; kit.blue.emissiveIntensity = w.job.phase === 'fuga' ? (Math.sin(t * 14) > 0 ? 14 : 0.5) : 0.4; },
+    wear(w: World, t: number) { const { grades: q, extras: x } = w.job, set = { rollbar: x.rollbar, grate: x.grate, davanti: x.davanti, dietro: x.dietro, turbo: x.turbo, v6: q.motore === 2, v8: q.motore === 3, bara: w.car === w.heap && dirge(w.job.contract?.kind) && w.job.contract.stage === 'consegna' }; if (set.bara) set.v6 = false; for (const [k, on] of Object.entries(set)) for (const o of kit[k] ?? []) if (!nets.includes(o)) o.visible = on; kit.shown = x.grate; kit.blue.emissiveIntensity = w.job.phase === 'fuga' ? (Math.sin(t * 14) > 0 ? 14 : 0.5) : 0.4; },
     /** Mostra le migliorie fino al livello dato. */
     tune(n: number) { extra.forEach((l, i) => { for (const o of l) o.visible = i < n; }); },
     night(n: number) { dusk = n; lampU.value = (0.1 + 2.9 * n) * lit; },

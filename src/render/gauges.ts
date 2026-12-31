@@ -1,5 +1,6 @@
 // @ts-nocheck: vedi materials.ts
 import * as THREE from 'three/webgpu';
+import { fuse } from './fuse';
 import type { World } from '../sim/world';
 import type { Mats } from './materials';
 
@@ -12,7 +13,7 @@ export function createGauges(M: Mats) {
   for (let i = 0; i < 3; i++) {
     const d = new THREE.Group(), geo = i ? new THREE.CircleGeometry(0.043, 28) : new THREE.PlaneGeometry(0.1, 0.082), u = geo.attributes.uv; for (let k = 0; k < u.count; k++) u.setX(k, (u.getX(k) + i) / 3);
     const face = new THREE.Mesh(geo, glass); face.position.z = 0.004; d.add(face, i ? new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.006, 8, 28), i === 2 ? brass : black) : new THREE.Mesh(new THREE.BoxGeometry(0.112, 0.094, 0.006), black));
-    const back = new THREE.Mesh(i ? new THREE.CylinderGeometry(0.046, 0.04, 0.03, 20) : new THREE.BoxGeometry(0.112, 0.094, 0.03), black); if (i) back.rotation.x = PI / 2; back.position.z = -0.018; const leg = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.07, 0.012), black); leg.position.set(0, -0.07, -0.02); d.add(back, leg); d.position.set((i - 1) * 0.118, 0, 0); g.add(d); dials.push(d);
+    const back = new THREE.Mesh(i ? new THREE.CylinderGeometry(0.046, 0.04, 0.03, 20) : new THREE.BoxGeometry(0.112, 0.094, 0.03), black); if (i) back.rotation.x = PI / 2; back.position.z = -0.018; const leg = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.07, 0.012), black); leg.position.set(0, -0.07, -0.02); d.add(back, leg); d.position.set((i - 1) * 0.118, 0, 0); g.add(d); dials.push(d); fuse(d.children.filter((o) => o !== face), d);
   }
   const trace = new Float32Array(S); let head = 0, beat = 0, clock = 0, needle = [0, 0];
   const dial = (x0, top, marks, value, redFrom, label, sub) => {

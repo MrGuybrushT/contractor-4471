@@ -15,6 +15,7 @@ const ROWS: Row[] = [
   { key: 'hints', label: 'Suggerimenti', note: 'Una riga alla volta, solo finché serve. A No, te la cavi.', values: yes },
   { key: 'volume', label: 'Volume', note: '', range: [0, 1, 0.05, pc] },
   { key: 'quality', label: 'Dettaglio', note: 'Alto disegna a 1440p. Ultra è 4K ricostruito.', values: [['basso', 'Basso'], ['medio', 'Medio'], ['alto', 'Alto'], ['ultra', 'Ultra']] },
+  { key: 'fps', label: 'Fotogrammi al secondo', note: 'A 60 il computer lavora metà e scalda meno. Su uno schermo a 120 Hz, 80 va a scatti: meglio 60 o 120.', values: [[60, '60'], [80, '80'], [120, '120']] },
 ];
 const DEEDS: { deed: Deed; label: string; note: string; sure?: boolean }[] = [
   { deed: 'nuova', label: 'Nuova partita', note: 'Cancella quella in corso e si riparte con le scorie sul tetto.', sure: true },

@@ -12,7 +12,7 @@ export type Shelf = Record<Gear, number[]> & { extras: Extra[] };
 /** Saracinesca durante una fuga. `shut` va da 0, aperta, a 1; `siege` vale -1 finché non è chiusa, 0 finché chi insegue non ci è arrivato contro, poi conta i secondi da allora. */
 export interface Door { shut: number; siege: number; /** Secondi passati ad aspettare che arrivi. */ wait: number; knocks: number; /** Secondi in cui resta incastrata aperta. */ jam: number; /** Secondi da fermi, lì dentro e senza toccare i pedali: dopo mezzo secondo la serranda scende. */ rest: number }
 export const createDen = (): Den => ({ saracinesca: false, ponte: false, cassaforte: false, arredo: 0 });
-export const createShelf = (): Shelf => ({ motore: [], gomme: [], ammortizzatori: [], extras: [] });
+export const createShelf = (): Shelf => ({ motore: [], gomme: [], ammortizzatori: [], freni: [], extras: [] });
 export const createDoor = (): Door => ({ shut: 0, siege: -1, wait: 0, knocks: 0, jam: 0, rest: 0 });
 
 export const DECOR = [

@@ -2,9 +2,11 @@ import { glare } from './clock';
 import { SHOT } from './raid';
 import { round, contact } from './body';
 import { CIVIL, OFFROADER, SEDAN, type Car, type CarSpec, type Controls } from './car';
+import { lent } from './carro';
 import { ROAD } from './city';
 import { boss } from './fence';
-import { crossroad, set, stow } from './missions';
+import { crossroad, dirge, set, stow } from './missions';
+import { strike } from './patto';
 import { chaseControls, createNav, sees, type Nav } from './nav';
 import { send } from './phone';
 import { along } from './plan';
@@ -33,6 +35,8 @@ export const createClaw = (w: World): Claw => ({ mode: 'fermo', phase: 'attesa',
 const REACH = 17, FLY = SHOT, STRETCH = 7, FORCE = 15000, STRAPS = 0.3, DOOR = 0.45;
 /** Secondi fuori vista che bastano: al corriere, a ognuna delle scorte. Secondi da fermi addosso prima di perdere tutto. */
 const CLEAR = 3, SHAKEN = 3.5, PIN = 2.5;
+/** Dopo quanti secondi di fuga il 4472 ne ferma una, per chi ha stretto la mano al Cavaliere. */
+const HELP = 5;
 /** Casseforti su un blindato, e quanto ne danno gli Sbrega a chi non ha un garage. */
 export const SAFES = 3, FENCED = 0.7;
 /** Prezzo del gancio, nel quartiere degli Sbrega. */
@@ -52,7 +56,7 @@ export const hot = (w: World): boolean => { const c = w.job.claw; return !!c && 
 
 /** Che cosa c'è da agganciare adesso. Fermo quando le comparse servono a un altro lavoro, o si guida altro. */
 function mode(w: World): Mode {
-  const k = w.job.contract; if (!muling(w)) return 'fermo'; if (k?.stage === 'caccia') return k.kind === 'sabota' || k.kind === 'blindato' ? k.kind : 'fermo'; return k?.kind === 'estinto' || k?.kind === 'blindato' ? 'fermo' : 'libero';
+  const k = w.job.contract; if (!muling(w)) return 'fermo'; if (k?.stage === 'caccia') return k.kind === 'sabota' || k.kind === 'blindato' ? k.kind : 'fermo'; return dirge(k?.kind) || k?.kind === 'blindato' ? 'fermo' : 'libero';
 }
 /** Il carico è a tiro: davanti o di fianco, e senza un palazzo in mezzo. */
 export function ripe(w: World): boolean {
@@ -72,11 +76,14 @@ function spawn(w: World, c: Claw): void {
 }
 function done(w: World, c: Claw, wait = 45): void { stow(w, w.mark); for (const g of w.guards) stow(w, g); w.mark.spec = CIVIL; c.alert = -1; c.crate.x = -400; c.wait = wait; go(c, 'attesa'); }
 /** Peso del bottino sul fuoristrada. */
-function burden(w: World): void { const s = LADEN[haul(w)]!, b = w.hero.body; if (w.hero.spec === s) return; w.hero.spec = s; if (b.invMass) { b.invMass = 1 / s.mass; b.invInertia = 1 / (s.mass * 1.75); } }
+/** Con che cosa si sta guidando il primo dei due posti auto: il fuoristrada, più o meno carico, o quello che hanno prestato. */
+export const laden = (w: World): CarSpec => { const n = haul(w); return n ? LADEN[n]! : lent(w); };
+function burden(w: World): void { const s = laden(w), b = w.hero.body; if (w.hero.spec.mass === s.mass) return; w.hero.spec = s; if (b.invMass) { b.invMass = 1 / s.mass; b.invInertia = 1 / (s.mass * 1.75); } }
 
 /** La scorta: chi perde di vista smette, uno alla volta. Fermarsi con loro addosso costa tutto. */
 function stepGuards(w: World, c: Claw, dt: number): void {
   const a = w.car.body, k = w.job.contract!; c.alert += dt; let close_ = false;
+  if (w.job.pact.side === 'riposo' && c.alert >= HELP && c.alert - dt < HELP && !c.guards[1]!.out) { c.guards[1]!.out = true; say(w, 'avviso', 'Un carro funebre si è messo di traverso. È il 4472: una scorta in meno.'); }
   w.guards.forEach((g, i) => { const q = c.guards[i]!, d = far(a, g.body); if (q.out) { if (d > 45 && !sees(w, a.x, a.z, g.body.x, g.body.z)) stow(w, g); return; } const seen = d < 75 * glare(w) && sees(w, a.x, a.z, g.body.x, g.body.z); q.hidden = seen || d < 14 ? Math.max(0, q.hidden - dt * 1.5) : q.hidden + dt; if (d < 5.5) close_ = true; if (q.hidden > SHAKEN || c.alert > 100) { q.out = true; if (c.guards.some((o) => !o.out)) say(w, 'avviso', 'Una scorta ti ha perso. L’altra no.'); } });
   c.pinned = close_ && w.car.speed < 2.5 ? c.pinned + dt : Math.max(0, c.pinned - dt * 2);
   if (c.pinned > PIN) { const n = k.hits; w.job.contract = null; done(w, c); refresh(w); say(w, 'preso', n ? `Si riprendono ${n > 1 ? `le ${n} casseforti` : 'la cassaforte'}. Ti lasciano la ricevuta.` : 'Preso, e a mani vuote. Hanno riso, con discrezione.'); return; }
@@ -87,7 +94,7 @@ function stepGuards(w: World, c: Claw, dt: number): void {
 function bank(w: World): void {
   const j = w.job, k = j.contract; if (k?.kind !== 'blindato' || k.stage !== 'consegna' || w.car.speed > 2.5 || !muling(w)) return; const a = w.car.body, h = w.city.home;
   const home = j.home && far(a, { x: h.x, z: h.z + 4.4 }) < 3; if (!home && (j.home || j.phase !== 'calma' || far(a, w.chaser.body) > 7)) return;
-  const v = Math.round((k.pay * k.hits * (home ? 1 : FENCED)) / 5) * 5; j.cash += v; close(w, -1); say(w, 'soldi', home ? `Aperte con calma. +${money(v)}, e Mezzavita vale un po’ meno.` : `Gli Sbrega ascoltano, girano, aprono. +${money(v)}, il resto è manodopera.`);
+  const v = Math.round((k.pay * k.hits * (home ? 1 : FENCED)) / 5) * 5; j.cash += v; const n = k.hits; close(w, -1); strike(w, 'cassaforte', n); say(w, 'soldi', home ? `Aperte con calma. +${money(v)}, e Mezzavita vale un po’ meno.` : j.city === HUNT ? `Gli Sbrega ascoltano, girano, aprono. +${money(v)}, il resto è manodopera.` : `Il Cavaliere le apre con due dita, come le palpebre. +${money(v)}, il resto è per i fiori.`);
   // quello che c'è nelle casseforti racconta la storia al posto dei personaggi
   if (!j.told.includes('s-fattura')) { j.told.push('s-fattura'); send(w, 'Foglio in fondo alla cassaforte', 'Fornitore: Sbrega & Sbrega. Causale: distacco carichi, a cottimo. Pagato, pagato, pagato, 4471, pagato, pagato. Firmato: Mezzavita, Smaltimento.', 9); }
   else if (!j.told.includes('s-indirizzo')) { j.told.push('s-indirizzo'); send(w, 'Un altro foglio, più vecchio', 'Consegna 4471. Destinatario: nessuno. Indirizzo: via non esistente, va bene così. Nota: il carico non deve arrivare. Costa meno.', 9); }
@@ -135,11 +142,11 @@ export function stepClaw(w: World, dt: number): void {
     if (van) { k.x = -400; go(c, 'canna'); say(w, 'avviso', 'La cassaforte è rimasta indietro. Non è permalosa.'); return; }
     // lasciato lì, fa quello che sanno fare le casse di Mezzavita, e chi lo portava lascia l'auto a chi la trova
     j.hole = { x: Math.round(k.x * 100) / 100, z: Math.round(k.z * 100) / 100 }; if (j.ward.gone[0]) j.ward.gone[0][1] = AGAIN; say(w, 'crollo', 'Alle tue spalle una strada in meno, e un Collaboratore in meno. Questa l’hai già vista, dall’altro lato.'); done(w, c);
-    if (m === 'sabota') { const v = j.contract!.pay; j.cash += v; close(w, -1); say(w, 'soldi', `Gli Sbrega pagano il buco: +${money(v)}.`); } else repute(w, -1); return;
+    if (m === 'sabota') { const v = j.contract!.pay; j.cash += v; close(w, -1); say(w, 'soldi', `${j.city === HUNT ? 'Gli Sbrega pagano' : 'Il Cavaliere paga'} il buco: +${money(v)}.`); } else repute(w, -1); strike(w, 'corriere'); return;
   }
   // a bordo: chi lo portava lo rivuole
   const d = far(a, b), seen = d < 70 * glare(w) && sees(w, a.x, a.z, b.x, b.z); c.hidden = seen || d < 14 ? Math.max(0, c.hidden - dt * 1.5) : c.hidden + dt; c.pinned = d < 5.5 && w.car.speed < 2.5 ? c.pinned + dt : Math.max(0, c.pinned - dt * 2);
-  if (c.hidden > CLEAR || c.t > 60) { const v = 170 * rate(j); j.cash += v; repute(w, -1); say(w, 'seminato', `Seminato in ${c.t.toFixed(0)} secondi. Il pacco vale ${money(v)}, e il suo licenziamento niente.`); done(w, c); }
+  if (c.hidden > CLEAR || c.t > 60) { const v = 170 * rate(j); j.cash += v; repute(w, -1); strike(w, 'corriere'); say(w, 'seminato', `Seminato in ${c.t.toFixed(0)} secondi. Il pacco vale ${money(v)}, e il suo licenziamento niente.`); done(w, c); }
   else if (c.pinned > PIN) { say(w, 'preso', 'Si è ripreso il pacco. Tra colleghi ci si intende.'); done(w, c); }
 }
 /** Comandi di chi porta il carico: a spasso, in fuga col gancio addosso, o dietro a chi l'ha derubato. */

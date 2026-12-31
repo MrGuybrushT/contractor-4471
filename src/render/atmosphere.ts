@@ -50,6 +50,8 @@ export function createAtmosphere(scene: THREE.Scene, renderer, sky: THREE.DataTe
     },
     shadowSize(px: number) { if (sun.shadow.mapSize.x === px) return; sun.shadow.mapSize.set(px, px); sun.shadow.map?.dispose(); sun.shadow.map = null; },
     /** Le ombre seguono `f` a scatti di un texel, altrimenti i bordi friggono. */
+    /** Una volta per fotogramma. Da sola la libreria rifà la mappa delle ombre anche per il riflesso sull'asfalto, identica. */
+    cast() { sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true; },
     follow(f: THREE.Vector3) { const a = 104 / sun.shadow.mapSize.x, b = 64 / sun.shadow.mapSize.y, r = Math.round(f.dot(right) / a) * a, u = Math.round(f.dot(up) / b) * b; sun.target.position.copy(right).multiplyScalar(r).addScaledVector(up, u).addScaledVector(dir, f.dot(dir)); sun.position.copy(sun.target.position).addScaledVector(dir, 110); },
   };
 }

@@ -3,7 +3,8 @@ import { jobless } from './prologue';
 import { createDoor, pave, room } from './den';
 import type { Job } from './job';
 import { isNight } from './clock';
-import { AFTER, begun, bruise, cleared, dress, guest, loaded, nightly, ordinary, parcel, plain, share, special, type Kind } from './missions';
+import { AFTER, begun, bruise, cleared, dirge, dress, guest, loaded, nightly, ordinary, parcel, plain, share, special, type Kind } from './missions';
+import { dividend } from './patto';
 import { business, jobDone, SPARE, stepBusiness } from './business';
 import { TOUGH } from './parts';
 import { send } from './phone';
@@ -12,7 +13,7 @@ import type { World } from './world';
 /** Consegne, debito, conto e reputazione: di che cosa si vive e a chi si deve. */
 export interface Stop { name: string; /** "dal Notaio", "al Notaio": in italiano non si improvvisa. */ from: string; to: string; x: number; z: number; yaw: number; sign: number }
 export interface Offer { from: number; to: number; cargo: string; pay: number; /** Secondi concessi dal ritiro, 0 se non c'è fretta. */ limit: number; /** Lavoro di Mezzavita: paga poco, ma non chiede referenze. */ house: boolean; /** Lavoro speciale, vedi `missions.ts`. */ kind?: Kind; /** Preso di notte: paga la metà in più. */ night?: boolean }
-export interface Contract extends Offer { stage: 'ritiro' | 'consegna' | 'caccia'; left: number; hits: number; /** Quanto è rimasto intero, credibile o dignitoso, da 0 a 100. */ care?: number; /** Chi ha offerto il doppio. */ bid?: { to: number; pay: number } }
+export interface Contract extends Offer { stage: 'ritiro' | 'consegna' | 'caccia'; left: number; hits: number; /** Quanto è rimasto intero, credibile o dignitoso, da 0 a 100. */ care?: number; /** Chi ha offerto il doppio. */ bid?: { to: number; pay: number }; /** Giro col carro funebre: indirizzi che mancano, in ordine. */ tour?: number[]; /** Il ladro di bare si è già fatto vivo. */ stung?: boolean }
 export interface Trade {
   account: number; debt: number; /** Da 0 a 100. */ rep: number; offers: Offer[]; contract: Contract | null;
   /** Giri di lavori proposti finora: da qui escono i prossimi. */ round: number; done: number;
@@ -34,8 +35,10 @@ export const INVOICE = 'Fattura 4471. Veicolo $4.000. Buco nella strada $96.000.
 /** Garage e attività: roba onesta, si paga dal conto. L'incasso si accumula fino al tetto e aspetta, senza scadenze. */
 const HOME = 500, WASH = 800, FULL = 800;
 export const homePrice = (j: Job): number => HOME * rate(j);
-export const washPrice = (j: { city: number }): number => WASH * rate(j);
-export const washFull = (j: { city: number }): number => FULL * rate(j);
+/** Il noleggio rende più di tutte, e costa di conseguenza: metà dell'incasso sono graffi. */
+export const yield_ = (j: { city: number }): number => (business(j) === 'noleggio' ? 1.5 : 1);
+export const washPrice = (j: { city: number }): number => WASH * rate(j) * yield_(j);
+export const washFull = (j: { city: number }): number => FULL * rate(j) * yield_(j);
 /** `sign` è l'insegna in `render/signs.ts`. La posizione è l'isolato più i metri dal suo spigolo. */
 export const ADDRESSES: { name: string; from: string; to: string; lot: [number, number]; dx: number; sign: number }[] = [
   { name: 'Pompe Funebri', from: 'dalle Pompe Funebri', to: 'alle Pompe Funebri', lot: [0, 0], dx: 38, sign: 3 },
@@ -62,7 +65,7 @@ export const TITLES = ['Pericolo pubblico', 'Persona informata sui fatti', 'Ince
 export const standing = (rep: number): string => TITLES[Math.min(4, Math.max(0, Math.round(stars(rep) + 0.01) - 1))]!;
 /** Tanto alza un lavoro onesto, tanto abbassa uno disonesto: mezza stella una consegna, una intera un contratto. Andare male non è essere disonesti: chi sbaglia perde i soldi, non le stelle. */
 export const FAME = 10;
-const DEALS: readonly (Kind | undefined)[] = ['credito', 'funebre', 'estinto', 'ordine', 'sabota', 'blindato'];
+const DEALS: readonly (Kind | undefined)[] = ['credito', 'funebre', 'estinto', 'corteo', 'ordine', 'sabota', 'blindato'];
 export function esteem(j: Job, sign: 1 | -1, kind?: Kind): void { j.rep = Math.max(0, Math.min(100, j.rep + sign * FAME * (DEALS.includes(kind) ? 2 : 1))); }
 /** Le stelle aprono porte, non danno multe: da quattro in su i clienti onesti, da una in giù quelli che pagano in contanti. In mezzo, il lavoro di tutti. */
 export const HIGH = 4, LOW = 1;
@@ -70,7 +73,7 @@ export const circle = (j: Job): 'alto' | 'basso' | 'mezzo' => (stars(j.rep) >= H
 /** Che cosa cambia agli estremi della scala: mancia di chi si fida, prezzo della benzina da Ines, sovrapprezzo su refurtiva e pacchi venduti. */
 export const TIP = 0.15, PUMP = { alto: 0.8, mezzo: 1, basso: 1.25 } as const, HOT = 1.3;
 /** Mezze stelle che un'offerta sposta, col segno. Zero se decide chi guida, a lavoro fatto. */
-export const stake = (o: Offer): number => (o.kind === 'credito' ? 0 : o.kind === 'funebre' || o.kind === 'ordine' || o.kind === 'sabota' || o.kind === 'blindato' ? -2 : o.kind === 'sporco' ? -1 : o.kind === 'estinto' ? 2 : 1);
+export const stake = (o: Offer): number => (o.kind === 'credito' || o.kind === 'rientro' || o.kind === 'carro' ? 0 : o.kind === 'funebre' || o.kind === 'ordine' || o.kind === 'sabota' || o.kind === 'blindato' ? -2 : o.kind === 'sporco' ? -1 : dirge(o.kind) ? 2 : 1);
 const GATES = { alto: 'clienti fidati, mance e pieno scontato', basso: 'lavori sporchi, ma la benzina costa di più' } as const;
 /** Che cosa succede alla reputazione accettando: lo si legge prima, non dopo. */
 export function stakes(j: Job, o: Offer): string {
@@ -124,13 +127,13 @@ export function deliver(w: World, how: 'contanti' | 'conto', second = false): vo
   w.notices.push({ kind: 'soldi', text: `Consegnato. +${money(got)}${how === 'conto' ? ' sul conto' : ''}${extra ? `, con ${money(extra)} di mancia` : ''}.` });
   if (bid) { send(w, j.stops[c.to]!.name, 'Il mio pacco è arrivato a un altro. Le stelle invece le ho consegnate io, a chi di dovere: mezza in meno.', 5); return; }
   if (c.bid) { send(w, j.stops[c.to]!.name, 'So che ti hanno offerto il doppio. Non lo dimentico. Non pago di più, ma non lo dimentico.', 4); return; }
-  if (c.kind === 'funebre' || c.kind === 'estinto') { send(w, c.kind === 'funebre' ? 'Pompe Funebri Rapide' : 'I parenti', c.kind === 'funebre' ? ((c.care ?? 0) > 70 ? 'Il perito ha scritto: distrazione. Ha anche pianto. Lavorare con te è un privilegio, carissimo.' : 'Non è un rimprovero, carissimo, ma il perito ha contato i segni del tuo paraurti. Abbiamo dovuto assumere il perito.') : (c.care ?? 0) > 70 ? 'Una cerimonia sobria. Il defunto avrebbe approvato, ma non era tipo da dirlo.' : 'Lo zio ha il collare, la zia ha l’avvocato. Il defunto sta come prima.', 5); return; }
+  if (c.kind === 'funebre' || dirge(c.kind)) { send(w, c.kind === 'funebre' ? 'Pompe Funebri Rapide' : 'I parenti', c.kind === 'funebre' ? ((c.care ?? 0) > 70 ? 'Il perito ha scritto: distrazione. Ha anche pianto. Lavorare con te è un privilegio, carissimo.' : 'Non è un rimprovero, carissimo, ma il perito ha contato i segni del tuo paraurti. Abbiamo dovuto assumere il perito.') : c.kind === 'corteo' && c.stung ? 'La vedova dice che un funerale così vivace non lo vedeva dal matrimonio.' : (c.care ?? 0) > 70 ? 'Una cerimonia sobria. Il defunto avrebbe approvato, ma non era tipo da dirlo.' : 'Lo zio ha il collare, la zia ha l’avvocato. Il defunto sta come prima.', 5); return; }
   if (!clean) send(w, j.stops[c.to]!.name, !late(c) ? 'Arrivato in orario. A pezzi, ma in orario.' : 'Era urgente ieri. Oggi è un soprammobile.', 4);
 }
 /** Le stelle si muovono anche fuori dai lavori del telefono: mezza alla volta. */
 export function repute(w: World, sign: 1 | -1): void { const was = circle(w.job); esteem(w.job, sign); moved(w, was); }
 /** Lavoro concluso: le stelle si muovono, il telefono ne propone altri. Zero se nessuno ha di che recensire. */
-export function close(w: World, sign: 1 | 0 | -1): void { const j = w.job, c = j.contract!, was = circle(j); j.done++; if (sign) { esteem(j, sign, c.kind); moved(w, was); } if (DEALS.includes(c.kind)) j.deals++; j.latest = c.kind ?? ''; j.contract = null; cleared(w); refresh(w); jobDone(w); }
+export function close(w: World, sign: 1 | 0 | -1): void { const j = w.job, c = j.contract!, was = circle(j); j.done++; if (sign) { esteem(j, sign, c.kind); moved(w, was); } if (DEALS.includes(c.kind)) j.deals++; j.latest = c.kind ?? ''; j.contract = null; cleared(w); refresh(w); jobDone(w); dividend(w); }
 /** Fregare chi spedisce: rende quasi il doppio, e si viene a sapere. */
 export function sellParcel(w: World): void {
   const j = w.job, c = j.contract; if (c?.stage !== 'consegna' || !parcel(c)) return; const v = fence(c, circle(j) === 'basso' ? HOT : 1); j.cash += v; j.done--; close(w, -1);
@@ -140,7 +143,7 @@ export function sellParcel(w: World): void {
 /** Paga il debito. Dal telefono si usa il conto e si paga la commissione; allo sportello si usano i contanti, senza. */
 export function pay(w: World, from: 'cash' | 'account', most: number): number {
   const j = w.job, fee = from === 'account' ? FEE : 0, v = Math.min(most, j.debt, Math.max(0, j[from] - fee)); if (v <= 0) return 0;
-  j[from] -= v + fee; j.debt -= v; if (!j.debt) send(w, 'Mezzavita Banca', 'Debito estinto. Ci mancherà. Ti alleghiamo un preventivo per il prossimo.', 5); w.notices.push({ kind: 'soldi', text: j.debt ? `Pagati ${money(v)}. Ne restano ${money(j.debt)}.` : 'Debito estinto. Il silenzio è assordante.' }); return v;
+  j[from] -= v + fee; j.debt -= v; if (!j.debt) send(w, 'Mezzavita Banca', 'Pratica 4471 chiusa. Debito estinto. Ci mancherà. Ti alleghiamo un preventivo per il prossimo.', 5); w.notices.push({ kind: 'soldi', text: j.debt ? `Pagati ${money(v)}. Ne restano ${money(j.debt)}.` : 'Debito estinto. Il silenzio è assordante.' }); return v;
 }
 export function deposit(w: World): void { const j = w.job; if (!j.cash) return; const v = net(j.cash); j.account += v; j.cash = 0; w.notices.push({ kind: 'soldi', text: `Versati. Sul conto arrivano ${money(v)}, puliti.` }); }
 /** Taglio del prelievo: cresce con i prezzi del quartiere, o per il varco ci vorrebbe un anno di sportello. */
@@ -156,8 +159,8 @@ export function knock(w: World, v = Infinity): void { if (bruise(w, v)) return; 
 /** Comprare casa e attività: solo dal conto. */
 export function buyHome(w: World): void { const j = w.job, n = homePrice(j); if (j.home || j.account < n) return; j.account -= n; setHome(w, true); w.notices.push({ kind: 'argano', text: 'È tuo. Il proprietario precedente non ne avrà più bisogno.' }); }
 export function setHome(w: World, own: boolean): void { w.job.home = own; w.job.door = createDoor(); w.city.home.door.top = own ? -1 : 2.9; pave(w); }
-export function buyWash(w: World): void { const j = w.job, n = washPrice(j), k = business(j); if (!k || j.wash || j.account < n) return; j.account -= n; j.wash = true; j.till = 0; j.spare = SPARE * 0.8; w.notices.push({ kind: 'argano', text: { lavaggio: 'Autolavaggio tuo. Le spazzole girano, il contatore anche. Quello Geiger.', pizzo: 'Pony Pizzo è tuo. Fatturato impeccabile, forni spenti.', ricambi: 'È tuo. Anche i pezzi, adesso. Prima, meglio non saperlo.' }[k] }); }
-export function collect(w: World): void { const j = w.job, n = Math.floor(j.till); if (n <= 0) return; j.till -= n; j.cash += n; w.notices.push({ kind: 'soldi', text: `Incasso ritirato: +${money(n)}. Lavarsi le mani.` }); }
+export function buyWash(w: World): void { const j = w.job, n = washPrice(j), k = business(j); if (!k || j.wash || j.account < n) return; j.account -= n; j.wash = true; j.till = 0; j.spare = SPARE * 0.8; w.notices.push({ kind: 'argano', text: { lavaggio: 'Autolavaggio tuo. Le spazzole girano, il contatore anche. Quello Geiger.', pizzo: 'Pony Pizzo è tuo. Fatturato impeccabile, forni spenti.', ricambi: 'È tuo. Anche i pezzi, adesso. Prima, meglio non saperlo.', noleggio: 'Autonoleggio tuo. I graffi sono compresi nel prezzo. In quello degli altri.' }[k] }); }
+export function collect(w: World): void { const j = w.job, n = Math.floor(j.till); if (n <= 0) return; j.till -= n; j.cash += n; w.notices.push({ kind: 'soldi', text: business(j) === 'noleggio' ? `Incasso ritirato: +${money(n)}. Metà sono graffi che c’erano già.` : `Incasso ritirato: +${money(n)}. Lavarsi le mani.` }); }
 /** I contanti nel garage non li ruba nessuno, ma non ne entrano all'infinito. */
 export function hide(w: World, back: boolean): void {
   const j = w.job, n = back ? j.stash : Math.min(j.cash, room(j)), safe = j.den.cassaforte; if (!n) return; j.stash += back ? -n : n; j.cash += back ? n : -n;

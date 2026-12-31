@@ -34,7 +34,7 @@ export class MiniMap {
     g.fillStyle = '#221d15'; for (const s of city.statics) if (s.radius && s.radius > 2) { g.beginPath(); g.arc(s.x, s.z, s.radius, 0, 7); g.fill(); }
     if (city.palace) g.fillRect(city.palace.x, city.palace.z, 28.5, 9); if (city.station) { g.fillStyle = '#8d8268'; g.fillRect(city.station.x + 5, city.station.z, 38, 13.6); g.fillStyle = '#221d15'; g.fillRect(city.station.x + 16.3, city.station.z + 7.2, 10, 3.4); }
     g.fillRect(city.garage.x - 3.3, city.garage.z, 6.6, 9); g.fillStyle = '#8d8268'; g.fillRect(city.garage.x - 2.6, city.garage.z - 3, 5.2, 11);
-    g.fillStyle = '#221d15'; g.fillRect(city.home.x - 3.3, city.home.z, 6.6, 9); if (placeOf(w.seed) && placeOf(w.seed) !== 'presto') for (const s of [-1, 1]) g.fillRect(city.wash.x + s * 2.6 - 0.4, city.wash.z - 3.6, 0.8, 8.6);
+    g.fillStyle = '#221d15'; g.fillRect(city.home.x - 3.3, city.home.z, 6.6, 9); if (placeOf(w.seed)) for (const s of [-1, 1]) g.fillRect(city.wash.x + s * 2.6 - 0.4, city.wash.z - 3.6, 0.8, 8.6);
     g.fillStyle = '#d8502c'; g.fillRect(city.exit.x - 0.8, city.exit.z - 5.6, 1.6, 11.2);
     if (city.entry) { if (!city.plan) { g.fillStyle = '#8d8268'; g.fillRect(-EDGE, city.entry.z - 5, EDGE, 10); } g.fillStyle = '#7fb069'; g.fillRect(city.entry.x - 0.8, city.entry.z - 5.6, 1.6, 11.2); }
   }
@@ -48,6 +48,8 @@ export class MiniMap {
     if (j.hole) l.push([j.hole, '!', '#a8d94a', 'Buco, tuo']);
     return l;
   }
+  /** Chi lavora per Mezzavita e ti guarda: le scorte, o i controlli. */
+  private eyes(): { x: number; z: number }[] { const { w } = this; return [...w.guards, ...(w.job.contract?.kind === 'carro' ? [w.mark] : [])].map((g) => g.body).filter((b) => b.x > -300); }
   /** Mappa intera, con i nomi delle vie: sta nel menu di pausa. */
   full(el: HTMLCanvasElement): void {
     const { w } = this, { streets, plan, size: { x: SX, z: SZ } } = w.city, k = plan ? 2.8 : 3.4, mx = 26, mz = 26, c = el.getContext('2d')!; el.width = (SX + 2 * mx) * k; el.height = (SZ + 2 * mz) * k;
@@ -59,7 +61,7 @@ export class MiniMap {
     c.font = '400 11px "Saira Stencil One"'; c.fillStyle = '#e0b322'; c.textAlign = 'left'; c.fillText(w.city.name.toUpperCase(), -8, -16);
     const dot = (p: { x: number; z: number }, t: string, colour: string) => { c.beginPath(); c.arc(p.x, p.z, 5.4, 0, 7); c.fillStyle = colour; c.fill(); c.strokeStyle = '#14110c'; c.lineWidth = 1.2; c.stroke(); c.fillStyle = '#14110c'; c.font = '600 7.6px Oswald'; c.textAlign = 'center'; c.fillText(t, p.x, p.z + 0.5); };
     this.guide.update(); const { to, path } = this.guide; if (path.length) { this.trail(c, 1); }
-    for (const [p, t, colour] of this.places()) dot(p, t, colour); if (w.job.phase === 'calma' && !w.job.prologue) dot(w.chaser.body, hunter(w.job).letter, hunter(w.job).colour); const two = rival(w.job), D = wanted(w); if (two) dot(two, '2', '#f0b8d8'); if (D && D.x > -300) dot(D, 'D', '#ff8a3c'); for (const g of w.guards) if (g.body.x > -300) dot(g.body, 'E', '#d8502c'); if (to) dot(to, to.letter, TRAIL);
+    for (const [p, t, colour] of this.places()) dot(p, t, colour); if (w.job.phase === 'calma' && !w.job.prologue) dot(w.chaser.body, hunter(w.job).letter, hunter(w.job).colour); const two = rival(w.job), D = wanted(w); if (two) dot(two, '2', '#f0b8d8'); if (D && D.x > -300) dot(D, 'D', '#ff8a3c'); for (const g of this.eyes()) dot(g, 'E', '#d8502c'); if (to) dot(to, to.letter, TRAIL);
     const { x, z, yaw } = w.car.body; c.save(); c.translate(x, z); c.rotate(-yaw); c.fillStyle = '#fff'; c.strokeStyle = '#14110c'; c.lineWidth = 1; c.beginPath(); c.moveTo(6, 0); c.lineTo(-4, 4); c.lineTo(-2, 0); c.lineTo(-4, -4); c.closePath(); c.fill(); c.stroke();
     c.restore();
   }
@@ -72,7 +74,7 @@ export class MiniMap {
   legend(): [string, string, string][] {
     const j = this.w.job, m = new Map<string, [string, string, string]>(), add = (t: string, colour: string, n: string): void => { if (!m.has(t + colour)) m.set(t + colour, [t, colour, n]); };
     add('', '#ffffff', 'Tu'); const { to } = this.guide; if (to) add(to.letter, TRAIL, `Destinazione: ${to.name}`); if (rival(j)) add('2', '#f0b8d8', 'Chi paga il doppio');
-    const D = wanted(this.w); if (D && D.x > -300) add('D', '#ff8a3c', 'Il tuo lavoro, su ruote'); if (this.w.guards.some((g) => g.body.x > -300)) add('E', '#d8502c', 'La scorta del blindato');
+    const D = wanted(this.w); if (D && D.x > -300) add('D', '#ff8a3c', 'Il tuo lavoro, su ruote'); if (this.eyes().length) add('E', '#d8502c', j.contract?.kind === 'carro' ? 'I controlli di Mezzavita' : 'La scorta del blindato');
     const f = hunter(j); if (!j.prologue) add(f.letter, f.colour, `${f.name}, ${f.role}`); for (const [, t, colour, n] of this.places()) add(t, colour, n); return [...m.values()];
   }
 
@@ -90,7 +92,7 @@ export class MiniMap {
       c.fillStyle = hollow ? colour : '#14110c'; c.font = `600 ${Math.round(r * 1.5)}px Oswald`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(letter, x, y + r * 0.08);
     };
     for (const [p, t, colour] of this.places()) if ((t !== 'C' && t !== '!') || Math.hypot(p.x - me.x, p.z - me.z) < REACH) dot(p, t, colour);
-    const two = rival(w.job), D = wanted(w); if (two) dot(two, '2', '#f0b8d8'); if (D && D.x > -300) dot(D, 'D', '#ff8a3c'); for (const g of w.guards) if (g.body.x > -300) dot(g.body, 'E', '#d8502c');
+    const two = rival(w.job), D = wanted(w); if (two) dot(two, '2', '#f0b8d8'); if (D && D.x > -300) dot(D, 'D', '#ff8a3c'); for (const g of this.eyes()) dot(g, 'E', '#d8502c');
     // chi insegue si vede solo se è in vista o a un passo; poi resta l'ultimo punto noto, finché non torna a casa
     const him = w.chaser.body, { letter: A, colour: red } = hunter(j);
     if (j.prologue) this.seen = null; else if (j.phase === 'calma') { this.seen = null; dot(him, A, red); }

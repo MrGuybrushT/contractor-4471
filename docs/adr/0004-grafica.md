@@ -51,6 +51,15 @@ A 1440p nativo, di notte, si è passati da 43,9 a 12,4 ms senza cambiare l'aspet
 
 La risoluzione scelta indica un'immagine in 16:9. Se la finestra è più larga si abbassano le righe, così il numero di pixel resta quello previsto. Misura di riferimento sul Mac di Emanuele a 2942x1440, di giorno: 9,1 ms di scheda video per fotogramma contro gli 8,3 disponibili a 120 Hz, con l'11% dei fotogrammi in ritardo. L'obiettivo di 60 fps resta rispettato.
 
+**Limite di fotogrammi** (dalla 0.20.0, `src/render/pace.ts`): 60, 80 o 120 dal menu, predefinito 60. Senza limite processore e scheda video lavorano senza pause e dopo circa un minuto e mezzo le ventole del portatile vanno al massimo. A 60 il lavoro si dimezza; la simulazione resta a 120 passi al secondo, quindi la guida non cambia. Su uno schermo a 120 Hz 80 non è un divisore: i fotogrammi alternano 8,3 e 16,7 ms. Lo verifica `test/passo.test.ts`, e il menu lo dice. L'effetto sul calore va misurato sul Mac.
+
+**Chiamate di disegno** (0.20.1). Nel primo quartiere, nella stessa inquadratura, da 1.450 a 733 di giorno e da 1.598 a 804 di notte; nelle altre inquadrature di prova di tutti i quartieri restano sotto le 750. L'aspetto non cambia. Sul Mac di Emanuele, di notte nel quarto quartiere, limite a 60 (2744 × 1343, 30 secondi con una fuga): 60 fotogrammi al secondo esatti, il peggiore a 17,8 ms, 726 chiamate di mediana e disegno sul processore a 4,6 ms, contro 1.541 chiamate e 8,0 ms della 0.19.0. La scheda video resta a 8,7 ms per fotogramma, ma ne disegna circa la metà ogni secondo. I quattro interventi:
+
+1. **Rottame e altre berline.** Tubi, grate e paraurti erano un disegno ciascuno: il solo rottame ne faceva 529. Ora ogni miglioria è un pezzo unico per materiale.
+2. **Ombre una volta per fotogramma.** La libreria rifaceva la mappa del sole e dei fari anche per il riflesso sull'asfalto, identica. Ora si chiede l'aggiornamento a mano (`cast` in `atmosphere.ts`, `beams` in `carView.ts`). Fa risparmiare anche la scheda video.
+3. **Vetri delle facciate** in una passata: sono lastre piatte, la seconda disegnava gli stessi pixel.
+4. **Zone più larghe** per ciò che fa pochi triangoli. In cambio la scena ne disegna dal 3 al 5% in più.
+
 ## Quartiere
 
 - I moduli di facciata esistono in tre dimensioni entro 44 metri dalla camera. Oltre, sono immagini degli stessi moduli.

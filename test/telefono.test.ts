@@ -34,14 +34,14 @@ describe('stelle sul telefono', () => {
 describe('la scheda dell’auto', () => {
   const rides = (): World => { const w = createWorld(5); w.job.boom = true; w.car = w.heap; return w; };
   it('dice a che gradino è ogni impianto e che cosa comprare dopo', () => {
-    const w = rides(), j = w.job; j.grades = { motore: 1, gomme: 0, ammortizzatori: 2 }; j.extras.rollbar = true;
-    const b = build(w)!; expect(b.gear.map((g) => g.grade)).toEqual([1, 0, 2]); expect(b.extras.filter((e) => e.on).map((e) => e.what)).toEqual(['Rollbar']);
+    const w = rides(), j = w.job; j.grades = { motore: 1, gomme: 0, ammortizzatori: 2, freni: 0 }; j.extras.rollbar = true;
+    const b = build(w)!; expect(b.gear.map((g) => g.grade)).toEqual([1, 0, 2, 0]); expect(b.extras.filter((e) => e.on).map((e) => e.what)).toEqual(['Rollbar']);
     expect(b.next).toContain('spaiate, $120');
   });
   it('non consiglia quello che è già sullo scaffale, né quello che nel quartiere non arriva', () => {
-    const w = rides(), j = w.job; j.grades = { motore: 3, gomme: 2, ammortizzatori: 2 }; for (const e of EXTRA_LIST) j.extras[e] = true;
+    const w = rides(), j = w.job; j.grades = { motore: 3, gomme: 2, ammortizzatori: 2, freni: 2 }; for (const e of EXTRA_LIST) j.extras[e] = true;
     expect(build(w)!.next).toContain('prossimo quartiere'); j.shelf.gomme = [3]; expect(build(w)!.next).toContain('scaffale: gomme morbide');
-    j.shelf.gomme = []; j.grades = { motore: 3, gomme: 3, ammortizzatori: 3 }; expect(build(w)!.next).toContain('Non le manca niente');
+    j.shelf.gomme = []; j.grades = { motore: 3, gomme: 3, ammortizzatori: 3, freni: 3 }; expect(build(w)!.next).toContain('Non le manca niente');
   });
   it('si legge anche dal fuoristrada, e dice di quale auto parla', () => {
     const w = rides(), j = w.job; j.grades.motore = 2; w.car = w.hero; j.mule.fatto = true; const b = build(w)!; expect(b.gear[0]!.grade).toBe(2); expect(b.title).toContain('Ora guidi il fuoristrada'); expect(b.rest[0]).toEqual(['Gancio', 'libero']);

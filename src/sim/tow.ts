@@ -1,3 +1,4 @@
+import { borrowed } from './missions';
 import { toLocal, type Body } from './body';
 import { send } from './phone';
 import { money, rate } from './trade';
@@ -18,7 +19,7 @@ export const createMule = (): Mule => ({ motore: 0, ruote: 0, impianto: 0, fatto
 /** I resti ci sono ancora, e qualcuno si è accorto che sono già pagati. */
 export const ruin = (w: World): boolean => w.job.boom && !w.job.city && !w.job.mule.fatto && w.hero.body.x > -300;
 /** Alla guida del fuoristrada bruciato, tra la strada dov'è esploso e l'officina. */
-export const charred = (w: World): boolean => w.job.mule.fatto && w.job.mule.rotto && w.car === w.hero && w.job.contract?.kind !== 'ordine';
+export const charred = (w: World): boolean => w.job.mule.fatto && w.job.mule.rotto && w.car === w.hero && !borrowed(w.job.contract?.kind);
 /** Quanto chiede Bielle per farne un'auto. Il gancio lo monta lei. */
 export const revamp = (w: World): number => 400 * rate(w.job);
 export function renew(w: World): void {
@@ -27,7 +28,7 @@ export function renew(w: World): void {
   send(w, 'Dott.ssa Bielle', 'Dietro ti ho lasciato un gancio. Mettiti col sedere vicino a una carcassa, e portamela. La compro, o la rimettiamo in vendita: riparata, o solo truccata.', 6);
 }
 /** Alla guida del fuoristrada recuperato: solo lui ha il gancio. */
-export const muling = (w: World): boolean => w.job.mule.fatto && !w.job.mule.rotto && w.car === w.hero && w.job.contract?.kind !== 'ordine';
+export const muling = (w: World): boolean => w.job.mule.fatto && !w.job.mule.rotto && w.car === w.hero && !borrowed(w.job.contract?.kind);
 
 export interface Tow { body: Body; /** Quale capo della carcassa è agganciato. */ end: 1 | -1; /** Cavo ancora da recuperare, m. */ slack: number; from: { x: number; z: number } }
 /** Attacco dietro il fuoristrada, lunghezza della barra, portata del gancio. */

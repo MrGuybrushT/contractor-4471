@@ -18,12 +18,12 @@ const buy = (w: World) => { at(w); expect(nearby(w)).toBe('lavaggio'); choose(w,
 const can = (w: World, act: Act) => offer(w).choices.some((c) => c.act === act && !c.no);
 
 describe('attività', () => {
-  it('una diversa per quartiere; nel quarto un cartello, nel quinto niente', () => {
-    expect([0, 1, 2, 3, 4].map((city) => business({ city }))).toEqual(['lavaggio', 'pizzo', 'ricambi', null, null]);
-    for (const city of [3, 4]) { const w = rich(city); at(w); expect(nearby(w)).not.toBe('lavaggio'); choose(w, 'lavaggio'); expect(w.job.wash).toBe(false); }
+  it('una diversa per quartiere; nel quinto niente', () => {
+    expect([0, 1, 2, 3, 4].map((city) => business({ city }))).toEqual(['lavaggio', 'pizzo', 'ricambi', 'noleggio', null]);
+    for (const city of [4]) { const w = rich(city); at(w); expect(nearby(w)).not.toBe('lavaggio'); choose(w, 'lavaggio'); expect(w.job.wash).toBe(false); }
   });
   it('si entra e si esce dalla corsia di ogni attività', () => {
-    for (const seed of CITIES) { const c = createWorld(seed).city, { x, z } = c.wash; for (let q = z - 9; q < z + 6; q += 0.5) for (const s of [-1.1, 0, 1.1]) expect(c.statics.some((b) => b.top > 0.3 && b.yaw === 0 && Math.abs(b.x - x - s) < b.hl && Math.abs(b.z - q) < b.hw), `${seed} a ${q - z}`).toBe(seed === 42 && Math.abs(q - z - 1.5) < 0.1); }
+    for (const seed of CITIES) { const c = createWorld(seed).city, { x, z } = c.wash; for (let q = z - 9; q < z + 6; q += 0.5) for (const s of [-1.1, 0, 1.1]) expect(c.statics.some((b) => b.top > 0.3 && b.yaw === 0 && Math.abs(b.x - x - s) < b.hl && Math.abs(b.z - q) < b.hw), `${seed} a ${q - z}`).toBe(false); }
   });
   it('lavorano anche dove non si è; senza Pony Pizzo la cassa piena aspetta', () => {
     const a = rich(0); buy(a); const b = go(a, 1), q = b.elsewhere['0']!.job; wait(b, 60); expect(q.till).toBeCloseTo(100, -1); q.till = washFull(q) - 1; const had = b.job.account; wait(b, 5); expect([q.till, b.job.account]).toEqual([washFull(q), had]); expect(ledger(b)[0]).toMatch(/aspettano/);
@@ -46,13 +46,13 @@ describe('attività', () => {
   });
   it('in fuga Pony Pizzo aspetta', () => { const a = rich(0); buy(a); const b = go(a, 1); buy(b); const q = b.elsewhere['0']!.job; q.till = washFull(q); b.job.phase = 'fuga'; stepWorld(b, STILL, help); expect(q.till).toBe(washFull(q)); });
   it('i ricambi mettono da parte un pezzo alla volta: si monta o si rivende', () => {
-    const w = rich(2), j = w.job; buy(w); expect(found(j)).toBeNull(); wait(w, SPARE * 0.2 + 1); expect(found(j)).toEqual({ gear: 'motore' }); expect(can(w, 'montararo')).toBe(true); choose(w, 'montararo'); expect(j.grades.motore).toBe(3); expect(found(j)).toBeNull(); expect(can(w, 'montararo')).toBe(false);
+    const w = rich(2), j = w.job; buy(w); expect(found(j)).toBeNull(); wait(w, SPARE * 0.2 + 1); expect(found(j)).toEqual({ gear: 'freni' }); choose(w, 'montararo'); expect(j.grades.freni).toBe(3); j.spare = SPARE; expect(found(j)).toEqual({ gear: 'motore' }); expect(can(w, 'montararo')).toBe(true); choose(w, 'montararo'); expect(j.grades.motore).toBe(3); expect(found(j)).toBeNull(); expect(can(w, 'montararo')).toBe(false);
     j.spare = SPARE; j.cash = 0; choose(w, 'vendiraro'); expect([j.cash, j.grades.gomme]).toEqual([13500, 0]);
-    j.spare = SPARE; j.grades = { motore: 3, gomme: 3, ammortizzatori: 3 }; expect(found(j)).toEqual({ extra: 'turbo' }); choose(w, 'montararo'); expect(j.extras.turbo).toBe(true);
+    j.spare = SPARE; j.grades = { motore: 3, gomme: 3, ammortizzatori: 3, freni: 3 }; expect(found(j)).toEqual({ extra: 'turbo' }); choose(w, 'montararo'); expect(j.extras.turbo).toBe(true);
     j.spare = SPARE; j.extras = { turbo: true, rollbar: true, grate: true, davanti: true, dietro: true }; expect(found(j)).toHaveProperty('junk'); expect(can(w, 'montararo')).toBe(false); choose(w, 'montararo'); expect(j.spare).toBe(SPARE);
     j.spare = 0; const q = go(w, 1); q.elsewhere['2']!.job.spare = SPARE - 1; wait(q, 2); expect(found(go(q, 2).job)).not.toBeNull();
   });
-  it('un’auto rubata non riceve il pezzo', () => { const w = rich(2); buy(w); w.job.spare = SPARE; w.car = w.hero; at(w); expect(can(w, 'montararo')).toBe(false); choose(w, 'montararo'); expect(w.job.grades.motore).toBe(0); });
+  it('un’auto rubata non riceve il pezzo', () => { const w = rich(2); buy(w); w.job.spare = SPARE; w.car = w.hero; at(w); expect(can(w, 'montararo')).toBe(false); choose(w, 'montararo'); expect(w.job.grades.motore + w.job.grades.freni).toBe(0); });
 });
 
 describe('partite salvate prima della 0.9.0', () => {
@@ -62,7 +62,7 @@ describe('partite salvate prima della 0.9.0', () => {
     const again = parse(JSON.stringify(s)) as Save; expect(again.job.post.length).toBe(s.job.post.length); expect(again.job.account).toBe(s.job.account);
   });
   it('dove non c’è più niente si riprendono i soldi, una volta sola', () => {
-    const o = old(4), s = parse(JSON.stringify(o)) as Save, four = { city: 3 }; expect([s.job.wash, s.elsewhere['3']!.job.wash]).toEqual([false, false]); expect(s.job.account - o.job.account).toBe(2 * washPrice(four) + washFull(four) + 50);
+    const o = old(4), s = parse(JSON.stringify(o)) as Save; expect([s.job.wash, s.elsewhere['3']!.job.wash]).toEqual([false, true]); expect(s.job.account - o.job.account).toBe(washPrice({ city: 4 }) + 50);
     expect((parse(JSON.stringify(s)) as Save).job.account).toBe(s.job.account);
   });
 });

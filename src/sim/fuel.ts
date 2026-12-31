@@ -1,6 +1,7 @@
+import { borrowed } from './missions';
 import type { Car } from './car';
 import { isNight } from './clock';
-import { OFFROADER } from './car';
+import { laden } from './claw';
 import type { Job } from './job';
 import { toLocal } from './body';
 import { send } from './phone';
@@ -49,7 +50,7 @@ export function starve(w: World, power: number): number {
 }
 /** Potenza del fuoristrada appena resuscitato: sui sessanta all'ora, in discesa e con fiducia. */
 const CHARRED = 17_000;
-export function starveHero(w: World): void { const p = starve(w, w.job.mule.rotto && w.job.contract?.kind !== 'ordine' ? CHARRED : OFFROADER.power); if (w.hero.spec.power !== p) w.hero.spec = { ...w.hero.spec, power: p }; }
+export function starveHero(w: World): void { const p = starve(w, w.job.mule.rotto && !borrowed(w.job.contract?.kind) ? CHARRED : laden(w).power); if (w.hero.spec.power !== p) w.hero.spec = { ...w.hero.spec, power: p }; }
 
 /** Il pieno, o quanto ne viene con i soldi che ci sono. Contanti o conto: Ines non fa differenza, la banca sì, ma non sulla benzina. */
 export function refuel(w: World, from: 'cash' | 'account'): void {

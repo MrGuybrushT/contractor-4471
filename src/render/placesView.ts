@@ -10,7 +10,7 @@ import { ATM, BIELLE, fit, grime, SHOPS, signTexture, VARCO, VIA } from './signs
 import { createDenView } from './denView';
 import { fuse } from './fuse';
 import { createWashView } from './washView';
-import { createPartsView, createPizzoView, createSoonView } from './tradeView';
+import { createPartsView, createPizzoView, createRentView } from './tradeView';
 import { found } from '../sim/business';
 import { placeOf } from '../sim/city';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -92,7 +92,7 @@ export function createPlacesView(scene: THREE.Scene, w: World, M: Mats, A: Asset
   // ---------- garage: quattro lamiere da comprare, e tutto quello che ci si mette dentro
   const { home, wash } = w.city, den2 = createDenView(M); den2.group.position.set(home.x, 0.15, home.z); scene.add(den2.group); still.push(den2.group);
   // ---------- l'attività del quartiere, una sola: vedi `sim/business.ts`
-  const place = placeOf(w.seed), tub = place === 'lavaggio' ? createWashView(M) : place === 'pizzo' ? createPizzoView(M) : place === 'ricambi' ? createPartsView(M) : place ? createSoonView(M) : { group: new THREE.Group(), turn() {} }; tub.group.position.set(wash.x, 0.15, wash.z); scene.add(tub.group); still.push(tub.group);
+  const place = placeOf(w.seed), tub = place === 'lavaggio' ? createWashView(M) : place === 'pizzo' ? createPizzoView(M) : place === 'ricambi' ? createPartsView(M) : place === 'noleggio' ? createRentView(M, A) : { group: new THREE.Group(), turn() {} }; tub.group.position.set(wash.x, 0.15, wash.z); scene.add(tub.group); still.push(tub.group);
 
   // ---------- varco: cancello che si alza, garitta, e una strada che va altrove
   const passage = (at, side: 1 | -1, title: string, sub: string) => {

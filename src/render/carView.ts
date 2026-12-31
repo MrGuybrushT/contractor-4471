@@ -6,7 +6,7 @@ import type { Car } from '../sim/car';
 import type { Assets } from './assets';
 import type { Mats } from './materials';
 import { dirty, kindOf } from './cityView';
-import { LOGO, signTexture } from './signs';
+import { BERTO, LOGO, signTexture } from './signs';
 import { saw } from './cut';
 
 const { PI, sin, cos, sqrt } = Math, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -73,12 +73,15 @@ export function createCarView(A: Assets, M: Mats) {
     block(0.12, 0.1, 1.1, -2.1, 0.55, 0); block(0.3, 0.07, 0.09, -2.24, 0.55, 0); const h = solid(new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.02, 8, 16, PI * 1.5), iron)); h.position.set(-2.42, 0.6, 0); kit.add(h); }
   g.add(lid, kit);
 
+  // insegna sul tetto quando è l'auto a noleggio: si riconosce da lontano, e non è un vantaggio
+  const taxi = new THREE.Group(); taxi.visible = false; { const m = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.36, 0.3), iron), f = new THREE.MeshStandardNodeMaterial({ map: signTexture(1.2, 0.32, BERTO, 260), roughness: 0.5 }); f.emissiveNode = T.texture(f.map, T.uv()).rgb.mul(0.35); m.position.set(0, 2.17, 0); taxi.add(solid(m)); for (const s of [-1, 1]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.32), f); q.position.set(0, 2.17, 0.156 * s); q.rotation.y = s > 0 ? 0 : PI; taxi.add(q); } } taxi.position.x = -0.35; taxi.rotation.y = PI / 2; g.add(taxi);
   let beam = 0, state = 0;
   g.add(cargo);
   return {
     group: g, cargo, head, windows: panes.map((o) => new THREE.Box3().setFromObject(o).getCenter(V(0, 0, 0))),
     /** Vero per il fuoristrada tornato dai morti: niente tetto, rollbar e gancio. Bruciato, il rollbar e il gancio non ci sono ancora. */
     revived(v: boolean, burnt = false) { const s = v ? (burnt ? 1 : 2) : 0; if (s === state) return; state = s; charU.value = s === 1 ? 1 : 0; kit.visible = s === 2; lid.visible = !v; wornU.value = v ? 1 : 0; for (const o of panes) o.visible = !v; },
+    rented(v: boolean) { taxi.visible = v; },
     /** Senza tetto né finestrini, ma con la vernice dell'azienda: sopra ci va la cassa blindata, vedi `clawView.ts`. */
     armoured() { lid.visible = kit.visible = false; for (const o of panes) o.visible = false; },
     /** Quanto resta addosso l'acqua dell'autolavaggio, da 0 a 1. */
@@ -88,7 +91,7 @@ export function createCarView(A: Assets, M: Mats) {
     // i fari restano nell'elenco delle luci anche di giorno, a zero e con l'ombra ferma: toglierli farebbe ricompilare gli shader
     night(n: number) { glowU.value = 0.1 + 1.2 * n; cabU.value = 0.42 * (0.035 / 0.42) ** n; },
     /** Fari di chi guida, da 0 a 1: `near` è vero a tre metri dal muro di casa, dove gli abbaglianti accecano. */
-    beams(v: number, near = false, lit = 1) { beam = v; lampU.value = (0.12 + 4.88 * v) * lit; spot.emissiveIntensity = 5 * v; head.intensity = (near ? 60 : 2600) * v; const on = v > 0; if (head.shadow.autoUpdate !== on) { head.shadow.autoUpdate = on; head.shadow.needsUpdate = true; } },
+    beams(v: number, near = false, lit = 1) { beam = v; lampU.value = (0.12 + 4.88 * v) * lit; spot.emissiveIntensity = 5 * v; head.intensity = (near ? 60 : 2600) * v; if (v > 0 || head.shadow.autoUpdate) head.shadow.needsUpdate = true; head.shadow.autoUpdate = false; },
     /** `p` è lo stato già interpolato tra due passi della simulazione. */
     update(car: Car, p: { x: number; y: number; z: number; yaw: number; pitch: number; roll: number }, braking: boolean, driving = true) {
       g.position.set(p.x, p.y, p.z); g.rotation.set(p.roll, p.yaw, p.pitch);

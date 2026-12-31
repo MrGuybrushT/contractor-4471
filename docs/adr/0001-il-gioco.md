@@ -70,13 +70,13 @@ Le regole stanno in `src/sim/business.ts`. Prezzo, incasso e tetto seguono il co
 | 1 | Autolavaggio radioattivo | $800 | $100 | $800 | L'auto brilla per un minuto |
 | 2 | Pony Pizzo | $4.800 | $600 | $4.800 | Svuota le casse al posto del giocatore |
 | 3 | Ricambi «recuperati» | $36.000 | $4.500 | $36.000 | Ogni dieci minuti mette da parte un pezzo |
-| 4 | Autonoleggio | Da definire | | | Solo il cartello, vedi ADR-0005 |
+| 4 | Autonoleggio, «il graffio c'è già» | $360.000 | $45.000 | $360.000 | Ogni tanto un cliente si tiene Berto, l'auto che parla |
 | 5 | Nessuna | | | | Lì si compra Mezzavita |
 
 - **Pony Pizzo** trattiene il 20% e versa il resto sul conto. Nei quartieri superati passa da solo quando la cassa è piena, ovunque si trovi il giocatore, ma non durante una fuga. Nel quartiere più avanzato raggiunto passa solo quando si conclude un lavoro, e prende ciò che c'è in cassa. Chi ritira prima, di persona, prende tutto in contanti.
 - **Perché due regole.** Il quartiere più avanzato è quello di cui si sta pagando il varco: lì il denaro deve venire dal gioco, non dall'attesa. Gli incassi dei quartieri superati sono piccoli rispetto al varco successivo: nel terzo, al massimo $560 al minuto contro $300.000.
 - **Il pezzo da parte** è al massimo della qualità, sceglie ciò che manca e si monta gratis. Vale in alternativa $13.500 in contanti; a chi ha già tutto tocca una rarità da rivendere. Ne aspetta uno alla volta e bisogna andare a prenderlo.
-- **Partite precedenti alla 0.9.0.** Gli autolavaggi del secondo e del terzo quartiere diventano l'attività nuova, con la cassa intatta. Dal quarto in poi si rimborsano prezzo e incasso sul conto.
+- **Partite precedenti alla 0.9.0.** Gli autolavaggi del secondo e del terzo quartiere diventano l'attività nuova, con la cassa intatta. Nel quinto si rimborsano prezzo e incasso sul conto.
 
 ### Migliorie del garage
 
@@ -159,6 +159,10 @@ Ogni lavoro chiede di guidare in modo diverso, si fa senza scendere dall'auto e 
 | Trasporto del caro estinto | Secondo quartiere, dopo tre contratti | Bara sul tetto e due auto di parenti dietro. Sotto i 45 km/h e senza inchiodare. Con il V8 da carro funebre il 30% in più |
 | Auto su ordinazione | Secondo quartiere, dopo tre contratti | Rubare un fuoristrada di Mezzavita e portarlo intero al ricettatore. L'antifurto lo spegne se resta a lungo sotto i 30 km/h. In alternativa si vende a pezzi da Bielle o si tiene in garage |
 
+| Corteo a rischio | Quarto quartiere | Come il caro estinto, con una sola auto di parenti. A un quarto di strada la concorrenza prova a portarsi via la bara: durante la fuga il limite di velocità è sospeso, i parenti si fermano e poi raggiungono |
+| Recupero di Berto | Quarto quartiere, facoltativo | Riprendersi l'auto a noleggio dal cliente e riportarla. Non scade; finché manca, l'attività incassa lo stesso ma non ne presta un'altra |
+| Carro funebre | Quarto quartiere, dal Cavaliere | Tre carichi in un giro. Vedi «Quarto capitolo» |
+
 Chi insegue deve potersi seminare anche con il rottame di serie. Dal secondo quartiere il ricettatore migliora l'auto insieme al giocatore: ogni miglioria oltre il minimo richiesto per la fuga gli dà un po' di velocità, spinta e intuito, fino a quattro passi. Attilio non cambia. I piloti automatici con l'auto al massimo si salvano con frequenza simile nei due casi. Il pacco conteso e la caccia a chi ha in tasca i soldi del varco sono gli unici casi in cui il ricettatore attacca per primo.
 
 ## L'auto
@@ -167,7 +171,8 @@ Il rottame parte lento e cresce. Ogni pezzo montato si vede sulla carrozzeria e 
 
 | Pezzo | Effetto |
 | --- | --- |
-| Motore, gomme, ammortizzatori | Quattro gradi. Il massimo di gomme e ammortizzatori arriva dal secondo quartiere |
+| Motore, gomme, ammortizzatori, freni | Quattro gradi. Il massimo di gomme e ammortizzatori arriva dal secondo quartiere |
+| Freni | Di serie, di un'altra marca, da autobus, da tram: 14.500, 17.500, 21.000 e 26.000 N. Il primo grado è il rottame di sempre, la guida approvata non cambia. Quelli da tram non si comprano: li recuperano i Ricambi del terzo quartiere |
 | V6 da ambulanza | Spinta. Si scalda e va lasciato riposare. L'elettrocardiografo accelera quando chi insegue è vicino |
 | V8 da carro funebre | Velocità massima, peso. Contagiri con zona rossa "eterno riposo" |
 | Turbo da macchina per espresso | Allungo in ritardo. Manometro da bar |
@@ -260,20 +265,51 @@ Strumenti: `prova-traino.ts` traina le carcasse fino all'officina, `prova-gancio
 
 ### Telefono: auto e lavori
 
-- La pagina «Auto» mostra lo stato del rottame, anche mentre si guida il fuoristrada: tre tacche per motore, gomme e ammortizzatori, gli accessori montati o mancanti e il prossimo pezzo, con il prezzo. Consiglia il meno caro fra quelli che il quartiere vende, oppure ricorda che c'è di meglio sullo scaffale.
+- La pagina «Auto» mostra lo stato del rottame, anche mentre si guida il fuoristrada: tre tacche per motore, gomme, ammortizzatori e freni, gli accessori montati o mancanti e il prossimo pezzo, con il prezzo. Consiglia il meno caro fra quelli che il quartiere vende, oppure ricorda che c'è di meglio sullo scaffale.
 - Nella pagina «Lavori» ogni offerta ha un'icona, diversa per ogni tipo e riconoscibile dalla forma: `src/ui/jobIcons.ts`.
 
 ### Cruscotto e messaggi
 
 - Il cruscotto sostituisce la velocità in cifre, in basso a destra: lancetta della velocità, contachilometri, benzina e tre spie. Il contagiri resta nell'abitacolo, con il V8.
-- Le spie seguono le ammaccature: carrozzeria dal 30%, gomme dal 55%, motore dall'80%. Quella del motore lampeggia se il V6 è surriscaldato. Le gomme non hanno un'usura propria.
+- Le spie seguono le ammaccature: carrozzeria dal 30%, gomme dal 55%, motore dall'80%. Quella del motore lampeggia se il V6 è surriscaldato. Una quarta spia, verde, dice se i fari sono accesi: si spengono anche di giorno, ma solo di notte cambia quanto ti vedono. Le gomme non hanno un'usura propria.
 - I messaggi compaiono in alto al centro, uno alla volta. Non coprono la mappa e durante una fuga aspettano. Lo storico è nel telefono.
 
 I motori e il turbo si montano solo dalla Dottoressa Bielle, ex veterinaria. Tutte le combinazioni devono restare guidabili: lo controlla un test.
 
+## Quarto capitolo
+
+Regole in `src/sim/patto.ts`, `carro.ts` e `berto.ts`.
+
+### Il bivio
+
+Saldato il debito, Riposo spiega che Mezzavita si può comprare e che gli serve un nome pulito; subito dopo Mezzavita offre di diventare soci. Si sceglie una volta sola, dal Cavaliere o in banca.
+
+| Strada | Effetto |
+| --- | --- |
+| Con Riposo | Mezzavita parte da $10.000.000 e cala di $100.000 per cassaforte e di $40.000 per corriere rimasto senza carico, fino a $7.000.000. Nelle rapine il 4472 ferma una delle due scorte |
+| Socio | Ogni lavoro concluso rovina tre colleghi: $150.000 sul conto, un cratere nuovo e una telefonata. I blindati e i corrieri non si toccano più, e il prezzo resta fermo |
+
+Stima sulla carta, non ancora provata giocando: circa due ore per entrambe le strade.
+
+### Il carro funebre
+
+Terzo mezzo, prestato dal Cavaliere a chi arriva col rottame. La berlina scappa, il fuoristrada traina, il carro passa inosservato.
+
+- Porta tre carichi chiusi: botte e curve non li rovinano. Ogni consegna si paga in contanti, poi si restituisce il carro.
+- Un controllo di Mezzavita gira per il quartiere, visibile sulla mappa con la E. Sotto i 45 km/h guarda e basta; se vede correre, la copertura cala e in un paio di secondi salta. Fuori dalla sua vista si può correre.
+- Di notte un funerale insospettisce anche piano.
+- Pesa 1.950 kg, frena e gira peggio del rottame. Se scappa e viene preso si perdono i carichi rimasti, non il rottame.
+- È la stessa berlina delle altre, con la cassa costruita in codice (`src/render/hearseView.ts`). Occupa il posto del fuoristrada nella simulazione: non servono altre auto né altre luci.
+
+Piloti automatici di giorno (`prova-carro.ts`): sempre piano da 53 a 422 secondi, correndo solo fuori vista da 119 a 224, sempre a tavoletta un giro su tre finisce in fuga. Di notte finisce sempre in fuga.
+
+### Berto
+
+L'auto a noleggio commenta la guida per iscritto, al massimo una frase ogni sei secondi e mezzo. Durante una fuga parla meno.
+
 ## Ricettatori
 
-Uno per quartiere, sempre una persona diversa, con merce e auto migliori del precedente. Attilio, matricola 4470, poi Wanda, 2137, poi i fratelli Sbrega. Il numero si legge sulla portiera e nel gioco nessuno lo commenta.
+Uno per quartiere, sempre una persona diversa, con merce e auto migliori del precedente. Attilio, matricola 4470, poi Wanda, 2137, poi i fratelli Sbrega, 0903, e il Cavalier Riposo, 0044, titolare delle Pompe Funebri Rapide. Il numero si legge sulla portiera e nel gioco nessuno lo commenta.
 
 Dopo ogni furto riuscito la loro auto migliora, in modo visibile e fino a un tetto. I due pezzi del rottame non contano, perché si affrontano col fuoristrada. Per l'autoradio serve un'auto già preparata, e il gioco lo dice prima. Chi arriva ad avere in tasca i soldi per la guardia viene cercato una volta.
 

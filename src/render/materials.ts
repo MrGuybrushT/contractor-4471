@@ -83,7 +83,7 @@ export function createMaterials(tex: Record<string, TexSet>, bites: Bite[], area
     if (/glass/.test(m.name)) {
       const along = wp.x.add(wp.z), h = T.hash(T.floor(along.mul(1.35)).mul(37.1).add(T.floor(wp.y.mul(1.1)).mul(113.7)));
       crumble(n); n.maskNode = field.greaterThan(1.05).and(h.add(prl(wp.mul(5)).mul(0.22)).lessThan(L.clean ? 3 : 0.4)); n.maskShadowNode = n.maskNode;
-      n.colorNode = T.vec3(0.1, 0.085, 0.06); n.roughnessNode = T.float(0.28).add(prl(wp.mul(3)).mul(0.2)); n.opacityNode = T.float(0.72); if (L.clean) { n.colorNode = T.vec3(0.2, 0.33, 0.45); n.roughnessNode = T.float(0.06); n.opacityNode = T.float(0.9); }
+      n.colorNode = T.vec3(0.1, 0.085, 0.06); n.roughnessNode = T.float(0.28).add(prl(wp.mul(3)).mul(0.2)); n.opacityNode = T.float(0.72); n.forceSinglePass = true /* lastre piatte: due passate disegnano gli stessi pixel */; if (L.clean) { n.colorNode = T.vec3(0.2, 0.33, 0.45); n.roughnessNode = T.float(0.06); n.opacityNode = T.float(0.9); }
     } else { if (full) n.side = THREE.DoubleSide; else crumble(n); if (m.map) n.colorNode = patina(T.texture(m.map, T.uv()).rgb.mul(T.vec3(m.color.r, m.color.g, m.color.b))); }
     return n;
   };

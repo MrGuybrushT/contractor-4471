@@ -1,8 +1,8 @@
 export interface Settings {
-  quality: string; engine: 'auto' | 'webgl'; volume: number; shake: number; look: number;
+  quality: string; fps: number; engine: 'auto' | 'webgl'; volume: number; shake: number; look: number;
   deadzone: number; curve: number; counter: number; keySteer: number; recentre: boolean; hints: boolean;
 }
-export const DEFAULTS: Settings = { quality: 'alto', engine: 'auto', volume: 0.6, shake: 0.6, look: 1, deadzone: 0.08, curve: 1.5, counter: 0.75, keySteer: 1, recentre: true, hints: true };
+export const DEFAULTS: Settings = { quality: 'alto', fps: 60, engine: 'auto', volume: 0.6, shake: 0.6, look: 1, deadzone: 0.08, curve: 1.5, counter: 0.75, keySteer: 1, recentre: true, hints: true };
 const KEY = 'c4471.impostazioni.1';
 
 export function loadSettings(): Settings {
