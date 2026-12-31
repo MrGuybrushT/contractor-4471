@@ -22,7 +22,9 @@ const FLAT = 560, IDLE = 0.12, THIRST = [1, 1.12, 1.3, 1.9] as const, TURBO = 0.
 const DRY = 11_000;
 
 export const which = (w: World): keyof Tank => (w.car === w.hero ? 'hero' : 'heap');
-export const level = (w: World): number => w.job.fuel[which(w)];
+/** Il rottame col reattore non beve più: in cambio, brilla. */
+export const nuclear = (w: World): boolean => w.car === w.heap && w.job.extras.reattore;
+export const level = (w: World): number => (nuclear(w) ? 1 : w.job.fuel[which(w)]);
 /** Nel primo quartiere il fuoristrada è aziendale, e la benzina la mette Mezzavita. È l'unica cosa. */
 const paid = (w: World): boolean => w.car === w.heap ? w.job.runs : w.job.city > 0 || w.job.mule.fatto;
 const tankful = (j: Job): number => FULL * rate(j) * PUMP[circle(j)];
@@ -38,7 +40,7 @@ export function burn(j: Job, car: Car, gas: number, heap: boolean, dt: number): 
 }
 export function stepFuel(w: World, gas: number, dt: number): void {
   const j = w.job, k = which(w), was = j.fuel[k];
-  if (!paid(w) || j.prologue || j.crank || j.serve?.off) return;
+  if (!paid(w) || nuclear(w) || j.prologue || j.crank || j.serve?.off) return;
   const now = (j.fuel[k] = Math.max(0, was - burn(j, w.car, gas, k === 'heap', dt)));
   if (was >= RESERVE && now < RESERVE) send(w, 'Mezzavita Mobilità', isNight(j) ? 'La tua auto è in riserva, e la pompa riapre alle 7. Restano i relitti e un tubo: hanno sempre orario continuato.' : 'La tua auto è in riserva. Ti siamo vicini. Il distributore no: la I sulla mappa.', 1);
   if (was > 0 && !now) send(w, 'Mezzavita Mobilità', 'Serbatoio vuoto. Il veicolo prosegue per abitudine. Da Ines si paga, dai relitti si aspira.', 0);
@@ -54,7 +56,7 @@ export function starveHero(w: World): void { const p = starve(w, w.job.mule.rott
 
 /** Il pieno, o quanto ne viene con i soldi che ci sono. Contanti o conto: Ines non fa differenza, la banca sì, ma non sulla benzina. */
 export function refuel(w: World, from: 'cash' | 'account'): void {
-  if (isNight(w.job)) return; const j = w.job, k = which(w), all = fillPrice(j, j.fuel[k]), n = Math.min(all, Math.floor(j[from])); if (n <= 0) return;
+  if (isNight(w.job) || nuclear(w)) return; const j = w.job, k = which(w), all = fillPrice(j, j.fuel[k]), n = Math.min(all, Math.floor(j[from])); if (n <= 0) return;
   j[from] -= n; j.fuel[k] = n === all ? 1 : Math.min(1, j.fuel[k] + n / tankful(j));
   w.notices.push({ kind: 'soldi', text: n === all ? `Pieno. Meno ${money(n)}.` : `Meno ${money(n)}, quello che c’era. La lancetta apprezza il gesto.` });
 }
@@ -68,3 +70,5 @@ export function siphon(w: World): void {
   w.notices.push({ kind: 'tonfo', text: 'Mezzo secchio, col tubo. Sa di benzina e di qualcuno.' });
 }
 export const boiling = (j: Job): boolean => j.breath.boiled || j.breath.heat > 0.85;
+/** Quanto ticchetta il reattore, da 0 a 1: di suo poco, di più sotto sforzo, molto di più se l'auto è ammaccata. */
+export const rads = (w: World): number => (nuclear(w) ? Math.min(1, 0.12 + 0.38 * w.car.load + 0.5 * (w.job.dents / 100)) : 0);

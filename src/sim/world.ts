@@ -9,7 +9,7 @@ import { findDesk, findStand, type Place } from './ward';
 import { sink } from './prologue';
 import { createRaid, raidDrive, type Raid } from './raid';
 import { createMission, crashed, markDrive, stepMission, stow, touched, type Mission } from './missions';
-import { createJob, jolt, ram, refit, stepJob, throttle, type Job, type Notice } from './job';
+import { createJob, jolt, ram, refit, stepJob, throttle, twitch, type Job, type Notice } from './job';
 
 export const STEP = 1 / 120;
 
@@ -85,7 +85,7 @@ export function stepWorld(w: World, c: Controls, assist: Assist, dt = STEP): voi
   // motore spento: si sterza e si rallenta, e basta
   if (w.job.crank?.stall !== undefined) c = { steer: c.steer, gas: 0, brake: car.speed > 1 && car.body.vx * Math.cos(car.body.yaw) - car.body.vz * Math.sin(car.body.yaw) > 1 ? 0.45 : 0, handbrake: car.speed < 4 };
   w.time += dt; throttle(w, c.gas, dt);
-  stepCar(car, c, assist, ground, dt);
+  stepCar(car, twitch(w, c, dt), assist, ground, dt);
   if (car.landed) { w.events.push({ kind: 'land', speed: car.landed, x: car.body.x, y: car.y, z: car.body.z }); car.landed = 0; }
   collide(w, car);
   const hunt = stepJob(w, dt, c.gas > 0.2 || c.brake > 0.2);

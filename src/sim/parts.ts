@@ -13,15 +13,19 @@ export const PARTS: Record<Gear, { what: string; names: readonly string[]; price
 };
 
 /** Carrozzeria: si vede, serve e pesa. */
-export type Extra = 'turbo' | 'rollbar' | 'grate' | 'davanti' | 'dietro';
+export type Extra = 'turbo' | 'rollbar' | 'grate' | 'davanti' | 'dietro' | 'gas' | 'reattore';
 export type Extras = Record<Extra, boolean>;
-export const EXTRA_LIST = ['turbo', 'rollbar', 'grate', 'davanti', 'dietro'] as const;
+export const EXTRA_LIST = ['turbo', 'rollbar', 'grate', 'davanti', 'dietro', 'gas', 'reattore'] as const;
+/** Pezzi unici: nessuno li vende, li mettono da parte solo i Ricambi. */
+export const UNIQUE: readonly Extra[] = ['gas', 'reattore'];
 export const EXTRAS: Record<Extra, { what: string; price: number; mass: number; gain: string }> = {
   turbo: { what: 'Turbo da macchina per espresso', price: 680, mass: 15, gain: 'allungo, con calma' },
   rollbar: { what: 'Rollbar', price: 380, mass: 45, gain: 'un quarto dei danni in meno, ovunque' },
   grate: { what: 'Grate ai finestrini', price: 160, mass: 25, gain: 'fiancate più dure, e chi ti prende sfila meno contanti' },
   davanti: { what: 'Paraurti cattivo davanti', price: 220, mass: 35, gain: 'metà danni di muso, il doppio agli altri' },
   dietro: { what: 'Paraurti cattivo dietro', price: 180, mass: 30, gain: 'metà danni in coda, il doppio agli altri' },
+  gas: { what: 'Protossido del dentista', price: 0, mass: 20, gain: 'quattro risate di scatto, sterzo nervoso' },
+  reattore: { what: 'Reattore a scorie', price: 0, mass: 120, gain: 'mai più benzina, ma la scia verde aiuta chi ti segue' },
 };
 
 /** Il V8 pesa: più veloce in fondo al viale, più lento a convincersi in curva. */
@@ -41,6 +45,8 @@ export function breathe(b: Breath, g: Grades, x: Extras, gas: number, rpm: numbe
   b.heat = g.motore === 2 ? Math.max(0, Math.min(1, b.heat + (gas > 0.6 ? 0.026 : -0.09) * dt)) : 0; if (b.heat >= 1) b.boiled = true; if (b.heat < 0.55) b.boiled = false;
   return (1 + TURBO * b.boost) * (b.boiled ? 0.7 : 1);
 }
+/** Protossido: quante dosi in una bombola, quanto dura ciascuna, quanto spinge e quanto innervosisce lo sterzo. */
+export const DOSES = 4, DOSE = 3, LAUGH = { power: 1.5, pull: 1.25, twitch: 0.09, sharp: 1.25 };
 /** Velocità d'urto oltre la quale il carico se ne accorge. */
 export const TOUGH = [3, 3.8, 4.8, 6] as const;
 /** Quanto di un urto arriva davvero, secondo il lato: 1 muso, -1 coda, 0 fiancate. */

@@ -24,8 +24,8 @@ const DEEDS: { deed: Deed; label: string; note: string; sure?: boolean }[] = [
   { deed: 'importa', label: 'Carica da file', note: 'Sostituisce la partita in corso. Serve mouse o tastiera.', sure: true },
 ];
 const HELP: Record<Device, [string, string][]> = {
-  pad: [['RT', 'gas'], ['LT', 'freno e retro'], ['A', 'freno a mano'], ['Levetta destra', 'visuale'], ['X', 'parla, monta, conferma'], ['Croce ◂ ▸', 'schermate del telefono'], ['Croce ▴ ▾', 'scegli sul telefono: meta, lavori, pagamenti'], ['Y', 'prima o terza persona'], ['RB', 'fari: spenti, di notte, ti vedono meno'], ['Vista', 'rimettiti in strada'], ['Menu', 'pausa e regolazioni']],
-  tastiera: [['W', 'gas'], ['S', 'freno e retro'], ['A D', 'sterzo'], ['Spazio', 'freno a mano'], ['Mouse', 'visuale'], ['E', 'parla, monta, conferma'], ['Q', 'schermate del telefono'], ['Z', 'scegli sul telefono: meta, lavori, pagamenti'], ['V', 'prima o terza persona'], ['L', 'fari: spenti, di notte, ti vedono meno'], ['R', 'rimettiti in strada'], ['Esc', 'pausa e regolazioni']],
+  pad: [['RT', 'gas'], ['LT', 'freno e retro'], ['A', 'freno a mano'], ['Levetta destra', 'visuale'], ['X', 'parla, monta, conferma'], ['Croce ◂ ▸', 'schermate del telefono'], ['Croce ▴ ▾', 'scegli sul telefono: meta, lavori, pagamenti'], ['Y', 'prima o terza persona'], ['RB', 'fari: spenti, di notte, ti vedono meno'], ['LB', 'protossido, quando ce l’hai'], ['Vista', 'rimettiti in strada'], ['Menu', 'pausa e regolazioni']],
+  tastiera: [['W', 'gas'], ['S', 'freno e retro'], ['A D', 'sterzo'], ['Spazio', 'freno a mano'], ['Mouse', 'visuale'], ['E', 'parla, monta, conferma'], ['Q', 'schermate del telefono'], ['Z', 'scegli sul telefono: meta, lavori, pagamenti'], ['V', 'prima o terza persona'], ['L', 'fari: spenti, di notte, ti vedono meno'], ['X', 'protossido, quando ce l’hai'], ['R', 'rimettiti in strada'], ['Esc', 'pausa e regolazioni']],
 };
 
 /** Menu di pausa: si usa tutto con croce direzionale, tastiera o mouse. */

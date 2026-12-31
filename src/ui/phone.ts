@@ -93,14 +93,14 @@ export class Phone {
   }
   /** Scheda del rottame: tre tacche per impianto, accessori con la casella, e che cosa comprare dopo. */
   private sheet(b: NonNullable<ReturnType<typeof build>>, y: number): void {
-    const { c } = this;
+    const { c } = this, full = b.extras.length > 6; // con tutti i pezzi unici le righe si stringono
     for (const g of b.gear) {
-      c.fillStyle = FAINT; c.font = '400 12px Oswald'; c.fillText(g.what, 10, y); c.fillStyle = PAPER; c.font = '400 13px Oswald'; c.fillText(g.name, 10, y + 15, W - 20);
-      for (let i = 0; i < TOP_GRADE; i++) { const x = W - 10 - (TOP_GRADE - i) * 19; c.fillStyle = c.strokeStyle = i < g.grade ? GOLD : FAINT; c.lineWidth = 1; if (i < g.grade) c.fillRect(x, y - 8, 16, 8); else c.strokeRect(x + 0.5, y - 7.5, 15, 7); } y += 30;
+      c.fillStyle = FAINT; c.font = '400 12px Oswald'; c.fillText(g.what, 10, y); c.fillStyle = PAPER; c.font = '400 13px Oswald'; c.fillText(g.name, 10, y + (full ? 13 : 15), W - 20);
+      for (let i = 0; i < TOP_GRADE; i++) { const x = W - 10 - (TOP_GRADE - i) * 19; c.fillStyle = c.strokeStyle = i < g.grade ? GOLD : FAINT; c.lineWidth = 1; if (i < g.grade) c.fillRect(x, y - 8, 16, 8); else c.strokeRect(x + 0.5, y - 7.5, 15, 7); } y += full ? 26 : 30;
     }
-    b.extras.forEach((e, i) => { const x = i < 3 ? 10 : 78, q = y + (i % 3) * 16; c.fillStyle = c.strokeStyle = e.on ? GOLD : FAINT; c.lineWidth = 1; if (e.on) { c.fillRect(x, q - 9, 9, 9); } else c.strokeRect(x + 0.5, q - 8.5, 8, 8); c.fillStyle = e.on ? PAPER : FAINT; c.font = '400 12px Oswald'; c.fillText(e.what, x + 14, q, W - x - 20); }); y += 47;
+    b.extras.forEach((e, i) => { const n = full ? 4 : 3, x = i < n ? 10 : 78, q = y + (i % n) * (n > 3 ? 13 : 16); c.fillStyle = c.strokeStyle = e.on ? GOLD : FAINT; c.lineWidth = 1; if (e.on) { c.fillRect(x, q - 9, 9, 9); } else c.strokeRect(x + 0.5, q - 8.5, 8, 8); c.fillStyle = e.on ? PAPER : FAINT; c.font = '400 12px Oswald'; c.fillText(e.what, x + 14, q, W - x - 20); }); y += full ? 52 : 47;
     for (const [k, v] of b.rest) { c.fillStyle = FAINT; c.font = '400 12px Oswald'; c.fillText(k, 10, y); c.fillStyle = PAPER; c.textAlign = 'right'; c.fillText(v, W - 10, y, W - 76); c.textAlign = 'left'; y += 16; }
-    c.fillStyle = GOLD; c.font = '400 13px Oswald'; this.wrap(b.next, 10, y + 5, W - 20, 15, 3);
+    c.fillStyle = GOLD; c.font = `400 ${full ? 11 : 13}px Oswald`; this.wrap(b.next, 10, y + (full ? 1 : 5), W - 20, full ? 12 : 15, 3);
   }
   /** Scrive a capo e restituisce la quota dell'ultima riga. */
   private wrap(t: string, x: number, y: number, max: number, step: number, lines: number): number {

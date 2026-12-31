@@ -9,7 +9,7 @@ const PUFFS = 140, MARKS = 1400;
 export function createEffects(scene: THREE.Scene, world: World) {
   const g = new THREE.PlaneGeometry(1, 1), look = new Float32Array(PUFFS * 4), m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), I = new THREE.InstancedMesh(g, m, PUFFS), at = new THREE.InstancedBufferAttribute(look, 4);
   g.setAttribute('aspetto', at); at.setUsage(THREE.DynamicDrawUsage); I.frustumCulled = false; I.layers.set(1); I.renderOrder = 5;
-  { const a = T.attribute('aspetto', 'vec4'), d = T.length(T.uv().sub(0.5)).mul(2), n = T.sin(T.uv().x.mul(9).add(a.z.mul(20))).mul(T.sin(T.uv().y.mul(8).sub(a.z.mul(13)))).mul(0.16); m.colorNode = T.mix(T.vec3(0.30, 0.23, 0.14), T.vec3(0.42, 0.40, 0.36), a.y).mul(a.w); m.opacityNode = T.smoothstep(1, 0.1, d.add(n)).mul(a.x); }
+  { const a = T.attribute('aspetto', 'vec4'), d = T.length(T.uv().sub(0.5)).mul(2), n = T.sin(T.uv().x.mul(9).add(a.z.mul(20))).mul(T.sin(T.uv().y.mul(8).sub(a.z.mul(13)))).mul(0.16); m.colorNode = T.mix(T.mix(T.vec3(0.30, 0.23, 0.14), T.vec3(0.42, 0.40, 0.36), a.y).mul(a.w), T.vec3(0.2, 1.1, 0.16).mul(a.w.mul(0.75).add(0.03)), T.step(2, a.y)); m.opacityNode = T.smoothstep(1, 0.1, d.add(n)).mul(a.x); }
   scene.add(I);
   const puffs = Array.from({ length: PUFFS }, () => ({ life: 0, max: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, size: 1, grow: 1, a: 0, smoke: 0, seed: Math.random(), rot: 0 }));
   let next = 0, light = 1;
@@ -42,6 +42,8 @@ export function createEffects(scene: THREE.Scene, world: World) {
     smoke(x: number, y: number, z: number, big: number) { puff({ x: x + (Math.random() - 0.5) * 1.4, y, z: z + (Math.random() - 0.5) * 1.4, vx: 0.5, vy: 1.6 + big * 1.5, vz: 0.2, size: 0.9 + big, grow: 1.3 + big, a: 0.32 + big * 0.2, smoke: -0.6, max: 2.6 + big }); },
     /** Fumo sottile da un cofano: sale in fretta, o chi guida non vede più la strada. */
     fume(x: number, y: number, z: number) { puff({ x: x + (Math.random() - 0.5) * 0.6, y, z: z + (Math.random() - 0.5) * 0.6, vx: 0.3, vy: 3.4, vz: 0.2, size: 0.35, grow: 1.1, a: 0.6, smoke: -1.9, max: 1.7 }); },
+    /** Scia del reattore: verde, bassa, e di notte si vede da sola. */
+    glow(x: number, y: number, z: number) { puff({ x: x + (Math.random() - 0.5) * 0.7, y, z: z + (Math.random() - 0.5) * 0.7, vx: 0, vy: 0.25, vz: 0, size: 0.75, grow: 0.9, a: 0.55, smoke: 3, max: 2.6 }); },
     burst(x: number, y: number, z: number, power: number) { for (let i = 0; i < Math.min(12, 2 + power); i++) puff({ x, y, z, vx: (Math.random() - 0.5) * 4, vy: Math.random() * 2, vz: (Math.random() - 0.5) * 4, size: 0.35, grow: 2.2, a: Math.min(0.4, 0.08 + power * 0.03), smoke: 0.15, max: 0.9 }); },
   };
 }

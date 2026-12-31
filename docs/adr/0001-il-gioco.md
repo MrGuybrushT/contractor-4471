@@ -270,9 +270,24 @@ Strumenti: `prova-traino.ts` traina le carcasse fino all'officina, `prova-gancio
 
 ### Cruscotto e messaggi
 
-- Il cruscotto sostituisce la velocità in cifre, in basso a destra: lancetta della velocità, contachilometri, benzina e tre spie. Il contagiri resta nell'abitacolo, con il V8.
+- Il cruscotto sostituisce la velocità in cifre, in basso a destra: lancetta della velocità, contachilometri, benzina e tre spie. Ogni mezzo ha il suo, nello stesso spazio (`src/ui/cluster.ts`). Il contagiri resta nell'abitacolo, con il V8.
 - Le spie seguono le ammaccature: carrozzeria dal 30%, gomme dal 55%, motore dall'80%. Quella del motore lampeggia se il V6 è surriscaldato. Una quarta spia, verde, dice se i fari sono accesi: si spengono anche di giorno, ma solo di notte cambia quanto ti vedono. Le gomme non hanno un'usura propria.
+- Rottame: quello originale, con nastro e lamiera di recupero. Il protossido aggiunge la bombola, da «Ahi» ad «Ahahah»; il reattore mette il Geiger al posto della benzina.
+- Fuoristrada: lamiera e rivetti, benzina a tacche, peso al traino in chili e tre caselle per le casseforti a bordo. Finché è di Mezzavita, una targa lo ricorda.
+- Carro funebre: radica e ottone, un segno rosso sulla velocità oltre la quale si viene notati e una livella che si sposta in curva. La livella è solo un'indicazione.
+- Auto degli altri (Berto e quelle su ordinazione): il cruscotto di serie, senza niente di personale.
+- La spia dei fari è la stessa funzione per tutti.
 - I messaggi compaiono in alto al centro, uno alla volta. Non coprono la mappa e durante una fuga aspettano. Lo storico è nel telefono.
+
+I tre pezzi unici non si comprano. Li mettono da parte i Ricambi del terzo quartiere, uno ogni dieci minuti e in quest'ordine: freni da tram, protossido, reattore. Regole in `parts.ts`, `job.ts` e `fuel.ts`.
+
+| Pezzo | Che cosa fa | Che cosa costa |
+| --- | --- | --- |
+| Freni da tram | Frenano più di tutti gli altri e suonano la campanella nelle frenate forti, al massimo una volta ogni sei secondi | Niente: l'usura delle gomme prevista in ADR-0005 non c'è, perché le frenate sono già state approvate così |
+| Protossido del dentista | Tasto X o LB: tre secondi con il 50% di potenza e il 25% di spinta in più. Quattro dosi a bombola | Lo sterzo trema per tutta la dose. La ricarica è dalla Dottoressa Bielle, $40 per il costo della vita |
+| Reattore a scorie | Il rottame non consuma più benzina | Lascia una scia verde: chi insegue ti tiene per 5,25 secondi dopo averti perso di vista, invece di 3,5. Di notte ti vedono anche a fari spenti. Pesa 120 kg e si smonta solo con il ponte del garage |
+
+Il contatore Geiger ticchetta di più sotto sforzo e con l'auto ammaccata. È un indicatore, non un danno.
 
 I motori e il turbo si montano solo dalla Dottoressa Bielle, ex veterinaria. Tutte le combinazioni devono restare guidabili: lo controlla un test.
 

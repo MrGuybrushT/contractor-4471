@@ -1,7 +1,7 @@
 import { placeOf, seedOf, town, type Business } from './city';
 import { best, fit, owns } from './den';
 import type { Choice, Job, Talk } from './job';
-import { EXTRA_LIST, EXTRAS, GEAR_LIST, PARTS, TOP_GRADE, type Extra, type Gear } from './parts';
+import { EXTRA_LIST, EXTRAS, GEAR_LIST, PARTS, TOP_GRADE, UNIQUE, type Extra, type Gear } from './parts';
 import { begun, share } from './missions';
 import { hot } from './claw';
 import { quote } from './patto';
@@ -65,6 +65,7 @@ const JUNK = ['Un volante che gira ancora da solo', 'Un’autoradio con dentro l
 export function found(j: Job): Find | null {
   if (business(j) !== 'ricambi' || !j.wash || j.spare < SPARE) return null;
   if (best(j, 'freni') < TOP_GRADE) return { gear: 'freni' }; // quelli da tram non li vende nessuno: arrivano solo da qui
+  const one = UNIQUE.find((e) => !owns(j, e)); if (one) return { extra: one };
   const gear = GEAR_LIST.filter((g) => best(j, g) < TOP_GRADE).sort((a, b) => best(j, a) - best(j, b))[0]; if (gear) return { gear };
   const extra = EXTRA_LIST.find((e) => !owns(j, e)); return extra ? { extra } : { junk: JUNK[j.finds % JUNK.length]! };
 }
@@ -74,8 +75,8 @@ export const resale = (j: Where): number => RARE * rate(j);
 export function take(w: World, how: 'monta' | 'vendi'): boolean {
   const j = w.job, f = found(j); if (!f || (how === 'monta' && ('junk' in f || w.car !== w.heap))) return false; j.spare = 0; j.finds++;
   if (how === 'vendi') { const n = resale(j); j.cash += n; w.notices.push({ kind: 'soldi', text: `Rivenduto a chi non fa domande. +${money(n)}.` }); return false; }
-  if ('gear' in f) fit(j, f.gear, TOP_GRADE); if ('extra' in f) j.extras[f.extra] = true;
-  w.notices.push({ kind: 'argano', text: `Montato: ${nameOf(f)}. Era tiepido.` }); return true;
+  if ('gear' in f) fit(j, f.gear, TOP_GRADE); if ('extra' in f) { j.extras[f.extra] = true; if (f.extra === 'gas') j.gas = 1; }
+  w.notices.push({ kind: 'argano', text: `Montato: ${nameOf(f)}. ${'extra' in f && f.extra === 'gas' ? 'Quattro dosi: ridi e vai.' : 'extra' in f && f.extra === 'reattore' ? 'Era caldo. È ancora caldo.' : 'Era tiepido.'}` }); return true;
 }
 
 export function offer(w: World): Talk {
@@ -90,7 +91,7 @@ export function offer(w: World): Talk {
     : k === 'pizzo' ? `${sums} I ragazzi ${away ? 'girano da soli nei quartieri vecchi. Nell’ultimo' : 'giocano a carte: qui'} si muovono solo quando chiudi un lavoro.`
     : k === 'noleggio' ? `${sums} ${strayed(j) ? 'E Berto non è tornato. Il cliente non risponde, Berto sì.' : 'Le auto sono tutte fuori, i graffi tutti dentro.'}`
     : `${sums} ${f ? 'E c’è un pezzo da parte. Non chiedere di chi era: potrebbe essere ancora caldo.' : 'Da parte non c’è niente. Di notte si lavora meglio.'}`;
-  return { spot, who, text, choices: [{ act: 'incassa', label: `Ritira ${money(Math.floor(j.till))} in contanti`, ...(j.till >= 1 ? {} : { no: 'Ancora niente' }) }, ...(strayed(j) ? [{ act: 'recupera' as const, label: `Vai a riprendere Berto, ${money(ransom(j))}`, ...(j.contract ? { no: 'Prima finisci il lavoro' } : w.car !== w.heap ? { no: 'Vieni col rottame: al ritorno guidi lui' } : {}) }] : []), ...(f ? [...('junk' in f ? [] : [{ act: 'montararo' as const, label: `Monta: ${nameOf(f)}, gratis`, ...(w.car === w.heap ? {} : { no: 'Sulla tua auto, non su questa' }) }]), { act: 'vendiraro' as const, label: `Rivendi: ${nameOf(f)}, ${money(resale(j))}` }] : []), bye] };
+  return { spot, who, text, choices: [{ act: 'incassa', label: `Ritira ${money(Math.floor(j.till))} in contanti`, ...(j.till >= 1 ? {} : { no: 'Ancora niente' }) }, ...(strayed(j) ? [{ act: 'recupera' as const, label: `Vai a riprendere Berto, ${money(ransom(j))}`, ...(j.contract ? { no: 'Prima finisci il lavoro' } : w.car !== w.heap ? { no: 'Vieni col rottame: al ritorno guidi lui' } : {}) }] : []), ...(f ? [...('junk' in f ? [] : [{ act: 'montararo' as const, label: `Monta: ${nameOf(f)}, gratis${'extra' in f && UNIQUE.includes(f.extra) ? `. ${EXTRAS[f.extra].gain}` : ''}`, ...(w.car === w.heap ? {} : { no: 'Sulla tua auto, non su questa' }) }]), { act: 'vendiraro' as const, label: `Rivendi: ${nameOf(f)}, ${money(resale(j))}` }] : []), bye] };
 }
 /** Una riga per il telefono. */
 export const ledger = (w: World): string[] => {

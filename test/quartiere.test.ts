@@ -100,7 +100,7 @@ describe('quartieri', () => {
     }
   });
   it('il V6 bolle e si riprende; il turbo spinge in ritardo', () => {
-    const g = { motore: 2, gomme: 0, ammortizzatori: 0, freni: 0 }, x = { turbo: false, rollbar: false, grate: false, davanti: false, dietro: false }, b = { boost: 0, heat: 0, boiled: false }; let t = 0; while (!b.boiled && t < 200) { breathe(b, g, x, 1, 5500, 0.1); t += 0.1; } expect(b.boiled).toBe(true); expect(t).toBeGreaterThan(5); t = 0; while (b.boiled && t < 60) { breathe(b, g, x, 0, 1000, 0.1); t += 0.1; } expect(b.boiled).toBe(false);
+    const g = { motore: 2, gomme: 0, ammortizzatori: 0, freni: 0 }, x = { turbo: false, rollbar: false, grate: false, davanti: false, dietro: false, gas: false, reattore: false }, b = { boost: 0, heat: 0, boiled: false }; let t = 0; while (!b.boiled && t < 200) { breathe(b, g, x, 1, 5500, 0.1); t += 0.1; } expect(b.boiled).toBe(true); expect(t).toBeGreaterThan(5); t = 0; while (b.boiled && t < 60) { breathe(b, g, x, 0, 1000, 0.1); t += 0.1; } expect(b.boiled).toBe(false);
     const c = { boost: 0, heat: 0, boiled: false }, first = breathe(c, { ...g, motore: 1 }, { ...x, turbo: true }, 1, 4500, 0.05); let last = first; for (let i = 0; i < 80; i++) last = breathe(c, { ...g, motore: 1 }, { ...x, turbo: true }, 1, 4500, 0.05); expect(last).toBeGreaterThan(first * 1.1); expect(heapSpec(g, x, 0).mass).toBeGreaterThan(500);
   });
 });

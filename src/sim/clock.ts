@@ -21,9 +21,9 @@ export function dark(j: Job): number { const t = j.sun; return t < 0 ? 0 : t < M
 /** L'ora sul telefono, a scatti di cinque minuti. Vuota finché l'orologio non è partito. */
 export function time(j: Job): string { if (j.sun < 0) return ''; const h = isNight(j) ? 19 + (j.sun - DAY) / 50 : 7 + j.sun / 100, m = Math.floor((h % 24) * 12) * 5; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; }
 
-/** Da quanto lontano si viene visti, rispetto al giorno. A fari spenti molto meno; con addosso l'acqua dell'autolavaggio, spegnerli non serve. */
+/** Da quanto lontano si viene visti, rispetto al giorno. A fari spenti molto meno; con addosso l'acqua dell'autolavaggio, o col reattore, spegnerli non serve. */
 const DIM = 0.43, GLOW = 1.25;
-export function glare(w: World): number { const j = w.job; return dark(j) < 0.5 ? 1 : j.shine[w.car === w.hero ? 'hero' : 'heap'] > 8 ? GLOW : j.lights ? 1 : DIM; }
+export function glare(w: World): number { const j = w.job; return dark(j) < 0.5 ? 1 : (w.car === w.heap && j.extras.reattore) || j.shine[w.car === w.hero ? 'hero' : 'heap'] > 8 ? GLOW : j.lights ? 1 : DIM; }
 
 const once = (j: Job, id: string): boolean => !j.told.includes(id) && !!j.told.push(id);
 /** I lavori sul telefono cambiano con la luce, ma quello accettato resta. */

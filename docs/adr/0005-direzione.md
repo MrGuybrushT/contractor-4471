@@ -143,9 +143,11 @@ Nel gioco dalla 0.19.0. Regole e cifre stanno in ADR-0001; qui restano le ragion
 - Il fuoristrada recuperato, senza hardtop (vedi sopra).
 - Tre pezzi nuovi, ognuno con il suo difetto e il suo quadrante:
 
+Realizzati nella 0.21.0: le regole stanno in [ADR-0001](0001-il-gioco.md).
+
 | Pezzo | Effetto | Prezzo da pagare |
 | --- | --- | --- |
-| Freni da tram | Frenata, con campanella | Consumano le gomme |
+| Freni da tram | Frenata, con campanella | Nessuno: l'usura delle gomme è stata scartata |
 | Protossido del dentista | Scatto | Sterzo nervoso. Bombola da "Ahi" ad "Ahahah" |
 | Reattore a scorie | Premio della seconda città | Contatore Geiger e scia verde |
 
@@ -213,7 +215,7 @@ Dalla 0.9.0 ce n'è una diversa per quartiere: autolavaggio, Pony Pizzo e ricamb
 4. Terzo quartiere: prova isolata dell'arpione, poi sabotaggio e rapina.
 5. Quarto quartiere: bivio, noleggio, corteo a rischio, carro funebre, freni del rottame. Fatto nella 0.20.0.
 6. Accorpare gli oggetti fermi: meno di 800 chiamate di disegno per fotogramma, aspetto invariato. Fatto nella 0.20.1, numeri in ADR-0004.
-7. Pezzi unici dai Ricambi del terzo quartiere (campanella dei freni da tram, protossido, reattore a scorie) e un cruscotto diverso per mezzo: quello attuale rattoppato per il rottame, da camion per il fuoristrada con peso al traino e casseforti, radica, ottone e livella per il carro.
+7. Pezzi unici dai Ricambi del terzo quartiere (campanella dei freni da tram, protossido, reattore a scorie) e un cruscotto diverso per mezzo: quello attuale rattoppato per il rottame, da camion per il fuoristrada con peso al traino e casseforti, radica, ottone e livella per il carro. Fatto nella 0.21.0.
 8. Consegne lunghe tra quartieri diversi, con il ricettatore locale all'arrivo.
 9. Attività nuove: friggitoria (pieno gratis anche di notte, ma l'odore ti fa trovare prima), radio pirata (chi insegue sempre sulla mappa), centro revisioni (i clienti truffati non inseguono più).
 10. Quinto quartiere e finale.

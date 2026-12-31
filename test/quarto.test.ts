@@ -25,7 +25,7 @@ function watched(speed: number, s: number): World {
 }
 
 describe('freni del rottame', () => {
-  const g = { motore: 3, gomme: 0, ammortizzatori: 0, freni: 0 }, x = { turbo: false, rollbar: false, grate: false, davanti: false, dietro: false };
+  const g = { motore: 3, gomme: 0, ammortizzatori: 0, freni: 0 }, x = { turbo: false, rollbar: false, grate: false, davanti: false, dietro: false, gas: false, reattore: false };
   it('di serie la guida non cambia; ogni gradino frena di più', () => { const b = [0, 1, 2, 3].map((freni) => heapSpec({ ...g, freni }, x, 0).brake); expect(b[0]).toBe(SEDAN.brake); expect(b).toEqual([...b].sort((p, q) => p - q)); expect(new Set(b).size).toBe(4); });
   it('col V8 lo spazio di frenata si accorcia davvero', () => {
     const stop = (freni: number) => { const w = fourth(), p = w.city.roads!(150, 120, 1e9)!; w.job.grades = { ...g, freni }; refit(w); move(w, p); Object.assign(w.car.body, { yaw: p.yaw, vx: Math.cos(p.yaw) * 24, vz: -Math.sin(p.yaw) * 24 }); let d = 0; for (let i = 0; i < 1200; i++) { stepWorld(w, { ...IDLE, brake: 1 }, { counter: 0.75 }); if (w.car.speed < 1) break; d += w.car.speed / 120; } return d; };

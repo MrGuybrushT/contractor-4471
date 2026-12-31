@@ -20,7 +20,7 @@ export function crossing(w: World): number | null {
 }
 
 /** Quello che si porta sempre addosso: auto, pezzi, contanti, conto, debito e stelle. Garage, attività, lavori e furti restano al loro quartiere. */
-const OWN = ['cash', 'account', 'debt', 'rep', 'have', 'mounted', 'runs', 'boom', 'grades', 'extras', 'dents', 'escapes', 'caught', 'best', 'bumps', 'driven', 'mule', 'kennel', 'grip', 'sun', 'pact'] as const;
+const OWN = ['cash', 'account', 'debt', 'rep', 'have', 'mounted', 'runs', 'boom', 'grades', 'extras', 'gas', 'dents', 'escapes', 'caught', 'best', 'bumps', 'driven', 'mule', 'kennel', 'grip', 'sun', 'pact'] as const;
 /** Episodi che si raccontano di nuovo in ogni quartiere. */
 const LOCAL = ['varco', 'indietro', 'pronto', 'agguato', 'carcasse', 'garage', 'lavaggio', 'pizzo', 'ricambi', 'noleggio', 'daparte', 'migliorie'];
 export function travel(w: World, to: number): Save {

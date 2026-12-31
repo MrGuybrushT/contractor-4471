@@ -65,12 +65,18 @@ export class Sound {
     else if (kind === 'gancio') { note(62, 0, 0.4, 0.75, 'sine', 30); for (const f of [417, 688, 1131, 1870]) note(f, 0, 0.55, 0.13, 'triangle', f * 0.97); }
     else if (kind === 'strappo') { note(1500, 0, 0.12, 0.2, 'square', 260); note(150, 0.05, 0.5, 0.4, 'sawtooth', 42); for (const f of [530, 910]) note(f, 0.08, 0.35, 0.1, 'triangle', f * 0.8); }
     else if (kind === 'argano') { for (let i = 0; i < 16; i++) note(310, i * 0.13, 0.035, 0.09, 'square', 180); }
+    else if (kind === 'campana') { for (const a of [0, 0.19]) for (const [f, g] of [[1318, 0.16], [2640, 0.07], [3570, 0.035]] as const) note(f, a, 0.75, g, 'sine', f * 0.998); }
+    else if (kind === 'risata') { for (let i = 0; i < 9; i++) note(520 + 180 * Math.sin(i * 1.3) + i * 22, 0.12 + i * 0.13, 0.09, 0.06, 'triangle', 380 + i * 18); note(3200, 0, 0.5, 0.03, 'sawtooth', 1400); }
     else if (kind === 'tonfo') { note(74, 0, 0.35, 0.7, 'sine', 34); note(190, 0.02, 0.12, 0.25, 'triangle', 80); }
     else if (kind === 'colpo') { note(70, 0, 0.28, 0.5, 'sawtooth', 38); note(120, 0.09, 0.2, 0.3, 'sawtooth', 55); } else if (kind === 'fuga') { for (const f of [392, 494]) { note(f, 0, 0.5, 0.09); note(f, 0.62, 0.9, 0.09); } }
     else if (kind === 'pezzo') { note(210, 0, 0.12, 0.3, 'triangle', 150); note(620, 0.13, 0.25, 0.12, 'triangle', 600); } else if (kind === 'seminato') { note(392, 0, 0.18, 0.12, 'triangle'); note(523, 0.16, 0.4, 0.12, 'triangle'); }
     else if (kind === 'preso' || kind === 'ingolfato' || kind === 'vuoto') note(180, 0, 0.5, 0.14, 'sawtooth', 70);
   }
 
+  /** Uno scatto del contatore Geiger. */
+  tick(): void {
+    const c = this.ctx; if (!c) return; const s = c.createBufferSource(), f = c.createBiquadFilter(), a = c.createGain(), t = c.currentTime; s.buffer = this.noise; f.type = 'highpass'; f.frequency.value = 2600; a.gain.setValueAtTime(0.16, t); a.gain.exponentialRampToValueAtTime(0.0005, t + 0.012); s.connect(f).connect(a).connect(this.out); s.start(t, Math.random()); s.stop(t + 0.015);
+  }
   impact(e: Impact): void {
     const c = this.ctx; if (!c || c.currentTime < this.quiet) return; this.quiet = c.currentTime + 0.035;
     const t = c.currentTime, p = clamp(e.speed / 14, 0.05, 1), burst = (f: number, q: number, g: number, d: number, type: BiquadFilterType = 'bandpass') => { const s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = this.noise; b.type = type; b.frequency.value = f; b.Q.value = q; a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.0005, t + d); s.connect(b).connect(a).connect(this.out); s.start(t, Math.random()); s.stop(t + d); };
